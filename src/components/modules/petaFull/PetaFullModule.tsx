@@ -1,0 +1,1151 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getGeoLevel, hasPermission } from '../../../access/roleAccess';
+import { useApp } from '../../../context/AppContext';
+import { INDONESIA_PROVINCES, INDONESIA_REGENCIES } from '../../../data/indonesiaRegion';
+import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
+import type { CctvItem } from '../../../types';
+import { placeRecordGps } from '../../../utils/gps';
+import { GANGGUAN_LAYERS, cctvMapLayer, gangguanMapLayer } from '../../../utils/mapLayers';
+import { CctvCrudPanel } from '../satupeta/CctvCrudPanel';
+import { RoleManagementPanel } from '../satupeta/RoleManagementPanel';
+import { SsoLoginScreen } from '../satupeta/SsoLoginScreen';
+import { TIME_WINDOWS, TrafficAnalyticsRow, type TimeWindowId } from '../satupeta/TrafficAnalyticsRow';
+import { MapLegendOverlay, TrafficMonitorSidePanel } from '../satupeta/TrafficMonitorSidePanel';
+import { UserManagementPanel } from '../satupeta/UserManagementPanel';
+import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from './CommandOsmMap';
+
+type SatuPetaTab = 'peta' | 'cctv' | 'users' | 'roles';
+
+const A = (file: string) => `/command-center/${file}`;
+const PANEL_BG = 'linear-gradient(180deg, rgba(6,39,87,0.92) 0%, rgba(2,20,48,0.95) 100%)';
+
+type Risk = 'tinggi' | 'sedang' | 'rendah' | 'aman';
+const RISK_COLOR: Record<Risk, string> = {
+  tinggi: '#ff423a',
+  sedang: '#ffaa12',
+  rendah: '#ffe729',
+  aman: '#16F174',
+};
+
+type LayerId = 'streaming' | 'traffic' | (typeof GANGGUAN_LAYERS)[number]['id'];
+const MAP_MODES: { id: MapBasemap; label: string }[] = [
+  { id: 'gelap', label: 'Gelap' },
+  { id: 'terang', label: 'Terang' },
+  { id: 'satelit', label: 'Satelit' },
+];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function Icon({ file, className }: { file: string; className: string }) {
+  return <img alt="" src={A(file)} className={`pointer-events-none block max-w-none ${className}`} />;
+}
+
+function LayerToggle({ on, mixed, label, nested, onClick }: { on: boolean; mixed?: boolean; label: string; nested?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={`flex min-h-[19px] items-center gap-2 text-left ${nested ? 'pl-5' : ''}`}>
+      <span className={`flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-[#a0c4e4] ${on || mixed ? 'bg-gradient-to-b from-[#13b5fc] to-[#0763ae]' : 'bg-[#092444]'}`}>
+        {on ? <Icon file="check.svg" className="size-[13px]" /> : mixed ? <span className="block h-[2px] w-2 rounded-sm bg-white" /> : null}
+      </span>
+      <span className="text-[12px] font-medium leading-4 text-[#f3f8ff] sm:text-[13px]">{label}</span>
+    </button>
+  );
+}
+
+function isoOf(year: number, month: number, day: number) {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function todayIso() {
+  const now = new Date();
+  return isoOf(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function orderedSpan(start: string, end: string) {
+  const from = start && end && end < start ? end : start;
+  const to = start && end && end < start ? start : (end || start);
+  return { from, to };
+}
+
+function inDateRange(value: unknown, start: string, end: string) {
+  const day = String(value || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const { from, to } = orderedSpan(start, end);
+  return day >= from && day <= to;
+}
+
+function shortDate(value?: string) {
+  const match = String(value || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return '';
+  return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1] || ''} ${match[1]}`;
+}
+
+function rangeLabel(start: string, end: string) {
+  const { from, to } = orderedSpan(start, end);
+  const text = (iso: string, withYear: boolean) => {
+    const [year, month, day] = iso.split('-').map(Number);
+    const body = `${day} ${MONTHS[month - 1] || ''}`;
+    return withYear ? `${body} ${year}` : body;
+  };
+  if (from === to) return `${text(from, true)}, 00:45 WIB`;
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${text(from, !sameYear)} – ${text(to, true)}`;
+}
+
+function sameTerritoryToken(rowId: string, selectedId: string, toBps: (value?: string) => string) {
+  if (rowId === selectedId) return true;
+  const left = toBps(rowId);
+  const right = toBps(selectedId);
+  return Boolean(left && right && left === right);
+}
+
+function inDashboardTerritory(row: { id_daerah?: string; id_wilayah?: string }, poldaId: string, polresId: string) {
+  const daerah = String(row.id_daerah || '');
+  const wilayah = String(row.id_wilayah || '');
+  if (!daerah && !wilayah) return true;
+  if (poldaId !== 'semua' && daerah && !sameTerritoryToken(daerah, poldaId, bpsDaerahFor)) return false;
+  if (polresId !== 'semua' && wilayah && !sameTerritoryToken(wilayah, polresId, bpsWilayahFor)) return false;
+  return true;
+}
+
+/** Traffic Monitoring Center — Satu Peta (redesigned sesuai layout Figma dengan peta CommandOsmMap tetap utuh). */
+export const PetaFullModule: React.FC = () => {
+  const {
+    authStatus,
+    logout,
+    currentUser,
+    userList,
+    roleList,
+    poldaList,
+    polresList,
+    cctvList,
+    contigencyList,
+    patroliCctvList,
+    gangguanJalanList,
+    countingRows,
+    updateCctvPoint,
+    switchCurrentUser,
+  } = useApp();
+
+  const [activeTab, setActiveTab] = useState<SatuPetaTab>('peta');
+  const [timeWindow, setTimeWindow] = useState<TimeWindowId>('1h');
+  const [layers, setLayers] = useState<Record<LayerId, boolean>>({
+    streaming: true,
+    traffic: true,
+    laka: true,
+    langgar: true,
+    pidana: true,
+    bencana: true,
+  });
+  const [showLayers, setShowLayers] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const mapHandle = useRef<CommandMapHandle>(null);
+  const rootFrameRef = useRef<HTMLDivElement>(null);
+  const [mapBasemap, setMapBasemap] = useState<MapBasemap>('satelit');
+  const [mapFull, setMapFull] = useState(false);
+  const [openFilter, setOpenFilter] = useState<'polda' | 'polres' | null>(null);
+  const [poldaId, setPoldaId] = useState('semua');
+  const [polresId, setPolresId] = useState('semua');
+
+  const geo = getGeoLevel(currentUser, roleList);
+  const lockProvince = geo !== 'nasional';
+  const lockRegency = geo === 'kab_kota';
+  const canCreateCctv = hasPermission(currentUser, roleList, 'cctv:create');
+  const canEditCctv = hasPermission(currentUser, roleList, 'cctv:edit');
+  const canDeleteCctv = hasPermission(currentUser, roleList, 'cctv:delete');
+  const canAccessCctvCrud = canCreateCctv || canEditCctv || canDeleteCctv;
+  const canManageUsers = hasPermission(currentUser, roleList, 'user:manage');
+  const canManageRoles = hasPermission(currentUser, roleList, 'role:manage');
+  const adminUser = userList.find(
+    (u) => hasPermission(u, roleList, 'user:manage') && hasPermission(u, roleList, 'role:manage'),
+  );
+  const [rangeStart, setRangeStart] = useState(todayIso);
+  const [rangeEnd, setRangeEnd] = useState(todayIso);
+
+  useEffect(() => {
+    if (lockProvince && currentUser.daerah) {
+      setPoldaId(currentUser.daerah);
+    } else if (!lockProvince) {
+      setPoldaId('semua');
+    }
+    if (lockRegency && currentUser.wilayah) {
+      setPolresId(currentUser.wilayah);
+    } else if (!lockRegency) {
+      setPolresId('semua');
+    }
+  }, [lockProvince, lockRegency, currentUser.id, currentUser.daerah, currentUser.wilayah]);
+
+  useEffect(() => {
+    if (activeTab === 'cctv' && !canAccessCctvCrud) setActiveTab('peta');
+    if (activeTab === 'users' && !canManageUsers) setActiveTab('peta');
+    if (activeTab === 'roles' && !canManageRoles) setActiveTab('peta');
+  }, [activeTab, canAccessCctvCrud, canManageUsers, canManageRoles]);
+
+  useEffect(() => {
+    const fit = () => {
+      window.requestAnimationFrame(() => mapHandle.current?.resize());
+      window.setTimeout(() => mapHandle.current?.resize(), 180);
+    };
+    const sync = () => {
+      setMapFull(document.fullscreenElement === rootFrameRef.current);
+      fit();
+    };
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  const toggleMapFull = () => {
+    const node = rootFrameRef.current;
+    if (!node) return;
+    if (document.fullscreenElement === node) {
+      void document.exitFullscreen();
+      return;
+    }
+    void node.requestFullscreen();
+  };
+
+  const locateCctvOnMap = (item: CctvItem) => {
+    const layer = cctvMapLayer(item.fungsicctv);
+    setLayers((prev) => ({ ...prev, [layer]: true }));
+    if (!lockProvince && item.id_daerah) setPoldaId(item.id_daerah);
+    if (!lockRegency && item.id_wilayah) setPolresId(item.id_wilayah);
+    setActiveTab('peta');
+    window.setTimeout(() => mapHandle.current?.resize(), 120);
+  };
+
+  const mapPins = useMemo(() => {
+    const pins: MapPin[] = [];
+    const inside = (daerah?: string, wilayah?: string) =>
+      inDashboardTerritory(
+        { id_daerah: daerah ? String(daerah) : '', id_wilayah: wilayah ? String(wilayah) : '' },
+        poldaId,
+        polresId,
+      );
+
+    const pushGangguan = (
+      id: string,
+      text: string,
+      gps: { lat: number; lng: number } | null,
+      title: string,
+      detail: string,
+      status: string,
+      place: string,
+    ) => {
+      const layer = gangguanMapLayer(text);
+      if (!layer || !gps) return;
+      const label = GANGGUAN_LAYERS.find((item) => item.id === layer)?.label || 'Gangguan';
+      pins.push({
+        id,
+        kind: 'opsdal',
+        layer,
+        asset: 'kejadian',
+        lat: gps.lat,
+        lng: gps.lng,
+        title,
+        detail,
+        kicker: label,
+        status,
+        place,
+      });
+    };
+
+    cctvList.forEach((row) => {
+      if (!inside(row.id_daerah, row.id_wilayah)) return;
+      const gps = placeRecordGps(row, polresList, poldaList);
+      if (!gps) return;
+      const layer = cctvMapLayer(row.fungsicctv);
+      pins.push({
+        id: `cctv-${row.id_datacctv}`,
+        kind: 'cctv',
+        layer,
+        asset: /offline/i.test(row.status_koneksi || '') ? 'cctv-offline' : 'cctv',
+        lat: gps.lat,
+        lng: gps.lng,
+        title: row.nama_titik || 'CCTV',
+        detail: row.fungsicctv || 'CCTV',
+        kicker: layer === 'traffic' ? 'CCTV Data traffic' : 'CCTV Streaming',
+        status: row.status_koneksi || 'Tidak diketahui',
+        place: row.penempatan || `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`,
+      });
+    });
+
+    contigencyList.forEach((row) => {
+      if (!inDateRange(row.tanggal, rangeStart, rangeEnd) || !inside(row.id_daerah, row.id_wilayah)) return;
+      const gps = placeRecordGps(row, polresList, poldaList);
+      pushGangguan(
+        `ctg-${row.id_contigency}`,
+        `${row.jeniscontigency || ''} ${row.uraian || ''}`,
+        gps,
+        row.jeniscontigency || 'Gangguan',
+        row.lokasi || 'Tanpa lokasi',
+        row.status_opsdal || 'Pending',
+        shortDate(row.tanggal) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
+      );
+    });
+
+    patroliCctvList.forEach((row) => {
+      if (!inDateRange(row.tanggal, rangeStart, rangeEnd) || !inside(row.id_daerah, row.id_wilayah)) return;
+      const gps = placeRecordGps(row, polresList, poldaList);
+      pushGangguan(
+        `ptr-${row.id_patrolicctv}`,
+        `${row.kategori_kejadian || ''} ${row.peristiwa || ''}`,
+        gps,
+        row.peristiwa || row.kategori_kejadian || 'Gangguan',
+        row.lokasi || row.nama_titik || 'Tanpa lokasi',
+        row.tindak_lanjut || 'Patroli',
+        shortDate(row.tanggal) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
+      );
+    });
+
+    gangguanJalanList.forEach((row) => {
+      if (row.tanggal_mulai && !inDateRange(row.tanggal_mulai, rangeStart, rangeEnd)) return;
+      if (!inside(row.id_daerah, row.id_wilayah)) return;
+      const gps = placeRecordGps(row, polresList, poldaList);
+      pushGangguan(
+        `ggn-${row.id_datagangguan}`,
+        `${row.jenis_gangguan || ''} ${row.faktor || ''} ${row.penyebab || ''} ${row.dampak || ''}`,
+        gps,
+        row.jenis_gangguan || row.namajalan || 'Gangguan jalan',
+        row.namajalan || row.dampak || 'Tanpa lokasi',
+        row.status || 'Aktif',
+        shortDate(row.tanggal_mulai) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
+      );
+    });
+
+    return pins;
+  }, [cctvList, contigencyList, patroliCctvList, gangguanJalanList, poldaId, polresId, poldaList, polresList, rangeStart, rangeEnd]);
+
+  const riskByProvince = useMemo(() => {
+    const score = new Map<string, { total: number; ops: number }>();
+    const paint = (id: string, index: number) => {
+      const total = [6, 3, 1, 0][index % 4];
+      if (total) score.set(id, { total, ops: total >= 6 ? 1 : 0 });
+    };
+    INDONESIA_PROVINCES.forEach((province, index) => paint(province.id, index));
+    INDONESIA_REGENCIES.forEach((regency, index) => paint(regency.id, index));
+    return score;
+  }, []);
+
+  const provinsiName = poldaId === 'semua'
+    ? 'Nasional (Semua Provinsi)'
+    : poldaList.find((row) => row.id_polda === poldaId)?.provinsi
+      || poldaList.find((row) => row.id_polda === poldaId)?.nama_polda
+      || 'Nasional';
+
+  const kabOptions = polresList
+    .filter((row) => poldaId === 'semua' || row.id_polda === poldaId)
+    .slice()
+    .sort((a, b) => (a.kabupaten_kota || a.nama_polres).localeCompare(b.kabupaten_kota || b.nama_polres, 'id'));
+
+  const kabName = polresId === 'semua'
+    ? 'Semua Kab/Kota'
+    : polresList.find((row) => row.id_polres === polresId)?.kabupaten_kota
+      || polresList.find((row) => row.id_polres === polresId)?.nama_polres
+      || 'Semua Kab/Kota';
+
+  const provinsiOptions = poldaList
+    .slice()
+    .sort((a, b) => (a.provinsi || a.nama_polda).localeCompare(b.provinsi || b.nama_polda, 'id'));
+
+  const gangguanPicked = GANGGUAN_LAYERS.filter((item) => layers[item.id]).length;
+  const kpi = useMemo(() => {
+    const minutes = timeWindow === '1h' ? 60 : timeWindow === '6h' ? 360 : timeWindow === '12h' ? 720 : 1440;
+    let total = 0;
+    for (const row of countingRows) {
+      total += Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
+    }
+    const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.round(n));
+    const inVal = Math.round(total * 0.51);
+    const outVal = Math.max(0, total - inVal);
+    const perMin = total > 0 ? (total / minutes).toFixed(1) : '0.0';
+    return {
+      total: fmt(total),
+      inVal: fmt(inVal),
+      outVal: fmt(outVal),
+      perMin,
+    };
+  }, [countingRows, timeWindow]);
+  const areaShort = poldaId === 'semua' ? 'Nasional' : provinsiName;
+
+  const navTabs = (
+    [
+      { id: 'peta', label: 'Satu Peta', show: true },
+      { id: 'cctv', label: 'Input CCTV', show: canAccessCctvCrud },
+      { id: 'users', label: 'User', show: canManageUsers },
+      { id: 'roles', label: 'Role', show: canManageRoles },
+    ] as const
+  ).filter((t) => t.show);
+
+  if (authStatus === 'checking') {
+    return (
+      <div
+        className="flex h-screen w-screen items-center justify-center font-['Roboto_Condensed',Roboto,sans-serif] text-[15px] font-semibold text-[#9dd4ff]"
+        style={{
+          backgroundImage:
+            'linear-gradient(172deg, rgb(3, 17, 47) 8%, rgb(4, 33, 75) 52%, rgb(5, 44, 101) 88%)',
+        }}
+      >
+        Memeriksa sesi SSO SM-Lite...
+      </div>
+    );
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return <SsoLoginScreen />;
+  }
+
+  return (
+    <div
+      ref={rootFrameRef}
+      className="absolute inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff]"
+      style={{
+        backgroundImage:
+          'linear-gradient(172deg, rgb(3, 17, 47) 8%, rgb(4, 33, 75) 52%, rgb(5, 44, 101) 88%)',
+      }}
+      data-node-id="2:2"
+    >
+      <style>{`
+        .command-osm-map.leaflet-container { background: #041531; }
+        .command-osm-map .leaflet-control-attribution { font-size: 10px; background: rgba(4, 20, 40, 0.72); color: #d7e9ff; }
+        .command-osm-map .leaflet-control-attribution a { color: #7af0ff; }
+        .command-risk-tip { font-weight: 700; }
+      `}</style>
+
+      {/* Header — identitas, navigasi Satu Peta, status, waktu, profil (2:3) */}
+      <header
+        className="relative z-40 flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 bg-gradient-to-b from-[#041330] to-[#061b40] px-3 py-2 sm:px-5"
+        data-node-id="2:3"
+      >
+        <img
+          src="/figma-tmc/b1f333680887691a.svg"
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+        />
+
+        <div className="relative z-10 ml-auto flex flex-wrap items-center gap-2">
+          {/* Tab Satu Peta / Input CCTV / User / Role */}
+          <div className="flex h-[42px] items-center overflow-hidden rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5">
+            {navTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`h-full rounded-[18px] px-3 text-[13.5px] transition sm:px-3.5 sm:text-[14.5px] ${
+                    active
+                      ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
+                      : 'font-medium text-[#e8f2ff] hover:bg-white/10'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Status Koneksi / Mode Peta */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setStatusMenuOpen((v) => !v);
+                setProfileMenuOpen(false);
+              }}
+              className="flex h-[42px] items-center gap-2 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3.5 text-[15px] font-medium text-[#f5f8ff] hover:border-[#198cda]"
+              data-node-id="2:23"
+            >
+              <span className="size-[13px] rounded-full bg-[#0ce772] shadow-[0_0_8px_#0ce772]" />
+              <span>Online</span>
+              <img src="/figma-tmc/496e6d0c1d7ecff1.svg" alt="" className="size-[15px]" />
+            </button>
+            {statusMenuOpen ? (
+              <div
+                className="absolute right-0 top-[48px] z-50 w-[210px] rounded-xl border border-[#1594e6] p-2.5 shadow-2xl"
+                style={{ backgroundImage: PANEL_BG }}
+              >
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9dd4ff]">
+                  Mode Basemap Peta
+                </p>
+                <div className="flex flex-col gap-1">
+                  {MAP_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setMapBasemap(m.id);
+                        setStatusMenuOpen(false);
+                      }}
+                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] ${
+                        mapBasemap === m.id
+                          ? 'bg-[#ffc61b] font-bold text-[#09182a]'
+                          : 'text-[#e8f3ff] hover:bg-white/10'
+                      }`}
+                    >
+                      <span>{m.label}</span>
+                      {mapBasemap === m.id ? <span>Aktif</span> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Waktu Pemantauan */}
+          <DateRangeControl
+            start={rangeStart}
+            end={rangeEnd}
+            onChange={(start, end) => {
+              setRangeStart(start);
+              setRangeEnd(end);
+            }}
+          />
+
+          {/* Profil Operator */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setProfileMenuOpen((v) => !v);
+                setStatusMenuOpen(false);
+              }}
+              className="flex h-[50px] items-center gap-2.5 rounded-[25px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] pl-2 pr-3 hover:border-[#198cda]"
+              data-node-id="2:35"
+            >
+              <div className="relative size-[38px] shrink-0 overflow-hidden rounded-full border border-[#ffc61b]/50">
+                <img
+                  src="/figma-tmc/72e2543261caac04.png"
+                  alt={currentUser.nama}
+                  className="pointer-events-none absolute h-[1622.41%] max-w-none left-[-2489.66%] top-[-36.21%] w-[2882.76%]"
+                />
+              </div>
+              <div className="hidden text-left leading-tight sm:block">
+                <p className="max-w-[115px] truncate text-[15px] font-bold text-[#f5f8ff]">{currentUser.nama}</p>
+                <p className="text-[12px] text-[#bfd6f7]">{currentUser.role}</p>
+              </div>
+              <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[14px]" />
+            </button>
+
+            {profileMenuOpen ? (
+              <div
+                className="absolute right-0 top-[56px] z-50 w-[240px] rounded-xl border border-[#1594e6] p-3 shadow-2xl"
+                style={{ backgroundImage: PANEL_BG }}
+              >
+                <p className="text-[13px] font-bold text-white">{currentUser.nama}</p>
+                <p className="text-[11px] text-[#9dd4ff]">
+                  Role: {currentUser.role} · Level: {geo}
+                </p>
+                <div className="my-2 h-px bg-[#1594e6]/30" />
+                <div className="flex flex-col gap-1">
+                  {canManageUsers ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('users');
+                        setProfileMenuOpen(false);
+                      }}
+                      className="rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-[#e8f3ff] hover:bg-white/10"
+                    >
+                      Buka User Management
+                    </button>
+                  ) : null}
+                  {canManageRoles ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('roles');
+                        setProfileMenuOpen(false);
+                      }}
+                      className="rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-[#e8f3ff] hover:bg-white/10"
+                    >
+                      Buka Manajemen Role
+                    </button>
+                  ) : null}
+                  {!canManageUsers && adminUser ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        switchCurrentUser(adminUser.id);
+                        setProfileMenuOpen(false);
+                      }}
+                      className="rounded-lg bg-[#ffc61b] px-2.5 py-1.5 text-left text-[12.5px] font-bold text-[#09182a]"
+                    >
+                      Reset ke Super Admin
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      logout();
+                    }}
+                    className="rounded-lg border border-[#ff6b64]/50 bg-[#521622] px-2.5 py-1.5 text-left text-[12.5px] font-semibold text-[#ffb3af] hover:bg-[#701d2d]"
+                  >
+                    Keluar (Logout SSO)
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      {activeTab === 'cctv' ? (
+        <CctvCrudPanel onLocateOnMap={locateCctvOnMap} />
+      ) : activeTab === 'users' ? (
+        <UserManagementPanel />
+      ) : activeTab === 'roles' ? (
+        <RoleManagementPanel />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto xl:overflow-hidden">
+          {/* Row 2: Ringkasan Kendaraan + Rentang Waktu + Layar Penuh (2:4) */}
+          <div
+            className="grid shrink-0 grid-cols-1 gap-2.5 px-3 py-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+            data-node-id="2:4"
+          >
+            {/* Total Kendaraan */}
+            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3">
+              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d]">
+                <img src="/figma-tmc/d1c28761dff76186.svg" alt="" className="size-[32px]" />
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.total}</p>
+                <p className="truncate text-[14px] text-[#d7e8ff]">Total Kendaraan</p>
+              </div>
+              <span className="shrink-0 text-[18px] font-bold text-[#0ce772]">↑ 6.2%</span>
+            </div>
+
+            {/* Masuk (IN) */}
+            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3">
+              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d]">
+                <img src="/figma-tmc/130f5ef01e745162.svg" alt="" className="size-[32px]" />
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.inVal}</p>
+                <p className="truncate text-[14px] text-[#d7e8ff]">Masuk (IN)</p>
+              </div>
+              <span className="shrink-0 text-[18px] font-bold text-[#0ce772]">↑ 5.8%</span>
+            </div>
+
+            {/* Keluar (OUT) */}
+            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#dba324] bg-gradient-to-b from-[#242b32] to-[#031534] px-3">
+              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#615027] to-[#222a35]">
+                <img src="/figma-tmc/8f1afd4f08020a2d.svg" alt="" className="size-[32px]" />
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.outVal}</p>
+                <p className="truncate text-[14px] text-[#d7e8ff]">Keluar (OUT)</p>
+              </div>
+              <span className="shrink-0 text-[18px] font-bold text-[#d2e323]">↑ 6.6%</span>
+            </div>
+
+            {/* Kendaraan/Menit */}
+            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3">
+              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d]">
+                <img src="/figma-tmc/de0926b9252f8c66.svg" alt="" className="size-[32px]" />
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.perMin}</p>
+                <p className="truncate text-[14px] text-[#d7e8ff]">Kendaraan/Menit</p>
+              </div>
+              <span className="shrink-0 text-[18px] font-bold text-[#0ce772]">↑ 4.1%</span>
+            </div>
+
+            {/* Rentang waktu & Layar penuh */}
+            <div className="flex items-center justify-end gap-2 sm:col-span-2 lg:col-span-1">
+              <div className="flex h-[50px] items-center gap-1 rounded-[15px] bg-gradient-to-b from-[#062655] to-[#052048] px-2">
+                {TIME_WINDOWS.map((win) => {
+                  const active = win.id === timeWindow;
+                  return (
+                    <button
+                      key={win.id}
+                      type="button"
+                      onClick={() => setTimeWindow(win.id)}
+                      className={`h-[36px] rounded-[18px] px-3 text-[14.5px] transition ${
+                        active
+                          ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
+                          : 'bg-gradient-to-b from-[#153d77] to-[#0b2856] font-medium text-[#f5f8ff] hover:brightness-110'
+                      }`}
+                    >
+                      {win.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={toggleMapFull}
+                title={mapFull ? 'Keluar layar penuh' : 'Layar penuh'}
+                aria-pressed={mapFull}
+                className="flex size-[48px] shrink-0 items-center justify-center rounded-[12px] border border-[#198cda] bg-[#051d43] hover:bg-[#0b2c63]"
+              >
+                <img src="/figma-tmc/ff0d4eaac47de269.svg" alt="" className="size-[24px]" />
+              </button>
+            </div>
+          </div>
+
+          {/* Row 3: Peta Utama + Legenda + Panel Pantauan Langsung (2:5) */}
+          <div className="flex min-h-[340px] flex-1 flex-col gap-2.5 px-3 pb-1.5 xl:min-h-0 xl:flex-row xl:overflow-hidden" data-node-id="2:5">
+            {/* Map Container — tetap menggunakan CommandOsmMap */}
+            <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531]">
+              <CommandOsmMap
+                ref={mapHandle}
+                poldaId={poldaId === 'semua' ? '' : poldaId}
+                polresId={polresId === 'semua' ? '' : polresId}
+                riskByProvince={riskByProvince}
+                pins={mapPins}
+                layers={layers}
+                onMoveCctv={canEditCctv ? updateCctvPoint : undefined}
+                basemap={mapBasemap}
+              />
+
+              {/* Floating Filter Provinsi / Kab-Kota di atas peta */}
+              <div className="pointer-events-auto absolute left-20 right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2">
+                <FilterBar
+                  poldaName={provinsiName}
+                  polresName={kabName}
+                  openFilter={openFilter}
+                  daerahList={provinsiOptions.map((row) => ({
+                    id_daerah: row.id_polda,
+                    namadaerah: row.provinsi || row.nama_polda,
+                  }))}
+                  polresOptions={kabOptions.map((row) => ({
+                    id_wilayah: row.id_polres,
+                    namawilayah: row.kabupaten_kota || row.nama_polres,
+                  }))}
+                  onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
+                  onPolda={(id) => {
+                    if (lockProvince) return;
+                    setPoldaId(id);
+                    setPolresId('semua');
+                    setOpenFilter(null);
+                  }}
+                  onPolres={(id) => {
+                    if (lockRegency) return;
+                    setPolresId(id);
+                    setOpenFilter(null);
+                  }}
+                  lockProvince={lockProvince}
+                  lockRegency={lockRegency}
+                />
+
+                <div className="hidden items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 shadow-lg sm:flex">
+                  {MAP_MODES.map((m, idx) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMapBasemap(m.id)}
+                      className={`px-2.5 py-1.5 text-[12px] font-bold transition ${
+                        idx ? 'border-l border-[#0b70b9]/50' : ''
+                      } ${
+                        mapBasemap === m.id
+                          ? 'bg-[#ffc61b] text-[#09182a]'
+                          : 'text-[#d7e9ff] hover:bg-white/10'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Left vertical map buttons matching Figma (Zoom +, Zoom -, Recenter, Layers) */}
+              <div className="pointer-events-auto absolute left-3 top-3 z-[640] flex flex-col gap-1.5">
+                {[
+                  { icon: '/figma-tmc/23eb002c86c6cf11.svg', label: 'Perbesar', onClick: () => mapHandle.current?.zoomIn() },
+                  { icon: '/figma-tmc/da1d67ae687bad78.svg', label: 'Perkecil', onClick: () => mapHandle.current?.zoomOut() },
+                  { icon: '/figma-tmc/cdb2a93156bcdc94.svg', label: 'Pusatkan peta', onClick: () => mapHandle.current?.reset() },
+                  { icon: '/figma-tmc/39a27df88399f2a3.svg', label: 'Layer peta', onClick: () => setShowLayers((v) => !v), active: showLayers },
+                ].map((btn) => (
+                  <button
+                    key={btn.label}
+                    type="button"
+                    title={btn.label}
+                    onClick={btn.onClick}
+                    className={`flex size-[44px] items-center justify-center rounded-[11px] border border-[#0b70b9] transition ${
+                      btn.active ? 'bg-[#0c3f7a]' : 'bg-[#041531]/95 hover:bg-[#082450]'
+                    }`}
+                  >
+                    <img src={btn.icon} alt="" className="size-[24px]" />
+                  </button>
+                ))}
+              </div>
+
+              {/* Floating Layer Checklist Panel */}
+              {showLayers ? (
+                <div
+                  className="pointer-events-auto absolute left-[66px] top-[64px] z-[650] w-[230px] rounded-[13px] border border-[#1594e6] p-3 shadow-2xl"
+                  style={{ backgroundImage: PANEL_BG }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <Icon file="layer.svg" className="size-[16px]" />
+                      <p className="text-[14px] font-bold">Layer Peta</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowLayers(false)}
+                      className="text-[11px] text-[#9ec5e8] hover:text-white"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="my-1.5 h-px w-full bg-[#5784af]/60" />
+                  <div className="flex flex-col gap-1">
+                    <LayerToggle
+                      label="CCTV Streaming"
+                      on={layers.streaming}
+                      onClick={() => setLayers((prev) => ({ ...prev, streaming: !prev.streaming }))}
+                    />
+                    <LayerToggle
+                      label="CCTV Data traffic"
+                      on={layers.traffic}
+                      onClick={() => setLayers((prev) => ({ ...prev, traffic: !prev.traffic }))}
+                    />
+                    <LayerToggle
+                      label="Lokasi Data Gangguan"
+                      on={gangguanPicked === GANGGUAN_LAYERS.length}
+                      mixed={gangguanPicked > 0 && gangguanPicked < GANGGUAN_LAYERS.length}
+                      onClick={() => {
+                        const next = gangguanPicked !== GANGGUAN_LAYERS.length;
+                        setLayers((prev) => ({ ...prev, laka: next, langgar: next, pidana: next, bencana: next }));
+                      }}
+                    />
+                    {GANGGUAN_LAYERS.map((layer) => (
+                      <LayerToggle
+                        key={layer.id}
+                        nested
+                        label={layer.label}
+                        on={layers[layer.id]}
+                        onClick={() => setLayers((prev) => ({ ...prev, [layer.id]: !prev[layer.id] }))}
+                      />
+                    ))}
+                  </div>
+                  <div className="my-1.5 h-px w-full bg-[#5784af]/60" />
+                  <div className="grid grid-cols-2 gap-1 text-[11.5px]">
+                    <span className="text-[#7ef3ff]">CCTV: {mapPins.filter((p) => p.kind === 'cctv').length}</span>
+                    <span className="text-[#ffca45]">Gangguan: {mapPins.filter((p) => p.kind === 'opsdal').length}</span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    {(['tinggi', 'sedang', 'rendah', 'aman'] as Risk[]).map((risk) => (
+                      <div key={risk} className="flex items-center gap-1 text-[11px] capitalize">
+                        <span className="h-2.5 w-3.5 rounded-sm" style={{ background: RISK_COLOR[risk] }} />
+                        <span>{risk}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {/* Legenda Peta di dalam area map (kanan bawah, di bawah bar filter/mode) */}
+              <div className="pointer-events-none absolute bottom-3 right-3 top-[58px] z-[640] flex items-end justify-end">
+                <MapLegendOverlay
+                  layers={layers}
+                  onToggleLayer={(key) =>
+                    setLayers((prev) => ({ ...prev, [key]: !(prev[key as LayerId] ?? true) }))
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Panel Pantauan Langsung (CCTV Live & Top Volume) */}
+            <TrafficMonitorSidePanel
+              cctvList={cctvList}
+              countingRows={countingRows}
+              onSelectCctv={locateCctvOnMap}
+            />
+          </div>
+
+          {/* Row 4: Analitik Lalu Lintas — Node 2:6 */}
+          <TrafficAnalyticsRow
+            timeWindow={timeWindow}
+            onChangeTimeWindow={setTimeWindow}
+            activeCctvCount={mapPins.filter((p) => p.kind === 'cctv').length}
+            countingRows={countingRows}
+          />
+        </div>
+      )}
+
+      {/* Footer — status jaringan & moto pelayanan (2:7) */}
+      <footer
+        className="relative flex h-[58px] shrink-0 items-center justify-between overflow-hidden bg-gradient-to-b from-[#061c4a] to-[#03102e] px-4 sm:px-6"
+        data-node-id="2:7"
+      >
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-[#ffbc1a]" />
+        <img
+          src="/figma-tmc/9060c30367cdaebd.svg"
+          alt=""
+          className="pointer-events-none absolute left-0 top-0 h-full w-auto"
+        />
+
+        <div className="pointer-events-none absolute inset-y-0 left-[32%] hidden w-[46%] overflow-hidden opacity-70 lg:block">
+          <img
+            src="/figma-tmc/72e2543261caac04.png"
+            alt=""
+            className="h-[1147.56%] max-w-none -translate-x-[59.95%] -translate-y-[91.3%] w-[191.3%]"
+          />
+        </div>
+
+        <div className="relative z-10 flex items-center gap-4 pl-6 sm:gap-6">
+          <div className="flex items-center gap-2">
+            <img src="/figma-tmc/4fe1198797974e31.svg" alt="" className="size-[22px]" />
+            <span className="text-[14px] text-[#f5f8ff] sm:text-[15.5px]">{areaShort} - Indonesia</span>
+          </div>
+          <div className="h-[22px] w-px bg-[#ccd8f7]/70" />
+          <div className="flex items-center gap-2">
+            <img src="/figma-tmc/9fdabdce3cfd6365.svg" alt="" className="size-[24px]" />
+            <span className="text-[14px] text-[#f5f8ff] sm:text-[15.5px]">Jaringan Stabil</span>
+          </div>
+        </div>
+
+        <p className="relative z-10 hidden text-[15px] font-bold italic text-[#f5f8ff] sm:block sm:text-[16px]">
+          Melayani, Mengayomi, Melindungi
+        </p>
+      </footer>
+    </div>
+  );
+};
+
+function FilterBar({
+  poldaName,
+  polresName,
+  openFilter,
+  daerahList,
+  polresOptions,
+  onToggle,
+  onPolda,
+  onPolres,
+  lockProvince = false,
+  lockRegency = false,
+}: {
+  poldaName: string;
+  polresName: string;
+  openFilter: 'polda' | 'polres' | null;
+  daerahList: { id_daerah: string; namadaerah: string }[];
+  polresOptions: { id_wilayah: string; namawilayah: string }[];
+  onToggle: (which: 'polda' | 'polres') => void;
+  onPolda: (id: string) => void;
+  onPolres: (id: string) => void;
+  lockProvince?: boolean;
+  lockRegency?: boolean;
+}) {
+  const provinceOpen = openFilter === 'polda' && !lockProvince;
+  const regencyOpen = openFilter === 'polres' && !lockRegency;
+  return (
+    <div className="relative max-w-[440px] flex-1">
+      <div className="flex h-[38px] items-stretch overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 shadow-lg">
+        <FilterChip
+          icon="shield.svg"
+          label="PROVINSI"
+          value={poldaName}
+          locked={lockProvince}
+          onClick={() => onToggle('polda')}
+        />
+        <div className="my-1.5 w-px bg-[#0b70b9]/60" />
+        <FilterChip
+          icon="building.svg"
+          label="KAB/KOTA"
+          value={polresName}
+          locked={lockRegency}
+          onClick={() => onToggle('polres')}
+        />
+      </div>
+      {provinceOpen || regencyOpen ? (
+        <div
+          className="absolute left-0 top-[44px] z-50 max-h-[240px] w-[260px] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl"
+          style={{ backgroundImage: PANEL_BG }}
+        >
+          <FilterOption label="Semua" onClick={() => (provinceOpen ? onPolda('semua') : onPolres('semua'))} />
+          {provinceOpen
+            ? daerahList.map((row) => (
+                <FilterOption key={row.id_daerah} label={row.namadaerah} onClick={() => onPolda(row.id_daerah)} />
+              ))
+            : polresOptions.map((row) => (
+                <FilterOption key={row.id_wilayah} label={row.namawilayah} onClick={() => onPolres(row.id_wilayah)} />
+              ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FilterChip({
+  icon,
+  label,
+  value,
+  onClick,
+  locked = false,
+}: {
+  icon: string;
+  label: string;
+  value: string;
+  onClick: () => void;
+  locked?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={locked ? undefined : onClick}
+      disabled={locked}
+      className={`flex h-full min-w-0 flex-1 items-center gap-2 px-2.5 text-left ${locked ? 'cursor-default' : ''}`}
+    >
+      <Icon file={icon} className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block text-[9px] tracking-[0.4px] text-[#9dd4ff]">{label}</span>
+        <span className="block truncate text-[13px] font-semibold text-[#f1f7ff]">{value}</span>
+      </span>
+      {locked ? null : <Icon file="filter-chevron.svg" className="size-3.5 shrink-0" />}
+    </button>
+  );
+}
+
+function FilterOption({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="block w-full truncate rounded-lg px-3 py-1.5 text-left text-[13px] font-medium hover:bg-white/10"
+    >
+      {label}
+    </button>
+  );
+}
+
+const RANGE_WEEKDAYS = ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'];
+
+function DateRangeControl({
+  start,
+  end,
+  onChange,
+}: {
+  start: string;
+  end: string;
+  onChange: (start: string, end: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [cursor, setCursor] = useState(() => {
+    const [year, month] = start.split('-').map(Number);
+    return new Date(year || new Date().getFullYear(), (month || 1) - 1, 1);
+  });
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstWeekday = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, index) => index + 1)];
+  const { from, to } = orderedSpan(start, end);
+
+  const pick = (iso: string) => {
+    if (!draft) {
+      setDraft(iso);
+      onChange(iso, iso);
+      return;
+    }
+    const nextStart = iso < draft ? iso : draft;
+    const nextEnd = iso < draft ? draft : iso;
+    setDraft('');
+    onChange(nextStart, nextEnd);
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative z-50 shrink-0" ref={boxRef} data-node-id="2:28">
+      <button
+        type="button"
+        onClick={() => {
+          setDraft('');
+          setOpen((value) => !value);
+        }}
+        className="flex h-[42px] cursor-pointer items-center gap-2 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3.5 hover:border-[#198cda]"
+        aria-label="Pilih rentang tanggal"
+        aria-expanded={open}
+      >
+        <img src="/figma-tmc/8a4f3d8c8c399ea7.svg" alt="" className="size-[19px] shrink-0" />
+        <span className="whitespace-nowrap text-[14px] font-medium text-[#f5f8ff]">{rangeLabel(start, end)}</span>
+        <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[14px] shrink-0" />
+      </button>
+      {open ? (
+        <div
+          className="absolute right-0 top-[48px] w-[280px] rounded-2xl border border-[#1594e6] p-3 shadow-2xl"
+          style={{ backgroundImage: PANEL_BG }}
+        >
+          <p className="mb-2 text-center text-[11px] text-[#d5e8ff]">
+            {draft ? 'Pilih tanggal akhir' : 'Pilih tanggal awal, lalu tanggal akhir'}
+          </p>
+          <div className="mb-2 flex items-center justify-between">
+            <button
+              type="button"
+              className="rounded-lg px-2 py-1 text-[#d5e8ff] hover:bg-white/10"
+              onClick={() => setCursor(new Date(year, month - 1, 1))}
+              aria-label="Bulan sebelumnya"
+            >
+              ‹
+            </button>
+            <span className="text-xs font-bold">
+              {MONTHS[month]} {year}
+            </span>
+            <button
+              type="button"
+              className="rounded-lg px-2 py-1 text-[#d5e8ff] hover:bg-white/10"
+              onClick={() => setCursor(new Date(year, month + 1, 1))}
+              aria-label="Bulan berikutnya"
+            >
+              ›
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#9ec3e4]">
+            {RANGE_WEEKDAYS.map((day) => (
+              <span key={day}>{day}</span>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {cells.map((day, index) => {
+              if (!day) return <span key={`empty-${index}`} />;
+              const iso = isoOf(year, month, day);
+              const edge = iso === draft || (!draft && (iso === from || iso === to));
+              const inside = !draft && from !== to && iso >= from && iso <= to;
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  onClick={() => pick(iso)}
+                  className={`h-8 rounded-lg text-xs font-semibold ${
+                    edge
+                      ? 'bg-[#ffc61b] text-[#042044]'
+                      : inside
+                        ? 'bg-[#1de1ef33] text-white'
+                        : 'text-[#e8f4ff] hover:bg-white/10'
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const today = todayIso();
+              setDraft('');
+              onChange(today, today);
+              setCursor(new Date());
+              setOpen(false);
+            }}
+            className="mt-2 w-full text-center text-[11px] font-semibold text-[#ffd84d] hover:text-white"
+          >
+            Hari ini
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,258 @@
+import React, { useMemo, useState } from 'react';
+import type { CctvItem } from '../../../types';
+
+type CameraZone = 'semua' | 'tol' | 'arteri' | 'perbatasan';
+
+const LEGEND_ITEMS: Array<{
+  id: string;
+  label: string;
+  bg?: string;
+  icon: string;
+  toggleKey?: string;
+}> = [
+  { id: 'cctv', label: 'CCTV', bg: '#048bff', icon: '/figma-tmc/5ca6d1055d5d77bb.svg', toggleKey: 'streaming' },
+  { id: 'petugas', label: 'Petugas', bg: '#087cf1', icon: '/figma-tmc/fe4066214b4ecad2.svg', toggleKey: 'traffic' },
+  { id: 'patroli', label: 'Patroli', bg: '#087cf1', icon: '/figma-tmc/1da6a07570bd5826.svg', toggleKey: 'langgar' },
+  { id: 'kejadian', label: 'Kejadian', bg: '#f42f31', icon: '/figma-tmc/5460478272bc5b54.svg', toggleKey: 'laka' },
+  { id: 'kesehatan', label: 'Kesehatan', bg: '#ff1730', icon: '/figma-tmc/435f45874c4a625a.svg', toggleKey: 'bencana' },
+  { id: 'wisata', label: 'Wisata', bg: '#943cf4', icon: '/figma-tmc/3616f97f77ee3f19.svg' },
+  { id: 'ibadah', label: 'Ibadah', bg: '#0bd777', icon: '/figma-tmc/17ace1d8a79e8400.svg' },
+  { id: 'terminal', label: 'Terminal', bg: '#f9ad05', icon: '/figma-tmc/83eb598a9bc15c2f.svg' },
+  { id: 'jalan', label: 'Jalan', icon: '/figma-tmc/0ebef6c6ed8b75f8.svg' },
+  { id: 'batas', label: 'Batas Wilayah', icon: '/figma-tmc/0fb26e71969df44b.svg' },
+];
+
+/** Legenda peta yang ditempatkan di dalam area map (kanan bawah/tengah, tidak menumpuk kontrol lain). */
+export const MapLegendOverlay: React.FC<{
+  layers: Record<string, boolean>;
+  onToggleLayer: (key: string) => void;
+}> = ({ layers, onToggleLayer }) => {
+  const [legendOpen, setLegendOpen] = useState(true);
+
+  return (
+    <div
+      className="pointer-events-auto flex max-h-[calc(100%-64px)] w-[160px] flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e]/95 to-[#031431]/95 px-2.5 py-2 font-['Roboto_Condensed',Roboto,sans-serif] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+      data-node-id="2:117"
+    >
+      <button
+        type="button"
+        onClick={() => setLegendOpen((v) => !v)}
+        className="flex w-full shrink-0 items-center justify-between text-left"
+        data-node-id="2:118"
+      >
+        <span className="text-[16px] font-bold text-[#f4f8ff]">Legenda</span>
+        <img
+          src="/figma-tmc/26be4d1ca13695a2.svg"
+          alt=""
+          className={`size-[15px] transition-transform ${legendOpen ? '' : 'rotate-180'}`}
+        />
+      </button>
+
+      {legendOpen ? (
+        <div className="mt-1.5 flex flex-col gap-1 overflow-y-auto pr-0.5" data-node-id="2:122">
+          {LEGEND_ITEMS.map((item) => {
+            const enabled = item.toggleKey ? layers[item.toggleKey] !== false : true;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => item.toggleKey && onToggleLayer(item.toggleKey)}
+                className={`flex items-center gap-2 rounded-md px-0.5 py-0.5 text-left transition ${
+                  item.toggleKey ? 'cursor-pointer hover:bg-white/10' : 'cursor-default'
+                } ${enabled ? 'opacity-100' : 'opacity-40'}`}
+              >
+                {item.bg ? (
+                  <span
+                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full"
+                    style={{ backgroundColor: item.bg }}
+                  >
+                    <img src={item.icon} alt="" className="size-[15px]" />
+                  </span>
+                ) : (
+                  <img src={item.icon} alt="" className="size-[22px] shrink-0" />
+                )}
+                <span className="truncate text-[13.5px] text-[#f4f8ff]">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+export const TrafficMonitorSidePanel: React.FC<{
+  cctvList: CctvItem[];
+  countingRows?: Array<Record<string, unknown>>;
+  onSelectCctv?: (item: CctvItem) => void;
+}> = ({ cctvList, countingRows = [], onSelectCctv }) => {
+  const [zone, setZone] = useState<CameraZone>('semua');
+  const [pickedIdx, setPickedIdx] = useState(0);
+
+  const topVolumes = useMemo(() => {
+    const byName = new Map<string, number>();
+    for (const row of countingRows) {
+      const name = String(row.nama_cctv || row.namaCctv || row.nama_titik || row.id_datacctv || '').trim();
+      if (!name) continue;
+      const total = Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0)));
+      if (Number.isFinite(total)) {
+        byName.set(name, (byName.get(name) || 0) + total);
+      }
+    }
+    const entries = Array.from(byName.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+
+    if (entries.length > 0) {
+      const max = Math.max(1, entries[0][1]);
+      return entries.map(([name, count], idx) => ({
+        rank: idx + 1,
+        name,
+        count: new Intl.NumberFormat('id-ID').format(Math.round(count)),
+        pct: Math.max(12, Math.round((count / max) * 100)),
+      }));
+    }
+
+    return cctvList.slice(0, 5).map((cam, idx) => ({
+      rank: idx + 1,
+      name: cam.nama_titik || cam.id_datacctv,
+      count: /offline/i.test(cam.status_koneksi || '') ? 'Offline' : 'Online',
+      pct: /offline/i.test(cam.status_koneksi || '') ? 20 : 85 - idx * 10,
+    }));
+  }, [countingRows, cctvList]);
+
+  const filteredCameras = useMemo(() => {
+    if (zone === 'semua') return cctvList;
+    return cctvList.filter((cam) => {
+      const text = `${cam.nama_titik || ''} ${cam.penempatan || ''} ${cam.fungsicctv || ''}`.toLowerCase();
+      if (zone === 'tol') return /tol|mandalika|semanggi|pasteur|waru/.test(text);
+      if (zone === 'arteri') return /arteri|simpang|bundaran|jalan|jl\./.test(text);
+      return /batas|pelabuhan|lembar|perbatasan/.test(text);
+    });
+  }, [cctvList, zone]);
+
+  const activeCamera = filteredCameras[pickedIdx % Math.max(1, filteredCameras.length)] || cctvList[0];
+
+  return (
+    <div
+      className="flex min-h-0 w-full shrink-0 flex-col gap-2 overflow-y-auto font-['Roboto_Condensed',Roboto,sans-serif] xl:w-[346px]"
+      data-node-id="2:173"
+    >
+      {/* CCTV Live */}
+      <div
+        className="flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)]"
+        data-node-id="2:174"
+      >
+        <div className="flex items-center gap-2" data-node-id="2:175">
+          <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-[18px] shrink-0" />
+          <span className="flex-1 text-[18px] font-bold text-[#f4f8ff]">CCTV Live</span>
+          <span className="size-[13px] rounded-full bg-[#0be977] shadow-[0_0_8px_#0be977]" />
+          <span className="text-[17px] font-bold text-[#ffc51b]">Live</span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1.5" data-node-id="2:371">
+          {(
+            [
+              { id: 'semua', label: 'Semua' },
+              { id: 'tol', label: 'Tol' },
+              { id: 'arteri', label: 'Arteri' },
+              { id: 'perbatasan', label: 'Perbatasan' },
+            ] as const
+          ).map((tab) => {
+            const active = zone === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setZone(tab.id);
+                  setPickedIdx(0);
+                }}
+                className={`h-[26px] rounded-[8px] text-[13px] transition ${
+                  active
+                    ? 'bg-[#ffcc32] font-bold text-[#101d2b]'
+                    : 'border border-[#184b80] bg-[#0c2b55] font-medium text-[#e8f3ff] hover:bg-[#133b72]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          onClick={() => {
+            if (activeCamera && onSelectCctv) onSelectCctv(activeCamera);
+            setPickedIdx((i) => i + 1);
+          }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              if (activeCamera && onSelectCctv) onSelectCctv(activeCamera);
+              setPickedIdx((i) => i + 1);
+            }
+          }}
+          title="Klik untuk fokus ke kamera atau ganti kamera"
+          className="relative cursor-pointer overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
+          data-node-id="2:181"
+        >
+          <div className="relative h-[82px] w-full overflow-hidden">
+            <img
+              src="/figma-tmc/72e2543261caac04.png"
+              alt={activeCamera?.nama_titik || 'CCTV Live'}
+              className="pointer-events-none absolute h-[863.3%] max-w-none left-[-378.84%] top-[-232.11%] w-[484.64%]"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 bg-[#06152c] px-2.5 py-1.5">
+            <span className="truncate text-[13.5px] font-medium text-[#f4f8ff]">
+              {activeCamera
+                ? `${activeCamera.nama_titik || 'CCTV'} · ${activeCamera.penempatan || ''}`
+                : 'Jl. Bypass Mandalika - Lombok Tengah'}
+            </span>
+            <span className="shrink-0 rounded-[5px] border border-[#e7f4ff]/80 px-1.5 py-0.5 text-[12px] font-bold leading-none text-[#f4f8ff]">
+              HD
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Top Volume */}
+      <div
+        className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-3 py-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)]"
+        data-node-id="2:187"
+      >
+        <div className="mb-1.5 flex items-center gap-2" data-node-id="2:188">
+          <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[18px] shrink-0" />
+          <span className="text-[16px] font-bold text-[#f4f8ff]">Top Volume</span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          {topVolumes.length === 0 ? (
+            <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
+          ) : (
+            topVolumes.map((row) => (
+              <div key={`${row.rank}-${row.name}`} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2 text-[13px] leading-none">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-[#799dcf] text-[11px] font-semibold text-[#f4f8ff]">
+                      {row.rank}
+                    </span>
+                    <span className="truncate font-semibold text-[#f4f8ff]">{row.name}</span>
+                  </div>
+                  <span className="shrink-0 font-bold tabular-nums text-[#ffd83c]">{row.count}</span>
+                </div>
+                <div className="h-[6px] w-full overflow-hidden rounded-full bg-[#142e54]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#ffb900] to-[#ffd83c]"
+                    style={{ width: `${row.pct}%` }}
+                  />
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

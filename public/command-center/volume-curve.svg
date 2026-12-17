@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="230" height="56" viewBox="0 0 230 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Kurva volume kendaraan">
+<path id="Vector" d="M5 38L41 33L78 28H115L151 18L187 14L224 6V55H5V38Z" fill="url(#paint0_linear_0_4)"/>
+<path id="Vector_2" d="M5 2V55H226" stroke-linecap="round" stroke-linejoin="round" stroke="#3E6785"/>
+<path id="Vector_3" d="M5 38L41 33L78 28H115L151 18L187 14L224 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#FFDF47"/>
+<path id="Vector_4" d="M5 41.6C6.98822 41.6 8.6 39.9882 8.6 38C8.6 36.0118 6.98822 34.4 5 34.4C3.01177 34.4 1.4 36.0118 1.4 38C1.4 39.9882 3.01177 41.6 5 41.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+<path id="Vector_5" d="M41 36.6C42.9882 36.6 44.6 34.9882 44.6 33C44.6 31.0118 42.9882 29.4 41 29.4C39.0118 29.4 37.4 31.0118 37.4 33C37.4 34.9882 39.0118 36.6 41 36.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+<path id="Vector_6" d="M78 31.6C79.9882 31.6 81.6 29.9882 81.6 28C81.6 26.0118 79.9882 24.4 78 24.4C76.0118 24.4 74.4 26.0118 74.4 28C74.4 29.9882 76.0118 31.6 78 31.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+<path id="Vector_7" d="M115 31.6C116.988 31.6 118.6 29.9882 118.6 28C118.6 26.0118 116.988 24.4 115 24.4C113.012 24.4 111.4 26.0118 111.4 28C111.4 29.9882 113.012 31.6 115 31.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+<path id="Vector_8" d="M151 21.6C152.988 21.6 154.6 19.9882 154.6 18C154.6 16.0118 152.988 14.4 151 14.4C149.012 14.4 147.4 16.0118 147.4 18C147.4 19.9882 149.012 21.6 151 21.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+<path id="Vector_9" d="M187 17.6C188.988 17.6 190.6 15.9882 190.6 14C190.6 12.0118 188.988 10.4 187 10.4C185.012 10.4 183.4 12.0118 183.4 14C183.4 15.9882 185.012 17.6 187 17.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+<path id="Vector_10" d="M224 9.6C225.988 9.6 227.6 7.98822 227.6 6C227.6 4.01177 225.988 2.4 224 2.4C222.012 2.4 220.4 4.01177 220.4 6C220.4 7.98822 222.012 9.6 224 9.6Z" fill="#FFDC3A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFBD2"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="5" y1="6" x2="5" y2="55" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F9D832" stop-opacity="0.88"/>
+<stop offset="1" stop-color="#F9D832" stop-opacity="0.02"/>
+</linearGradient>
+</defs>
+</svg>

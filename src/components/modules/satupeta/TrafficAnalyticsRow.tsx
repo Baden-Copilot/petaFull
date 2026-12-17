@@ -1,0 +1,422 @@
+import React, { useMemo, useState } from 'react';
+
+export type TimeWindowId = '1h' | '6h' | '12h' | '24h';
+
+export const TIME_WINDOWS: Array<{ id: TimeWindowId; label: string }> = [
+  { id: '1h', label: '1 Jam' },
+  { id: '6h', label: '6 Jam' },
+  { id: '12h', label: '12 Jam' },
+  { id: '24h', label: '24 Jam' },
+];
+
+type SeriesPoint = {
+  label: string;
+  inVal: number;
+  outVal: number;
+};
+
+const TIME_LABELS: Record<TimeWindowId, [string, string, string, string]> = {
+  '1h': ['00:00', '00:15', '00:30', '00:45'],
+  '6h': ['18:00', '20:00', '22:00', '00:00'],
+  '12h': ['12:00', '16:00', '20:00', '00:00'],
+  '24h': ['00:00', '08:00', '16:00', '24:00'],
+};
+
+function fmtNum(n: number): string {
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
+}
+
+function fmtCompact(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+  return String(Math.round(n));
+}
+
+export const TrafficAnalyticsRow: React.FC<{
+  timeWindow: TimeWindowId;
+  onChangeTimeWindow: (w: TimeWindowId) => void;
+  activeCctvCount?: number;
+  countingRows?: Array<Record<string, unknown>>;
+}> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [] }) => {
+  const [selectedSlot, setSelectedSlot] = useState<number>(2);
+
+  const series = useMemo(() => {
+    const labels = TIME_LABELS[timeWindow];
+    const buckets: SeriesPoint[] = labels.map((label) => ({ label, inVal: 0, outVal: 0 }));
+    if (countingRows.length > 0) {
+      countingRows.forEach((row, idx) => {
+        const total =
+          Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
+        const b = buckets[idx % buckets.length];
+        const inPart = Math.round(total * 0.51);
+        b.inVal += inPart;
+        b.outVal += Math.max(0, total - inPart);
+      });
+    }
+    return buckets;
+  }, [timeWindow, countingRows]);
+
+  const maxY = 40000;
+  const chartW = 500;
+  const chartH = 120;
+
+  const coords = useMemo(() => {
+    const step = chartW / Math.max(1, series.length - 1);
+    return series.map((pt, idx) => {
+      const x = idx * step;
+      const yIn = chartH - Math.min(1, pt.inVal / maxY) * chartH;
+      const yOut = chartH - Math.min(1, pt.outVal / maxY) * chartH;
+      return { ...pt, x, yIn, yOut };
+    });
+  }, [series]);
+
+  const inLinePoints = coords.map((c) => `${c.x},${c.yIn}`).join(' ');
+  const inAreaPoints = `0,${chartH} ${inLinePoints} ${chartW},${chartH}`;
+  const outLinePoints = coords.map((c) => `${c.x},${c.yOut}`).join(' ');
+  const outAreaPoints = `0,${chartH} ${outLinePoints} ${chartW},${chartH}`;
+
+  const activePoint = coords[selectedSlot] || coords[2] || coords[0];
+
+  const vehicleData = useMemo(() => {
+    let mobil = 0;
+    let motor = 0;
+    let truk = 0;
+    let bus = 0;
+    for (const row of countingRows) {
+      mobil += Number(row.minibus || row.mobil || 0) || 0;
+      motor += Number(row.motor || 0) || 0;
+      truk += Number(row.truck || row.truk || 0) || 0;
+      bus += Number(row.bus || 0) || 0;
+    }
+    const sum = mobil + motor + truk + bus;
+    const total = Math.max(1, sum);
+    return {
+      total: sum,
+      items: [
+        { label: 'Mobil', count: mobil, pct: sum > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
+        { label: 'Motor', count: motor, pct: sum > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
+        { label: 'Truk', count: truk, pct: sum > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
+        { label: 'Bus', count: bus, pct: sum > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
+      ],
+    };
+  }, [countingRows]);
+
+  const donutSegments = useMemo(() => {
+    const radius = 54;
+    const circumference = 2 * Math.PI * radius;
+    let offset = 0;
+    const denom = Math.max(1, vehicleData.total);
+    return vehicleData.items.map((item) => {
+      const length = vehicleData.total > 0 ? (item.count / denom) * circumference : 0;
+      const seg = {
+        ...item,
+        radius,
+        circumference,
+        dasharray: `${length} ${circumference - length}`,
+        dashoffset: -offset,
+      };
+      offset += length;
+      return seg;
+    });
+  }, [vehicleData]);
+
+  const poiCards = useMemo(() => {
+    return [
+      {
+        id: 'obvit',
+        title: 'Objek Vital',
+        icon: '/figma-tmc/5460478272bc5b54.svg',
+        total: 0,
+        segments: [
+          { label: 'Pemerintahan', count: 0, color: '#f42f31' },
+          { label: 'Energi / PLN', count: 0, color: '#ff9f1a' },
+          { label: 'Bandara / Pelabuhan', count: 0, color: '#38bdf8' },
+        ],
+      },
+      {
+        id: 'wisata',
+        title: 'Wisata',
+        icon: '/figma-tmc/3616f97f77ee3f19.svg',
+        total: 0,
+        segments: [
+          { label: 'Pantai / Alam', count: 0, color: '#943cf4' },
+          { label: 'Budaya', count: 0, color: '#38bdf8' },
+          { label: 'Kuliner / Kota', count: 0, color: '#ffc61b' },
+        ],
+      },
+      {
+        id: 'ibadah',
+        title: 'Tempat Ibadah',
+        icon: '/figma-tmc/17ace1d8a79e8400.svg',
+        total: 0,
+        segments: [
+          { label: 'Masjid', count: 0, color: '#0bd777' },
+          { label: 'Gereja', count: 0, color: '#38bdf8' },
+          { label: 'Pura / Vihara', count: 0, color: '#ffc61b' },
+        ],
+      },
+    ];
+  }, []);
+
+  return (
+    <div
+      className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_0.85fr_0.85fr_0.85fr]"
+      data-node-id="2:6"
+    >
+      {/* Trend Arus Kendaraan */}
+      <div
+        className="flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+        data-node-id="2:232"
+      >
+        <div className="flex items-center justify-between gap-1.5" data-node-id="2:233">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[20px] shrink-0" />
+            <h3 className="truncate text-[16px] font-bold text-[#f4f8ff] sm:text-[17px]">
+              Trend Arus Kendaraan
+            </h3>
+          </div>
+          <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
+            {TIME_WINDOWS.map((win) => {
+              const active = win.id === timeWindow;
+              return (
+                <button
+                  key={win.id}
+                  type="button"
+                  onClick={() => onChangeTimeWindow(win.id)}
+                  className={`h-[24px] whitespace-nowrap rounded-[12px] px-2 text-[11.5px] transition ${
+                    active
+                      ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
+                      : 'font-medium text-[#f4f8ff] hover:bg-white/10'
+                  }`}
+                >
+                  {win.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="relative mt-2 min-h-0 flex-1 select-none" data-node-id="2:247">
+          {/* Y-Axis gridlines */}
+          {[
+            { label: '40K', top: '10%' },
+            { label: '30K', top: '31%' },
+            { label: '20K', top: '52%' },
+            { label: '10K', top: '73%' },
+            { label: '0', top: '91%', axis: true },
+          ].map((g) => (
+            <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
+              <span className="w-8 text-right text-[12px] font-medium text-[#e4efff]">{g.label}</span>
+              <div className={`ml-2.5 h-px flex-1 ${g.axis ? 'bg-[#6385c8]' : 'bg-[#13346b]'}`} />
+            </div>
+          ))}
+
+          {/* Dynamic SVG Chart */}
+          <div className="absolute bottom-[20px] left-[42px] right-3 top-[12%]">
+            <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+              <defs>
+                <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.02" />
+                </linearGradient>
+                <linearGradient id="outFillGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffc61b" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#ffc61b" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              <polygon points={inAreaPoints} fill="url(#inFillGrad)" />
+              <polygon points={outAreaPoints} fill="url(#outFillGrad)" />
+
+              <polyline
+                fill="none"
+                stroke="#22b8ff"
+                strokeWidth="3"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                points={inLinePoints}
+              />
+              <polyline
+                fill="none"
+                stroke="#ffc61b"
+                strokeWidth="2.8"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                points={outLinePoints}
+              />
+
+              {/* Active vertical guide & points */}
+              <line
+                x1={activePoint.x}
+                y1={0}
+                x2={activePoint.x}
+                y2={chartH}
+                stroke="#f4f8ff"
+                strokeOpacity="0.45"
+                strokeDasharray="4 3"
+              />
+              <circle cx={activePoint.x} cy={activePoint.yIn} r="5" fill="#22b8ff" stroke="#ffffff" strokeWidth="2" />
+              <circle cx={activePoint.x} cy={activePoint.yOut} r="5" fill="#ffc61b" stroke="#ffffff" strokeWidth="2" />
+            </svg>
+
+            {/* Clickable time slot columns */}
+            {coords.map((pt, idx) => {
+              const leftPct = (pt.x / chartW) * 100;
+              return (
+                <button
+                  key={pt.label}
+                  type="button"
+                  onClick={() => setSelectedSlot(idx)}
+                  className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer px-3"
+                  style={{ left: `${leftPct}%` }}
+                  title={`Fokus waktu ${pt.label}`}
+                >
+                  <span className="block h-full w-px bg-[#12366b]/80 group-hover:bg-[#38bdf8]" />
+                  <span
+                    className={`absolute -bottom-[19px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[12px] ${
+                      selectedSlot === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
+                    }`}
+                  >
+                    {pt.label}
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* Dynamic Tooltip */}
+            <div
+              className="pointer-events-none absolute top-0 flex flex-col gap-0.5 rounded-[8px] border border-[#a77a20] bg-[#07172e]/95 px-2.5 py-1 shadow-lg"
+              style={{ left: `min(calc(${(activePoint.x / chartW) * 100}% + 10px), calc(100% - 122px))` }}
+            >
+              <span className="text-[13px] font-bold text-[#f4f8ff]">{activePoint.label}</span>
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#f4f8ff]">
+                <span className="size-2.5 rounded-full bg-[#22b8ff]" />
+                <span>IN : {fmtNum(activePoint.inVal)}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#ffc51b]">
+                <span className="size-2.5 rounded-full bg-[#ffc61b]" />
+                <span>OUT : {fmtNum(activePoint.outVal)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Klasifikasi Kendaraan */}
+      <div
+        className="flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-4 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+        data-node-id="2:287"
+      >
+        <div className="flex items-center gap-2.5" data-node-id="2:288">
+          <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[24px] shrink-0" />
+          <h3 className="truncate text-[18px] font-bold text-[#f4f8ff] sm:text-[20px]">
+            Klasifikasi Kendaraan
+          </h3>
+        </div>
+
+        <div className="flex min-h-0 flex-1 items-center justify-around gap-4 py-1" data-node-id="2:293">
+          <div className="relative size-[138px] shrink-0 sm:size-[146px]" data-node-id="2:294">
+            <svg viewBox="0 0 140 140" className="size-full -rotate-90">
+              <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
+              {donutSegments.map((seg) => (
+                <circle
+                  key={seg.label}
+                  cx="70"
+                  cy="70"
+                  r={seg.radius}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth="18"
+                  strokeDasharray={seg.dasharray}
+                  strokeDashoffset={seg.dashoffset}
+                />
+              ))}
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+              <span className="text-[24px] font-bold sm:text-[26px]">{fmtCompact(vehicleData.total)}</span>
+              <span className="text-[14px] text-[#cfe4ff]">Total</span>
+            </div>
+          </div>
+
+          <div className="flex min-w-[165px] max-w-[220px] flex-1 flex-col gap-2" data-node-id="2:306">
+            {vehicleData.items.map((row) => (
+              <div key={row.label} className="flex items-center gap-2 text-[14.5px] text-[#f4f8ff] sm:text-[15.5px]">
+                <img src={row.icon} alt="" className="size-[15px] shrink-0" />
+                <span className="flex-1">{row.label}</span>
+                <span className="font-medium tabular-nums text-[#e6f1ff]">
+                  {fmtNum(row.count)} ({row.pct}%)
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Objek Vital, Wisata, Tempat Ibadah — masing-masing 1 card seperti Klasifikasi Kendaraan */}
+      {poiCards.map((card) => {
+        const radius = 42;
+        const circumference = 2 * Math.PI * radius;
+        let offset = 0;
+        const segs = card.segments.map((seg) => {
+          const len = (seg.count / Math.max(1, card.total)) * circumference;
+          const out = {
+            ...seg,
+            pct: Math.round((seg.count / Math.max(1, card.total)) * 100),
+            dasharray: `${len} ${circumference - len}`,
+            dashoffset: -offset,
+          };
+          offset += len;
+          return out;
+        });
+
+        return (
+          <div
+            key={card.id}
+            className="flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+          >
+            <div className="flex items-center gap-2">
+              <img src={card.icon} alt="" className="size-[22px] shrink-0" />
+              <h3 className="truncate text-[17px] font-bold text-[#f4f8ff] sm:text-[18px]">{card.title}</h3>
+            </div>
+
+            <div className="flex min-h-0 flex-1 items-center justify-between gap-2.5 py-1">
+              <div className="relative size-[108px] shrink-0">
+                <svg viewBox="0 0 112 112" className="size-full -rotate-90">
+                  <circle cx="56" cy="56" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
+                  {segs.map((seg) => (
+                    <circle
+                      key={seg.label}
+                      cx="56"
+                      cy="56"
+                      r={radius}
+                      fill="none"
+                      stroke={seg.color}
+                      strokeWidth="14"
+                      strokeDasharray={seg.dasharray}
+                      strokeDashoffset={seg.dashoffset}
+                    />
+                  ))}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                  <span className="text-[20px] font-bold">{card.total}</span>
+                  <span className="text-[11px] text-[#cfe4ff]">Total</span>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                {segs.map((seg) => (
+                  <div key={seg.label} className="flex items-center gap-1.5 text-[12.5px] text-[#f4f8ff]">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                    <span className="min-w-0 flex-1 truncate">{seg.label}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
+                      {seg.count} ({seg.pct}%)
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

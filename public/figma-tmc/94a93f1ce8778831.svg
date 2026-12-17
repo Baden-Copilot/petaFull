@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="526" height="129" viewBox="0 0 526 129" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Masuk (IN)">
+<path id="Vector" d="M2 128V83.9L19.4 74.45L36.8 71.3L54.2 65L71.6 56.495L89 55.55L106.4 56.18L123.8 52.4L141.2 46.1H158.6L176 41.375L193.4 42.95L210.8 43.58L228.2 39.485L245.6 37.91L263 39.485L280.4 38.225L297.8 38.855L315.2 42.95L332.6 43.58L350 42.32L367.4 39.8L384.8 44.525L402.2 46.73L419.6 44.21L437 46.1L454.4 47.99L471.8 51.77L489.2 53.975L506.6 51.14L524 49.88V128H2Z" fill="url(#paint0_linear_0_20)"/>
+<path id="Vector_2" d="M2 83.9L19.4 74.45L36.8 71.3L54.2 65L71.6 56.495L89 55.55L106.4 56.18L123.8 52.4L141.2 46.1H158.6L176 41.375L193.4 42.95L210.8 43.58L228.2 39.485L245.6 37.91L263 39.485L280.4 38.225L297.8 38.855L315.2 42.95L332.6 43.58L350 42.32L367.4 39.8L384.8 44.525L402.2 46.73L419.6 44.21L437 46.1L454.4 47.99L471.8 51.77L489.2 53.975L506.6 51.14L524 49.88" stroke-width="3.7" stroke-linejoin="round" stroke="#009EFF"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_20" x1="2" y1="37.91" x2="2" y2="128" gradientUnits="userSpaceOnUse">
+<stop stop-color="#009EFF" stop-opacity="0.35"/>
+<stop offset="1" stop-color="#009EFF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

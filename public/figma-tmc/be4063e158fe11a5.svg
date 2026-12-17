@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="526" height="129" viewBox="0 0 526 129" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Keluar (OUT)">
+<path id="Vector" d="M2 128V96.5L19.4 90.2L36.8 83.9L54.2 76.025L71.6 74.45L89 65.945H106.4L123.8 64.37L141.2 58.07L158.6 53.66L176 53.345L193.4 57.125L210.8 59.33L228.2 57.44L245.6 54.605L263 51.455L280.4 50.51L297.8 48.305L315.2 46.73L332.6 51.455L350 49.88L367.4 50.51L384.8 53.03L402.2 58.385L419.6 61.22L437 59.015L454.4 60.59L471.8 57.125L489.2 57.755L506.6 61.22L524 64.37V128H2Z" fill="url(#paint0_linear_0_73)"/>
+<path id="Vector_2" d="M2 96.5L19.4 90.2L36.8 83.9L54.2 76.025L71.6 74.45L89 65.945H106.4L123.8 64.37L141.2 58.07L158.6 53.66L176 53.345L193.4 57.125L210.8 59.33L228.2 57.44L245.6 54.605L263 51.455L280.4 50.51L297.8 48.305L315.2 46.73L332.6 51.455L350 49.88L367.4 50.51L384.8 53.03L402.2 58.385L419.6 61.22L437 59.015L454.4 60.59L471.8 57.125L489.2 57.755L506.6 61.22L524 64.37" stroke-width="3.7" stroke-linejoin="round" stroke="#FFC51B"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_73" x1="2" y1="46.73" x2="2" y2="128" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFC51B" stop-opacity="0.35"/>
+<stop offset="1" stop-color="#FFC51B" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

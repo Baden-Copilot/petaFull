@@ -1,0 +1,569 @@
+/** Clone peta Command Dashboard. Ubah di folder ini tanpa menyentuh dashboard. */
+import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
+import { fetchProvincePolygons, prefetchRegionPolygons } from '../../../data/indonesiaRegion';
+import { createLeafletBasemap, type MapBasemap } from '../../../utils/leafletBasemap';
+import { api } from '../../../api/client';
+import { attachCctvLive, cctvIcon, cctvModeButtons, countHtml } from '../../common/cctvMapPopup';
+
+export type { MapBasemap };
+
+type Risk = 'tinggi' | 'sedang' | 'rendah' | 'aman';
+
+const RISK_COLOR: Record<Risk, string> = {
+  tinggi: '#ff423a',
+  sedang: '#ffaa12',
+  rendah: '#ffe729',
+  aman: '#16F174',
+};
+
+type Score = { total: number; ops: number };
+
+export type MapPin = {
+  id: string;
+  kind: 'cctv' | 'opsdal';
+  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'pidana' | 'bencana';
+  asset: 'cctv' | 'cctv-offline' | 'rutin' | 'kejadian' | 'patroli';
+  lat: number;
+  lng: number;
+  title: string;
+  detail: string;
+  kicker: string;
+  status: string;
+  place: string;
+};
+
+export type CommandMapHandle = {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  reset: () => void;
+  resize: () => void;
+};
+
+const DEFAULT_PAD = {
+  topLeft: [20, 16] as [number, number],
+  bottomRight: [56, 56] as [number, number],
+};
+
+function riskLevel(score?: Score): Risk {
+  if (!score || score.total <= 0) return 'aman';
+  if (score.total >= 6) return 'tinggi';
+  if (score.total >= 3) return 'sedang';
+  return 'rendah';
+}
+
+function featureId(feature: { properties?: Record<string, unknown>; id?: unknown }, keys: string[]) {
+  const props = feature.properties || {};
+  for (const key of keys) {
+    const value = props[key];
+    if (value != null && String(value).trim()) return String(value).replace(/\./g, '');
+  }
+  return String(feature.id || '').replace(/\./g, '');
+}
+
+function paint(risk: Risk, selected: boolean) {
+  return {
+    color: RISK_COLOR[risk],
+    weight: selected ? 3 : 1.8,
+    fill: true,
+    fillColor: RISK_COLOR[risk],
+    fillOpacity: selected ? 0.62 : 0.5,
+  };
+}
+
+export const CommandOsmMap = forwardRef<CommandMapHandle, {
+  poldaId: string;
+  polresId: string;
+  riskByProvince: Map<string, Score>;
+  pins: MapPin[];
+  layers: Record<string, boolean>;
+  onMoveCctv?: (id: string, lat: number, lng: number) => Promise<boolean>;
+  fitPadding?: { topLeft: [number, number]; bottomRight: [number, number] };
+  resetMaxZoom?: number;
+  basemap?: MapBasemap;
+}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, onMoveCctv, fitPadding, resetMaxZoom = 6, basemap }, ref) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<import('leaflet').Map | null>(null);
+  const leafletRef = useRef<typeof import('leaflet') | null>(null);
+  const basemapLayer = useRef(createLeafletBasemap());
+  const basemapRef = useRef(basemap);
+  const layerRef = useRef<import('leaflet').LayerGroup | null>(null);
+  const pinGroupRef = useRef<import('leaflet').LayerGroup | null>(null);
+  const markersRef = useRef<Array<{ marker: import('leaflet').Marker; moduleKey: string; moduleLabel: string }>>([]);
+  const placeClustersRef = useRef<(L: typeof import('leaflet'), map: import('leaflet').Map) => void>(() => {});
+  const homeRef = useRef<import('leaflet').LatLngBounds | null>(null);
+  const riskRef = useRef(riskByProvince);
+  const pinsRef = useRef(pins);
+  const layersRef = useRef(layers);
+  const scopeRef = useRef({ poldaId, polresId });
+  const padRef = useRef(fitPadding);
+  const moveRef = useRef(onMoveCctv);
+  const resetZoomRef = useRef(resetMaxZoom);
+  basemapRef.current = basemap;
+  riskRef.current = riskByProvince;
+  pinsRef.current = pins;
+  layersRef.current = layers;
+  scopeRef.current = { poldaId, polresId };
+  padRef.current = fitPadding;
+  moveRef.current = onMoveCctv;
+  resetZoomRef.current = resetMaxZoom;
+
+  const boundsPad = () => ({
+    paddingTopLeft: padRef.current?.topLeft || DEFAULT_PAD.topLeft,
+    paddingBottomRight: padRef.current?.bottomRight || DEFAULT_PAD.bottomRight,
+  });
+
+  useImperativeHandle(ref, () => ({
+    zoomIn: () => mapRef.current?.zoomIn(),
+    zoomOut: () => mapRef.current?.zoomOut(),
+    reset: () => {
+      const map = mapRef.current;
+      const home = homeRef.current;
+      if (map && home) map.fitBounds(home, { ...boundsPad(), maxZoom: resetZoomRef.current });
+    },
+    resize: () => mapRef.current?.invalidateSize(),
+  }));
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let stop = false;
+    let observer: ResizeObserver | null = null;
+    prefetchRegionPolygons();
+
+    void import('leaflet').then(({ default: L }) => {
+      if (stop || !hostRef.current) return;
+      const map = L.map(hostRef.current, {
+        center: [-2.4, 118],
+        zoom: 5,
+        zoomControl: false,
+        attributionControl: false,
+        minZoom: 4,
+        maxZoom: 18,
+      });
+      L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+      leafletRef.current = L;
+      basemapLayer.current.apply(L, map, basemapRef.current);
+      layerRef.current = L.layerGroup().addTo(map);
+      pinGroupRef.current = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      map.on('zoomend', () => placeClustersRef.current(L, map));
+      observer = new ResizeObserver(() => {
+        if (!stop) map.invalidateSize();
+      });
+      observer.observe(hostRef.current);
+      window.requestAnimationFrame(() => map.invalidateSize());
+      void draw(L, map);
+    });
+
+    return () => {
+      stop = true;
+      observer?.disconnect();
+      basemapLayer.current.clear();
+      mapRef.current?.remove();
+      mapRef.current = null;
+      leafletRef.current = null;
+      layerRef.current = null;
+      pinGroupRef.current = null;
+      markersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!map || !L) return;
+    basemapLayer.current.apply(L, map, basemap);
+  }, [basemap]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    let stop = false;
+    void import('leaflet').then(({ default: L }) => {
+      if (stop || !mapRef.current) return;
+      void draw(L, mapRef.current);
+    });
+    return () => {
+      stop = true;
+    };
+  }, [poldaId, polresId, riskByProvince, pins, layers]);
+
+  async function draw(L: typeof import('leaflet'), map: import('leaflet').Map) {
+    const group = layerRef.current;
+    if (!group) return;
+    group.clearLayers();
+    const { poldaId: provinceToken, polresId: regencyToken } = scopeRef.current;
+    const provinceBps = bpsDaerahFor(provinceToken);
+    const regencyBps = bpsWilayahFor(regencyToken);
+    const scores = riskRef.current;
+
+    const scoreFor = (id: string) => {
+      const direct = scores.get(id);
+      if (direct) return direct;
+      for (const [key, value] of scores) {
+        if (bpsDaerahFor(key) === id || bpsWilayahFor(key) === id) return value;
+      }
+      return undefined;
+    };
+    const tone = (id: string, selected: boolean) => paint(riskLevel(scoreFor(id)), selected);
+
+    const fit = (bounds: import('leaflet').LatLngBounds, maxZoom: number) => {
+      if (!bounds.isValid()) return;
+      homeRef.current = bounds;
+      window.setTimeout(() => {
+        if (!map.getContainer()?.isConnected) return;
+        map.invalidateSize();
+        map.fitBounds(bounds, { ...boundsPad(), maxZoom });
+      }, 80);
+    };
+
+    try {
+      const [provinces, regencies] = await Promise.all([
+        fetchProvincePolygons(),
+        provinceBps
+          ? fetch(`/geojson/regencies/${provinceBps}.geojson`).then((res) => (res.ok ? res.json() : null)).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (mapRef.current !== map) return;
+
+      if (!provinceBps) {
+        const layer = L.geoJSON(provinces, {
+          style: (feature) => {
+            const id = featureId(feature || {}, ['KODE_PROV', 'id']);
+            return tone(id, false);
+          },
+          onEachFeature: (feature, shape) => {
+            const name = String(feature.properties?.PROVINSI || 'Provinsi');
+            const id = featureId(feature, ['KODE_PROV', 'id']);
+            const level = riskLevel(scoreFor(id));
+            shape.bindTooltip(`${name} · ${level}`, { sticky: true, direction: 'top', className: 'command-risk-tip' });
+          },
+        });
+        group.addLayer(layer);
+        fit(layer.getBounds(), 5);
+        paintPins(L, map);
+        return;
+      }
+
+      if (regencies) {
+        const layer = L.geoJSON(regencies, {
+          filter: (feature) => {
+            const id = featureId(feature, ['id', 'KDPKAB']);
+            const provinceId = String(feature.properties?.province_id || id.slice(0, 2));
+            if (regencyBps) return id === regencyBps;
+            return provinceId === provinceBps;
+          },
+          style: (feature) => {
+            const id = featureId(feature || {}, ['id', 'KDPKAB']);
+            return tone(id, id === regencyBps);
+          },
+          onEachFeature: (feature, shape) => {
+            const id = featureId(feature, ['id', 'KDPKAB']);
+            const name = String(feature.properties?.name || feature.properties?.shapeName || 'Kab/Kota');
+            shape.bindTooltip(`${name} · ${riskLevel(scoreFor(id))}`, { sticky: true, direction: 'top', className: 'command-risk-tip' });
+          },
+        });
+        group.addLayer(layer);
+        const bounds = layer.getBounds();
+        if (bounds.isValid()) {
+          fit(bounds, regencyBps ? 12 : 8);
+          paintPins(L, map);
+          return;
+        }
+      }
+
+      const fallback = L.geoJSON(provinces, {
+        filter: (feature) => featureId(feature, ['KODE_PROV', 'id']) === provinceBps,
+        style: () => tone(provinceBps, true),
+        onEachFeature: (feature, shape) => {
+          shape.bindTooltip(String(feature.properties?.PROVINSI || 'Provinsi'), { sticky: true });
+        },
+      });
+      group.addLayer(fallback);
+      fit(fallback.getBounds(), 8);
+    } catch (error) {
+      console.error(error);
+    }
+    paintPins(L, map);
+  }
+
+  function paintPins(L: typeof import('leaflet'), map: import('leaflet').Map) {
+    const show = layersRef.current;
+    const esc = (value: string) => value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const markers: Array<{ marker: import('leaflet').Marker; moduleKey: string; moduleLabel: string }> = [];
+    pinsRef.current.forEach((pin) => {
+      if (pin.layer) {
+        if (show[pin.layer] === false) return;
+      } else if (pin.kind === 'cctv' && show.cctv === false) {
+        return;
+      } else if (pin.kind === 'opsdal' && show.operasi === false) {
+        return;
+      }
+      const moduleKey = pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'pidana' || pin.layer === 'bencana' || pin.asset === 'kejadian'
+        ? 'contingency'
+        : pin.asset === 'rutin' ? 'rutin' : 'cctv';
+      const moduleLabel = moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
+      const editable = pin.kind === 'cctv' && Boolean(moveRef.current);
+      const marker = L.marker([pin.lat, pin.lng], {
+        draggable: editable,
+        icon: L.divIcon({
+          className: 'gis-pin-icon',
+          html: `<div class="gis-asset-pin"><img class="gis-asset-pin-art" src="/map-pins/${pin.asset}.png" alt="" /></div>`,
+          iconSize: [44, 50],
+          iconAnchor: [22, 48],
+          popupAnchor: [0, -44],
+        }),
+      });
+      if (editable) marker.dragging?.disable();
+      const tone = /offline/i.test(pin.status) ? 'offline' : /gangguan/i.test(pin.status) ? 'gangguan' : /online|selesai/i.test(pin.status) ? 'online' : '';
+      const editButton = editable
+        ? '<button type="button" class="cctv-edit">Edit posisi</button><div class="cctv-hint" hidden></div>'
+        : '';
+      const cameraId = pin.kind === 'cctv' && pin.id.startsWith('cctv-') ? pin.id.slice(5) : '';
+      marker.bindPopup(`
+        <div class="cctv-pop">
+          <div class="cctv-kicker">${esc(pin.kicker)}</div>
+          <div class="cctv-title">${esc(pin.title)}</div>
+          <div class="cctv-meta">
+            <span>${esc(pin.detail)}</span>
+            <span class="cctv-status ${tone}">${esc(pin.status || '-')}</span>
+          </div>
+          <div class="cctv-coord">${esc(pin.place)}</div>
+          ${cameraId ? cctvModeButtons() : ''}
+          ${editButton}
+        </div>
+      `, {
+        maxWidth: 280,
+        minWidth: 240,
+        maxHeight: 360,
+        className: 'cctv-popup',
+        autoPan: true,
+        keepInView: Boolean(cameraId),
+        autoPanPaddingTopLeft: L.point(16, 48),
+        autoPanPaddingBottomRight: L.point(280, 96),
+        closeOnClick: !cameraId,
+      });
+      marker.off('click');
+      marker.on('click', () => {
+        const zoom = 16;
+        const center = map.getCenter();
+        const alreadyThere = map.getZoom() >= zoom
+          && Math.abs(center.lat - pin.lat) < 0.0002
+          && Math.abs(center.lng - pin.lng) < 0.0002;
+        if (alreadyThere) {
+          marker.openPopup();
+          return;
+        }
+        map.once('moveend', () => marker.openPopup());
+        map.flyTo([pin.lat, pin.lng], zoom, { duration: 0.6 });
+      });
+      if (editable) {
+        let start = marker.getLatLng();
+        marker.on('dragstart', () => { start = marker.getLatLng(); });
+        marker.on('dragend', () => {
+          const next = marker.getLatLng();
+          marker.dragging?.disable();
+          const cctvId = pin.id.startsWith('cctv-') ? pin.id.slice(5) : pin.id;
+          void moveRef.current?.(cctvId, next.lat, next.lng).then((saved) => {
+            if (!saved) marker.setLatLng(start);
+          });
+        });
+        marker.on('popupopen', () => {
+          const root = marker.getPopup()?.getElement();
+          const edit = root?.querySelector('.cctv-edit') as HTMLButtonElement | null;
+          if (!edit || edit.dataset.bound === '1') return;
+          edit.dataset.bound = '1';
+          edit.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            marker.dragging?.enable();
+            const hint = root?.querySelector('.cctv-hint');
+            if (hint) {
+              hint.textContent = 'Geser pin untuk memindahkan titik.';
+              hint.removeAttribute('hidden');
+            }
+            edit.hidden = true;
+          });
+        });
+      }
+      if (cameraId) {
+        let stopLive: (() => void) | undefined;
+        let hold = false;
+        let acted = 0;
+        let view: 'stream' | 'data' = 'stream';
+        const popupRoot = () => marker.getPopup()?.getElement() ?? null;
+        const fitPopup = () => {
+          const popup = marker.getPopup() as unknown as { _map?: unknown; _updateLayout?: () => void; _updatePosition?: () => void; _adjustPan?: () => void } | undefined;
+          if (!popup?._map) return;
+          popup._updateLayout?.();
+          popup._updatePosition?.();
+          popup._adjustPan?.();
+        };
+        const markMode = (mode: 'stream' | 'data') => {
+          popupRoot()?.querySelectorAll('.cctv-choice').forEach((choice) => {
+            choice.classList.toggle('active', choice.getAttribute('data-mode') === mode);
+          });
+        };
+        const showStream = () => {
+          const root = popupRoot();
+          const shot = root?.querySelector('.cctv-shot') as HTMLElement | null;
+          const count = root?.querySelector('.cctv-count') as HTMLElement | null;
+          view = 'stream';
+          markMode('stream');
+          if (count) count.hidden = true;
+          if (!shot) return;
+          shot.hidden = false;
+          shot.style.display = 'flex';
+          stopLive?.();
+          stopLive = attachCctvLive(shot, cameraId, fitPopup);
+          window.requestAnimationFrame(fitPopup);
+        };
+        const showData = () => {
+          const root = popupRoot();
+          const shot = root?.querySelector('.cctv-shot') as HTMLElement | null;
+          const count = root?.querySelector('.cctv-count') as HTMLElement | null;
+          view = 'data';
+          markMode('data');
+          stopLive?.();
+          stopLive = undefined;
+          if (shot) {
+            shot.hidden = true;
+            shot.style.display = '';
+          }
+          if (!count) return;
+          count.hidden = false;
+          const facts = [pin.detail, pin.place].filter(Boolean)
+            .map((text) => `<div class="cctv-fact">${cctvIcon('pin')}<span>${esc(text)}</span></div>`)
+            .join('');
+          const camera = `<div class="cctv-count-title">${cctvIcon('camera')}Data kamera</div>${facts || '<div class="cctv-note">Belum ada rincian kamera.</div>'}`;
+          count.innerHTML = `${camera}<div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Memuat hitungan...</div>`;
+          window.requestAnimationFrame(fitPopup);
+          void api.cctvHasil(cameraId, { image: false }).then((hasil) => {
+            if (!count.isConnected) return;
+            count.innerHTML = `${camera}${countHtml(hasil.hitungan)}`;
+            fitPopup();
+          }).catch(() => {
+            if (!count.isConnected) return;
+            count.innerHTML = `${camera}<div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Hitungan belum bisa dimuat.</div>`;
+            fitPopup();
+          });
+        };
+        marker.on('popupopen', (event) => {
+          const popup = (event as { popup?: { getElement?: () => HTMLElement | null } }).popup;
+          const root = popup?.getElement?.() ?? popupRoot();
+          if (!root) return;
+          if (root.getAttribute('data-cctv-bound') !== '1') {
+            root.setAttribute('data-cctv-bound', '1');
+            const onControl = (ev: Event) => {
+              const raw = ev.target;
+              const el = (raw instanceof Element ? raw : raw instanceof Node ? raw.parentElement : null)
+                ?.closest('.cctv-choice, .cctv-edit') as HTMLElement | null;
+              if (!el || !root.contains(el)) return;
+              hold = true;
+              window.setTimeout(() => {
+                if (marker.isPopupOpen()) hold = false;
+              }, 700);
+              if (el.classList.contains('cctv-edit')) return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (ev.type === 'click') return;
+              const now = Date.now();
+              if (now - acted < 500) return;
+              acted = now;
+              if (el.getAttribute('data-mode') === 'data') showData();
+              else showStream();
+            };
+            root.addEventListener('pointerdown', onControl, true);
+            root.addEventListener('mousedown', onControl, true);
+            root.addEventListener('click', onControl, true);
+          }
+          if (view === 'data') showData();
+          else showStream();
+        });
+        marker.on('popupclose', () => {
+          stopLive?.();
+          stopLive = undefined;
+          if (!hold) return;
+          window.setTimeout(() => {
+            const keep = hold;
+            hold = false;
+            if (keep && !marker.isPopupOpen()) marker.openPopup();
+          }, 40);
+        });
+      }
+      markers.push({ marker, moduleKey, moduleLabel });
+    });
+    markersRef.current = markers;
+    placeClusters(L, map);
+  }
+
+  function placeClusters(L: typeof import('leaflet'), map: import('leaflet').Map) {
+    const pinGroup = pinGroupRef.current;
+    if (!pinGroup) return;
+    pinGroup.clearLayers();
+    const markers = markersRef.current;
+    const zoom = map.getZoom();
+    if (zoom >= 13 || markers.length < 2) {
+      markers.forEach((item) => pinGroup.addLayer(item.marker));
+      return;
+    }
+    const cell = 180 / (2 ** zoom);
+    const buckets = new Map<string, typeof markers>();
+    markers.forEach((item) => {
+      const at = item.marker.getLatLng();
+      const key = `${item.moduleKey}:${Math.floor(at.lat / cell)}:${Math.floor(at.lng / cell)}`;
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(item);
+      else buckets.set(key, [item]);
+    });
+    const clusterColor: Record<string, string> = {
+      cctv: '#0284c7',
+      rutin: '#059669',
+      contingency: '#ea580c',
+    };
+    buckets.forEach((list) => {
+      if (list.length === 1) {
+        pinGroup.addLayer(list[0].marker);
+        return;
+      }
+      let lat = 0;
+      let lng = 0;
+      list.forEach((item) => {
+        const at = item.marker.getLatLng();
+        lat += at.lat;
+        lng += at.lng;
+      });
+      lat /= list.length;
+      lng /= list.length;
+      const label = list[0].moduleLabel;
+      const cluster = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: 'gis-cluster-icon',
+          html: `<span class="gis-cluster" style="background:${clusterColor[list[0].moduleKey] || '#1d4ed8'}">${list.length}</span>`,
+          iconSize: [42, 42],
+          iconAnchor: [21, 21],
+        }),
+        zIndexOffset: 900,
+      });
+      cluster.bindTooltip(`${list.length} ${label}. Klik untuk memecah.`, { direction: 'top', opacity: 0.95 });
+      cluster.on('click', () => {
+        const bounds = L.latLngBounds(list.map((item) => item.marker.getLatLng()));
+        const sameSpot = bounds.getNorthEast().equals(bounds.getSouthWest());
+        if (sameSpot) {
+          map.flyTo(bounds.getCenter(), Math.min(zoom + 3, 16), { duration: 0.55 });
+          return;
+        }
+        map.flyToBounds(bounds.pad(0.4), { maxZoom: 16, duration: 0.55 });
+      });
+      pinGroup.addLayer(cluster);
+    });
+  }
+  placeClustersRef.current = placeClusters;
+
+  return <div ref={hostRef} className="command-osm-map absolute inset-0" />;
+});
