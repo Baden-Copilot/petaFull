@@ -87,20 +87,10 @@ export const SsoLoginScreen: React.FC = () => {
           className="mx-auto w-full max-w-[430px] rounded-2xl border border-[#1594e6] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-md sm:p-6"
           style={{ backgroundImage: PANEL_BG }}
         >
-          <div className="mb-5 flex items-center gap-3 border-b border-[#1594e6]/35 pb-4">
-            <div className="relative h-[54px] w-[66px] shrink-0 overflow-hidden">
-              <img
-                src="/figma-tmc/72e2543261caac04.png"
-                alt="Lambang Korlantas"
-                className="pointer-events-none absolute h-[1254.67%] max-w-none left-[-76.67%] top-[-17.33%] w-[1857.78%]"
-              />
-            </div>
+          <div className="mb-5 flex items-center border-b border-[#1594e6]/35 pb-4">
             <div className="min-w-0">
               <p className="truncate text-[19px] font-bold tracking-wide text-[#f5f8ff] sm:text-[21px]">
-                KORLANTAS POLRI
-              </p>
-              <p className="truncate text-[14px] font-semibold text-[#ffc61b]">
-                Traffic Monitoring Center · SSO
+                SATU PETA
               </p>
             </div>
           </div>
