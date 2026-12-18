@@ -78,14 +78,25 @@ function shortDate(value?: string) {
   return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1] || ''} ${match[1]}`;
 }
 
-function rangeLabel(start: string, end: string) {
+function currentWibTime() {
+  return `${new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  })
+    .format(new Date())
+    .replace('.', ':')} WIB`;
+}
+
+function rangeLabel(start: string, end: string, timeLabel = currentWibTime()) {
   const { from, to } = orderedSpan(start, end);
   const text = (iso: string, withYear: boolean) => {
     const [year, month, day] = iso.split('-').map(Number);
     const body = `${day} ${MONTHS[month - 1] || ''}`;
     return withYear ? `${body} ${year}` : body;
   };
-  if (from === to) return `${text(from, true)}, 00:45 WIB`;
+  if (from === to) return `${text(from, true)}, ${timeLabel}`;
   const sameYear = from.slice(0, 4) === to.slice(0, 4);
   return `${text(from, !sameYear)} – ${text(to, true)}`;
 }
@@ -1086,10 +1097,6 @@ export const PetaFullModule: React.FC = () => {
             <span className="text-[14px] text-[#f5f8ff] sm:text-[15.5px]">Jaringan Stabil</span>
           </div>
         </div>
-
-        <p className="relative z-10 hidden text-[15px] font-bold italic text-[#f5f8ff] sm:block sm:text-[16px]">
-          Melayani, Mengayomi, Melindungi
-        </p>
       </footer>
     </div>
   );
@@ -1213,11 +1220,17 @@ function DateRangeControl({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const [nowTime, setNowTime] = useState(() => currentWibTime());
   const [cursor, setCursor] = useState(() => {
     const [year, month] = start.split('-').map(Number);
     return new Date(year || new Date().getFullYear(), (month || 1) - 1, 1);
   });
   const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTime(currentWibTime()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -1261,7 +1274,7 @@ function DateRangeControl({
         aria-expanded={open}
       >
         <img src="/figma-tmc/8a4f3d8c8c399ea7.svg" alt="" className="size-[19px] shrink-0" />
-        <span className="whitespace-nowrap text-[14px] font-medium text-[#f5f8ff]">{rangeLabel(start, end)}</span>
+        <span className="whitespace-nowrap text-[14px] font-medium text-[#f5f8ff]">{rangeLabel(start, end, nowTime)}</span>
         <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[14px] shrink-0" />
       </button>
       {open ? (
