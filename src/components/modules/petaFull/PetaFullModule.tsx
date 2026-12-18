@@ -357,11 +357,29 @@ export const PetaFullModule: React.FC = () => {
     const inVal = Math.round(total * 0.51);
     const outVal = Math.max(0, total - inVal);
     const perMin = total > 0 ? (total / minutes).toFixed(1) : '0.0';
+    const mid = Math.floor(countingRows.length / 2);
+    const rowVal = (row: Record<string, unknown>) =>
+      Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
+    const prevSum = mid > 0 ? countingRows.slice(0, mid).reduce((s, r) => s + rowVal(r), 0) : 0;
+    const currSum = mid > 0 ? countingRows.slice(mid).reduce((s, r) => s + rowVal(r), 0) : 0;
+    const prevAvg = mid > 0 ? prevSum / mid : 0;
+    const currAvg = countingRows.length - mid > 0 ? currSum / (countingRows.length - mid) : 0;
+    const calcPct = (curr: number, prev: number) => {
+      if (total === 0 || (prev === 0 && curr === 0)) return { text: '0.0%', up: true };
+      if (prev === 0) return { text: '↑ 100.0%', up: true };
+      const pct = ((curr - prev) / prev) * 100;
+      const abs = Math.abs(pct).toFixed(1);
+      return { text: `${pct >= 0 ? '↑' : '↓'} ${abs}%`, up: pct >= 0 };
+    };
     return {
       total: fmt(total),
       inVal: fmt(inVal),
       outVal: fmt(outVal),
       perMin,
+      totalPct: calcPct(currAvg, prevAvg),
+      inPct: calcPct(currAvg * 0.51, prevAvg * 0.51),
+      outPct: calcPct(currAvg * 0.49, prevAvg * 0.49),
+      perMinPct: calcPct(currAvg / minutes, prevAvg / minutes),
     };
   }, [countingRows, timeWindow]);
   const areaShort = poldaId === 'semua' ? 'Nasional' : provinsiName;
@@ -610,31 +628,37 @@ export const PetaFullModule: React.FC = () => {
                 <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.total}</p>
                 <p className="truncate text-[14px] text-[#d7e8ff]">Total Kendaraan</p>
               </div>
-              <span className="shrink-0 text-[18px] font-bold text-[#0ce772]">↑ 6.2%</span>
+              <span className={`shrink-0 text-[18px] font-bold ${kpi.totalPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+                {kpi.totalPct.text}
+              </span>
             </div>
 
             {/* Masuk (IN) */}
             <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3">
               <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d]">
-                <img src="/figma-tmc/130f5ef01e745162.svg" alt="" className="size-[32px]" />
+                <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-[36px] rounded-md object-contain" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.inVal}</p>
                 <p className="truncate text-[14px] text-[#d7e8ff]">Masuk (IN)</p>
               </div>
-              <span className="shrink-0 text-[18px] font-bold text-[#0ce772]">↑ 5.8%</span>
+              <span className={`shrink-0 text-[18px] font-bold ${kpi.inPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+                {kpi.inPct.text}
+              </span>
             </div>
 
             {/* Keluar (OUT) */}
             <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#dba324] bg-gradient-to-b from-[#242b32] to-[#031534] px-3">
               <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#615027] to-[#222a35]">
-                <img src="/figma-tmc/8f1afd4f08020a2d.svg" alt="" className="size-[32px]" />
+                <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-[36px] rounded-md object-contain" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.outVal}</p>
                 <p className="truncate text-[14px] text-[#d7e8ff]">Keluar (OUT)</p>
               </div>
-              <span className="shrink-0 text-[18px] font-bold text-[#d2e323]">↑ 6.6%</span>
+              <span className={`shrink-0 text-[18px] font-bold ${kpi.outPct.up ? 'text-[#d2e323]' : 'text-[#ff6b64]'}`}>
+                {kpi.outPct.text}
+              </span>
             </div>
 
             {/* Kendaraan/Menit */}
@@ -646,7 +670,9 @@ export const PetaFullModule: React.FC = () => {
                 <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.perMin}</p>
                 <p className="truncate text-[14px] text-[#d7e8ff]">Kendaraan/Menit</p>
               </div>
-              <span className="shrink-0 text-[18px] font-bold text-[#0ce772]">↑ 4.1%</span>
+              <span className={`shrink-0 text-[18px] font-bold ${kpi.perMinPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+                {kpi.perMinPct.text}
+              </span>
             </div>
 
             {/* Rentang waktu & Layar penuh */}
