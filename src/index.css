@@ -49,6 +49,40 @@ body,
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
+.command-osm-map .leaflet-map-pane {
+  z-index: auto !important;
+}
+
+.command-osm-map .leaflet-tile-pane {
+  z-index: 200;
+}
+
+.command-osm-map .leaflet-overlay-pane {
+  z-index: 300;
+}
+
+.command-osm-map .leaflet-shadow-pane {
+  z-index: 320;
+}
+
+.command-osm-map .leaflet-marker-pane {
+  z-index: 350;
+}
+
+.command-osm-map .leaflet-tooltip-pane {
+  z-index: 680;
+}
+
+.command-osm-map .leaflet-popup-pane {
+  z-index: 900 !important;
+}
+
+.cctv-popup .leaflet-popup-content {
+  max-height: 340px;
+  overflow-y: auto;
+  margin: 10px 12px;
+}
+
 .cctv-popup .leaflet-popup-content-wrapper {
   background: linear-gradient(180deg, rgba(16, 58, 102, 0.96) 0%, rgba(6, 27, 54, 0.98) 100%);
   color: #f0f7ff;

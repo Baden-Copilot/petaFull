@@ -361,12 +361,12 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         {
           maxWidth: isWeather ? 300 : 280,
           minWidth: 240,
-          maxHeight: 400,
+          maxHeight: 360,
           className: 'cctv-popup',
           autoPan: true,
-          keepInView: Boolean(cameraId),
-          autoPanPaddingTopLeft: L.point(16, 48),
-          autoPanPaddingBottomRight: L.point(isWeather ? 48 : 280, 96),
+          keepInView: true,
+          autoPanPaddingTopLeft: L.point(68, 72),
+          autoPanPaddingBottomRight: L.point(24, 96),
           closeOnClick: !cameraId,
         },
       );
