@@ -881,7 +881,7 @@ export const PetaFullModule: React.FC = () => {
 
               {/* Floating Filter Provinsi / Kab-Kota di atas peta */}
               <div
-                className={`pointer-events-auto absolute left-[54px] right-3 top-3 z-[640] flex flex-wrap items-start justify-between gap-2 ${
+                className={`pointer-events-auto absolute left-[54px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${
                   mapFull ? 'pr-[155px]' : ''
                 }`}
               >
@@ -928,7 +928,7 @@ export const PetaFullModule: React.FC = () => {
                   ) : null}
                 </div>
 
-                <div className="hidden items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 shadow-lg sm:flex">
+                <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
                   {MAP_MODES.map((m, idx) => (
                     <button
                       key={m.id}
