@@ -139,7 +139,7 @@ export const TrafficAnalyticsRow: React.FC<{
       },
       {
         id: 'wisata',
-        title: 'Wisata',
+        title: 'Tempat Wisata',
         icon: '/figma-tmc/3616f97f77ee3f19.svg',
         total: 0,
         segments: [

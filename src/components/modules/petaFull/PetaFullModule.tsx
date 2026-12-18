@@ -905,7 +905,7 @@ export const PetaFullModule: React.FC = () => {
 
               {/* Floating Filter Provinsi / Kab-Kota di atas peta */}
               <div
-                className={`pointer-events-auto absolute left-[54px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${
+                className={`pointer-events-auto absolute left-[66px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${
                   mapFull ? 'pr-[155px]' : ''
                 }`}
               >
