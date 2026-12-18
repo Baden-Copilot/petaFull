@@ -299,4 +299,32 @@ export const api = {
       return [];
     }
   },
+
+  async getHeaderSettings(): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
+    try {
+      const res = await fetch(`${API_BASE}/api/settings/header`);
+      if (!res.ok) return null;
+      return (await res.json()) as { title?: string; subtitle?: string; logoUrl?: string };
+    } catch {
+      return null;
+    }
+  },
+
+  async saveHeaderSettings(payload: {
+    title?: string;
+    subtitle?: string;
+    logo?: string;
+  }): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
+    try {
+      const res = await fetch(`${API_BASE}/api/settings/header`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as { title?: string; subtitle?: string; logoUrl?: string };
+    } catch {
+      return null;
+    }
+  },
 };

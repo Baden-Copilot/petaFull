@@ -249,6 +249,19 @@ export const PetaFullModule: React.FC = () => {
   }, [headerLogo]);
 
   useEffect(() => {
+    let cancelled = false;
+    void api.getHeaderSettings().then((data) => {
+      if (cancelled || !data) return;
+      if (typeof data.title === 'string') setHeaderTitle(data.title);
+      if (typeof data.subtitle === 'string') setHeaderSubtitle(data.subtitle);
+      if (typeof data.logoUrl === 'string') setHeaderLogo(data.logoUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'satupeta_header_title' && e.newValue !== null) setHeaderTitle(e.newValue);
       if (e.key === 'satupeta_header_subtitle' && e.newValue !== null) setHeaderSubtitle(e.newValue);
@@ -659,7 +672,13 @@ export const PetaFullModule: React.FC = () => {
                           const reader = new FileReader();
                           reader.onload = () => {
                             if (typeof reader.result === 'string') {
-                              setHeaderLogo(reader.result);
+                              const dataUrl = reader.result;
+                              setHeaderLogo(dataUrl);
+                              void api.saveHeaderSettings({
+                                title: headerTitle,
+                                subtitle: headerSubtitle,
+                                logo: dataUrl,
+                              });
                             }
                           };
                           reader.readAsDataURL(file);
@@ -669,7 +688,14 @@ export const PetaFullModule: React.FC = () => {
                     {headerLogo ? (
                       <button
                         type="button"
-                        onClick={() => setHeaderLogo('')}
+                        onClick={() => {
+                          setHeaderLogo('');
+                          void api.saveHeaderSettings({
+                            title: headerTitle,
+                            subtitle: headerSubtitle,
+                            logo: '',
+                          });
+                        }}
                         className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11.5px] font-semibold text-red-600 hover:bg-red-100"
                       >
                         Hapus
