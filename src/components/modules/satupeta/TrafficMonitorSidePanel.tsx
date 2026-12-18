@@ -185,6 +185,29 @@ export const TrafficMonitorSidePanel: React.FC<{
           })}
         </div>
 
+        <select
+          value={activeCamera?.id_datacctv || ''}
+          onChange={(e) => {
+            const idx = filteredCameras.findIndex((c) => c.id_datacctv === e.target.value);
+            if (idx >= 0) {
+              setPickedIdx(idx);
+              if (onSelectCctv) onSelectCctv(filteredCameras[idx]);
+            }
+          }}
+          className="h-[30px] w-full rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2 text-[12.5px] font-medium text-[#e8f3ff] focus:border-[#ffcc32] focus:outline-none"
+          aria-label="Pilih CCTV"
+        >
+          {filteredCameras.length === 0 ? (
+            <option value="">Tidak ada CCTV di kategori ini</option>
+          ) : (
+            filteredCameras.map((cam) => (
+              <option key={cam.id_datacctv} value={cam.id_datacctv}>
+                {cam.nama_titik || cam.id_datacctv}
+              </option>
+            ))
+          )}
+        </select>
+
         <div
           onClick={() => {
             if (activeCamera && onSelectCctv) onSelectCctv(activeCamera);

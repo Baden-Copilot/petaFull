@@ -270,8 +270,6 @@ export const PetaFullModule: React.FC = () => {
     setSelectedCctvId(item.id_datacctv);
     const layer = cctvMapLayer(item.fungsicctv);
     setLayers((prev) => ({ ...prev, [layer]: true }));
-    if (!lockProvince && item.id_daerah) setPoldaId(item.id_daerah);
-    if (!lockRegency && item.id_wilayah) setPolresId(item.id_wilayah);
     setActiveTab('peta');
     window.setTimeout(() => mapHandle.current?.resize(), 120);
   };
