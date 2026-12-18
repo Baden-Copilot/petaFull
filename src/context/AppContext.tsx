@@ -517,6 +517,61 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void syncFromBootstrap();
   }, [syncFromBootstrap]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadIndstream = async () => {
+      const streams = await api.indstreamStreams();
+      if (cancelled || streams.length === 0) return;
+      const cityCoords = (streamId: string, idx: number): { lat: number; lng: number } => {
+        const lower = streamId.toLowerCase();
+        const jitterLat = ((idx % 5) - 2) * 0.008;
+        const jitterLng = (Math.floor(idx / 5) - 2) * 0.008;
+        if (lower.startsWith('bandung')) return { lat: -6.9175 + jitterLat, lng: 107.6191 + jitterLng };
+        if (lower.startsWith('jogja')) return { lat: -7.7956 + jitterLat, lng: 110.3695 + jitterLng };
+        if (lower.startsWith('solo')) return { lat: -7.5755 + jitterLat, lng: 110.8243 + jitterLng };
+        return { lat: -8.65 + jitterLat, lng: 115.2167 + jitterLng };
+      };
+      setCctvList((prev) => {
+        const matchedIds = new Set<number>();
+        const updated = prev.map((cam) => {
+          const camName = (cam.nama_titik || '').trim().toLowerCase();
+          const match = streams.find(
+            (s) =>
+              s.nama_cctv.trim().toLowerCase() === camName ||
+              s.streamId.trim().toLowerCase() === (cam.id_datacctv || '').trim().toLowerCase(),
+          );
+          if (!match) return cam;
+          matchedIds.add(match.id);
+          return {
+            ...cam,
+            url_stream: match.fullEmbedUrl || match.fullPlayUrl || cam.url_stream,
+            status_koneksi: match.is_online ? 'Online' : 'Offline',
+          };
+        });
+        const extra: CctvItem[] = streams
+          .filter((s) => !matchedIds.has(s.id))
+          .map((s, idx) => {
+            const coords = cityCoords(s.streamId, idx);
+            return {
+              id_datacctv: s.streamId || `indstream-${s.id}`,
+              nama_titik: s.nama_cctv || s.streamId,
+              penempatan: 'Indstream',
+              fungsicctv: 'CCTV Live',
+              status_koneksi: s.is_online ? 'Online' : 'Offline',
+              url_stream: s.fullEmbedUrl || s.fullPlayUrl,
+              lat: coords.lat,
+              lng: coords.lng,
+            };
+          });
+        return [...extra, ...updated];
+      });
+    };
+    void loadIndstream();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const logout = useCallback(() => {
     setAuthToken(null);
     setSsoUser(null);
