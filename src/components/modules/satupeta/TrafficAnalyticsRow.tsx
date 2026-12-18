@@ -328,7 +328,7 @@ export const TrafficAnalyticsRow: React.FC<{
       >
         <div className="flex items-center gap-2.5" data-node-id="2:288">
           <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[24px] shrink-0" />
-          <h3 className="truncate text-[18px] font-bold text-[#f4f8ff] sm:text-[20px]">
+          <h3 className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
             Klasifikasi Kendaraan
           </h3>
         </div>
@@ -352,14 +352,14 @@ export const TrafficAnalyticsRow: React.FC<{
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-              <span className="text-[24px] font-bold sm:text-[26px]">{fmtCompact(vehicleData.total)}</span>
-              <span className="text-[14px] text-[#cfe4ff]">Total</span>
+              <span className="text-2xl font-bold">{fmtCompact(vehicleData.total)}</span>
+              <span className="text-sm text-[#cfe4ff]">Total</span>
             </div>
           </div>
 
           <div className="flex min-w-[165px] max-w-[220px] flex-1 flex-col gap-2" data-node-id="2:306">
             {vehicleData.items.map((row) => (
-              <div key={row.label} className="flex items-center gap-2 text-[14.5px] text-[#f4f8ff] sm:text-[15.5px]">
+              <div key={row.label} className="flex items-center gap-2 text-sm text-[#f4f8ff] sm:text-base">
                 <img src={row.icon} alt="" className="size-[15px] shrink-0" />
                 <span className="flex-1">{row.label}</span>
                 <span className="font-medium tabular-nums text-[#e6f1ff]">
@@ -395,7 +395,7 @@ export const TrafficAnalyticsRow: React.FC<{
           >
             <div className="flex items-center gap-2">
               <img src={card.icon} alt="" className="size-[22px] shrink-0" />
-              <h3 className="truncate text-[17px] font-bold text-[#f4f8ff] sm:text-[18px]">{card.title}</h3>
+              <h3 className="truncate text-lg font-bold text-[#f4f8ff]">{card.title}</h3>
             </div>
 
             <div className="flex min-h-0 flex-1 items-center justify-between gap-2.5 py-1">
@@ -417,14 +417,14 @@ export const TrafficAnalyticsRow: React.FC<{
                   ))}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                  <span className="text-[20px] font-bold">{card.total}</span>
-                  <span className="text-[11px] text-[#cfe4ff]">Total</span>
+                  <span className="text-xl font-bold">{card.total}</span>
+                  <span className="text-xs text-[#cfe4ff]">Total</span>
                 </div>
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {segs.map((seg) => (
-                  <div key={seg.label} className="flex items-center gap-1.5 text-[12.5px] text-[#f4f8ff]">
+                  <div key={seg.label} className="flex items-center gap-1.5 text-sm text-[#f4f8ff]">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
                     <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
