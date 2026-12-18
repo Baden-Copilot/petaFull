@@ -45,17 +45,59 @@ export function countHtml(hitungan: {
   const fmt = (value: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
   const when = [hitungan.tanggal, hitungan.jam].filter(Boolean).join(' ');
   const nama = hitungan.namaCctv ? `<div class="cctv-fact">${cctvIcon('pin')}<span>${escHtml(hitungan.namaCctv)}</span></div>` : '';
-  const item = (kind: VehicleKind, label: string, value: number) =>
-    `<div class="cctv-count-item">${vehicleGlyphHtml(kind)}<span>${label} <b>${fmt(value)}</b></span></div>`;
+
+  const rows: Array<{ kind: VehicleKind; label: string; value: number; color: string }> = [
+    { kind: 'motor', label: 'Motor', value: Number(hitungan.motor || 0), color: '#ffc61b' },
+    { kind: 'mobil', label: 'Mobil', value: Number(hitungan.minibus || 0), color: '#0ea5e9' },
+    { kind: 'bus', label: 'Bus', value: Number(hitungan.bus || 0), color: '#a855f7' },
+    { kind: 'truk', label: 'Truk', value: Number(hitungan.truck || 0), color: '#0be977' },
+  ];
+  const sum = rows.reduce((acc, r) => acc + r.value, 0);
+  const totalVal = Number(hitungan.total || sum);
+  const denom = Math.max(1, sum);
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  const arcs = rows
+    .map((r) => {
+      const len = sum > 0 ? (r.value / denom) * circumference : 0;
+      const circle = `<circle cx="44" cy="44" r="${radius}" fill="none" stroke="${r.color}" stroke-width="11" stroke-dasharray="${len} ${circumference - len}" stroke-dashoffset="${-offset}" />`;
+      offset += len;
+      return circle;
+    })
+    .join('');
+
+  const legend = rows
+    .map((r) => {
+      const pct = sum > 0 ? Math.round((r.value / denom) * 100) : 0;
+      return `
+        <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.25;">
+          <span style="width:8px;height:8px;border-radius:999px;background:${r.color};flex-shrink:0;"></span>
+          <span style="flex:1;min-width:0;opacity:0.9;">${r.label}</span>
+          <span style="font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;">${fmt(r.value)} <span style="opacity:0.65;font-weight:500;">(${pct}%)</span></span>
+        </div>
+      `;
+    })
+    .join('');
+
   return `
     ${title}
     ${nama}
-    <div class="cctv-total">${cctvIcon('chart')}<span>Total <b>${fmt(hitungan.total)}</b></span></div>
-    <div class="cctv-count-grid">
-      ${item('motor', 'Motor', hitungan.motor)}
-      ${item('mobil', 'Mobil', hitungan.minibus)}
-      ${item('bus', 'Bus', hitungan.bus)}
-      ${item('truk', 'Truk', hitungan.truck)}
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:6px 4px;">
+      <div style="position:relative;width:88px;height:88px;flex-shrink:0;">
+        <svg viewBox="0 0 88 88" style="width:100%;height:100%;transform:rotate(-90deg);">
+          <circle cx="44" cy="44" r="${radius}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="11" />
+          ${arcs}
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;">
+          <span style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;">${fmt(totalVal)}</span>
+          <span style="font-size:9.5px;opacity:0.7;">Total</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;">
+        ${legend}
+      </div>
     </div>
     ${when ? `<div class="cctv-count-time">${escHtml(when)}</div>` : ''}
   `;
