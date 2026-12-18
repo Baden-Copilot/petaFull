@@ -430,7 +430,7 @@ export const PetaFullModule: React.FC = () => {
 
       {/* Header — identitas, navigasi Satu Peta, status, waktu, profil (2:3) */}
       <header
-        className="relative z-40 flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 bg-gradient-to-b from-[#041330] to-[#061b40] px-3 py-2 sm:px-5"
+        className="relative z-[1100] flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 bg-gradient-to-b from-[#041330] to-[#061b40] px-3 py-2 sm:px-5"
         data-node-id="2:3"
       >
         <img
@@ -1045,34 +1045,33 @@ function DateRangeControl({
       </button>
       {open ? (
         <div
-          className="absolute right-0 top-[48px] w-[280px] rounded-2xl border border-[#1594e6] p-3 shadow-2xl"
-          style={{ backgroundImage: PANEL_BG }}
+          className="absolute right-0 top-[48px] z-[1200] w-[280px] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl"
         >
-          <p className="mb-2 text-center text-[11px] text-[#d5e8ff]">
+          <p className="mb-2 text-center text-[11px] font-medium text-slate-500">
             {draft ? 'Pilih tanggal akhir' : 'Pilih tanggal awal, lalu tanggal akhir'}
           </p>
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-[#d5e8ff] hover:bg-white/10"
+              className="rounded-lg px-2 py-1 text-slate-700 hover:bg-slate-100"
               onClick={() => setCursor(new Date(year, month - 1, 1))}
               aria-label="Bulan sebelumnya"
             >
               ‹
             </button>
-            <span className="text-xs font-bold">
+            <span className="text-xs font-bold text-slate-900">
               {MONTHS[month]} {year}
             </span>
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-[#d5e8ff] hover:bg-white/10"
+              className="rounded-lg px-2 py-1 text-slate-700 hover:bg-slate-100"
               onClick={() => setCursor(new Date(year, month + 1, 1))}
               aria-label="Bulan berikutnya"
             >
               ›
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#9ec3e4]">
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-500">
             {RANGE_WEEKDAYS.map((day) => (
               <span key={day}>{day}</span>
             ))}
@@ -1090,10 +1089,10 @@ function DateRangeControl({
                   onClick={() => pick(iso)}
                   className={`h-8 rounded-lg text-xs font-semibold ${
                     edge
-                      ? 'bg-[#ffc61b] text-[#042044]'
+                      ? 'bg-[#1594e6] font-bold text-white'
                       : inside
-                        ? 'bg-[#1de1ef33] text-white'
-                        : 'text-[#e8f4ff] hover:bg-white/10'
+                        ? 'bg-[#e0f2fe] text-[#0369a1]'
+                        : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   {day}
