@@ -72,7 +72,21 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function attachCctvLive(shot: HTMLElement, cameraId: string, onResize?: () => void): () => void {
+export function attachCctvLive(shot: HTMLElement, cameraId: string, onResize?: () => void, streamUrl?: string): () => void {
+  if (streamUrl && /\/embed\//i.test(streamUrl)) {
+    const iframe = document.createElement('iframe');
+    iframe.src = streamUrl;
+    iframe.title = 'CCTV Live';
+    iframe.style.cssText = 'display:block;width:100%;height:150px;border:0;border-radius:6px;';
+    iframe.allow = 'autoplay; fullscreen';
+    iframe.allowFullscreen = true;
+    shot.classList.add('cctv-shot-live');
+    shot.replaceChildren(iframe);
+    onResize?.();
+    return () => {
+      shot.replaceChildren();
+    };
+  }
   const ctrl = new AbortController();
   let cancel = false;
   let shownUrl = '';

@@ -248,6 +248,16 @@ export const PetaFullModule: React.FC = () => {
     localStorage.setItem('satupeta_header_logo', headerLogo);
   }, [headerLogo]);
 
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'satupeta_header_title' && e.newValue !== null) setHeaderTitle(e.newValue);
+      if (e.key === 'satupeta_header_subtitle' && e.newValue !== null) setHeaderSubtitle(e.newValue);
+      if (e.key === 'satupeta_header_logo' && e.newValue !== null) setHeaderLogo(e.newValue);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const toggleMapFull = () => {
     setMapFull((prev) => {
       const next = !prev;

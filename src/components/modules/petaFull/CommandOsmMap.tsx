@@ -421,7 +421,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           shot.hidden = false;
           shot.style.display = 'flex';
           stopLive?.();
-          stopLive = attachCctvLive(shot, cameraId, fitPopup);
+          stopLive = attachCctvLive(shot, cameraId, fitPopup, pin.streamUrl);
           window.requestAnimationFrame(fitPopup);
         };
         const showData = () => {
