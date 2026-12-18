@@ -341,6 +341,7 @@ export const PetaFullModule: React.FC = () => {
         kicker: layer === 'traffic' ? 'CCTV Data traffic' : 'CCTV Streaming',
         status: row.status_koneksi || 'Tidak diketahui',
         place: row.penempatan || `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`,
+        streamUrl: row.url_stream,
       });
     });
 

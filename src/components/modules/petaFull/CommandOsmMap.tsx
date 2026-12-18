@@ -31,6 +31,7 @@ export type MapPin = {
   kicker: string;
   status: string;
   place: string;
+  streamUrl?: string;
 };
 
 export type CommandMapHandle = {
