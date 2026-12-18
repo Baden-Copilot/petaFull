@@ -138,11 +138,20 @@ export const PetaFullModule: React.FC = () => {
   const [showLayers, setShowLayers] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const [fontScale, setFontScale] = useState<'100' | '112' | '125'>(() => {
+    const saved = localStorage.getItem('satupeta_font_scale');
+    return saved === '112' || saved === '125' ? saved : '100';
+  });
+  const [fontFamily, setFontFamily] = useState<string>(() => {
+    return localStorage.getItem('satupeta_font_family') || "'Roboto Condensed', Roboto, sans-serif";
+  });
   const mapHandle = useRef<CommandMapHandle>(null);
   const rootFrameRef = useRef<HTMLDivElement>(null);
   const [mapBasemap, setMapBasemap] = useState<MapBasemap>('satelit');
   const [mapFull, setMapFull] = useState(false);
   const [openFilter, setOpenFilter] = useState<'polda' | 'polres' | null>(null);
+  const [showFilterBar, setShowFilterBar] = useState(true);
   const [poldaId, setPoldaId] = useState('semua');
   const [polresId, setPolresId] = useState('semua');
 
@@ -193,14 +202,24 @@ export const PetaFullModule: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', sync);
   }, []);
 
+  useEffect(() => {
+    localStorage.setItem('satupeta_font_scale', fontScale);
+    document.documentElement.style.fontSize = `${fontScale}%`;
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [fontScale]);
+
+  useEffect(() => {
+    localStorage.setItem('satupeta_font_family', fontFamily);
+  }, [fontFamily]);
+
   const toggleMapFull = () => {
-    const node = rootFrameRef.current;
-    if (!node) return;
-    if (document.fullscreenElement === node) {
-      void document.exitFullscreen();
-      return;
-    }
-    void node.requestFullscreen();
+    setMapFull((prev) => {
+      const next = !prev;
+      window.setTimeout(() => mapHandle.current?.resize(), 120);
+      return next;
+    });
   };
 
   const locateCctvOnMap = (item: CctvItem) => {
@@ -416,6 +435,7 @@ export const PetaFullModule: React.FC = () => {
       ref={rootFrameRef}
       className="absolute inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff] lg:[zoom:0.75] 2xl:[zoom:1]"
       style={{
+        fontFamily,
         backgroundImage:
           'linear-gradient(172deg, rgb(3, 17, 47) 8%, rgb(4, 33, 75) 52%, rgb(5, 44, 101) 88%)',
       }}
@@ -470,6 +490,76 @@ export const PetaFullModule: React.FC = () => {
               setRangeEnd(end);
             }}
           />
+
+          {/* Pengaturan Font */}
+          <div className="relative z-[1150]">
+            <button
+              type="button"
+              onClick={() => {
+                setFontMenuOpen((v) => !v);
+                setProfileMenuOpen(false);
+              }}
+              title="Pengaturan Ukuran & Jenis Font"
+              className="flex h-[42px] items-center gap-1.5 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 text-[13.5px] font-bold text-[#f5f8ff] hover:border-[#198cda]"
+            >
+              <span>Aa</span>
+            </button>
+            {fontMenuOpen ? (
+              <div className="absolute right-0 top-[48px] z-[1200] w-[230px] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Ukuran Font
+                </p>
+                <div className="mb-3 grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      { id: '100', label: 'Normal' },
+                      { id: '112', label: 'Besar' },
+                      { id: '125', label: 'Ekstra' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFontScale(opt.id)}
+                      className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${
+                        fontScale === opt.id
+                          ? 'bg-[#1594e6] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Jenis Font
+                </p>
+                <div className="flex flex-col gap-1">
+                  {[
+                    { label: 'Roboto Condensed', value: "'Roboto Condensed', Roboto, sans-serif" },
+                    { label: 'Inter / Modern', value: "'Inter', system-ui, sans-serif" },
+                    { label: 'System Sans', value: 'system-ui, -apple-system, sans-serif' },
+                    { label: 'Monospace', value: 'ui-monospace, SFMono-Regular, monospace' },
+                  ].map((f) => (
+                    <button
+                      key={f.label}
+                      type="button"
+                      onClick={() => setFontFamily(f.value)}
+                      style={{ fontFamily: f.value }}
+                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition ${
+                        fontFamily === f.value
+                          ? 'bg-[#1594e6] font-bold text-white'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span>{f.label}</span>
+                      {fontFamily === f.value ? <span>✓</span> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           {/* Profil Operator */}
           <div className="relative">
@@ -665,7 +755,22 @@ export const PetaFullModule: React.FC = () => {
           {/* Row 3: Peta Utama + Legenda + Panel Pantauan Langsung (2:5) */}
           <div className="flex min-h-[340px] flex-1 flex-col gap-2.5 px-3 pb-1.5 xl:min-h-0 xl:flex-row xl:overflow-hidden" data-node-id="2:5">
             {/* Map Container — tetap menggunakan CommandOsmMap */}
-            <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531]">
+            <div
+              className={
+                mapFull
+                  ? 'fixed inset-0 z-[1300] overflow-hidden bg-[#041531]'
+                  : 'relative min-h-[320px] flex-1 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531]'
+              }
+            >
+              {mapFull ? (
+                <button
+                  type="button"
+                  onClick={toggleMapFull}
+                  className="absolute right-3 top-3 z-[700] flex items-center gap-1.5 rounded-xl border border-[#198cda] bg-[#051d43]/95 px-3 py-2 text-[13px] font-bold text-[#f5f8ff] shadow-xl backdrop-blur-sm hover:bg-[#0b2c63]"
+                >
+                  ✕ Tutup Peta Penuh
+                </button>
+              ) : null}
               <CommandOsmMap
                 ref={mapHandle}
                 poldaId={poldaId === 'semua' ? '' : poldaId}
@@ -679,33 +784,48 @@ export const PetaFullModule: React.FC = () => {
 
               {/* Floating Filter Provinsi / Kab-Kota di atas peta */}
               <div className="pointer-events-auto absolute left-20 right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2">
-                <FilterBar
-                  poldaName={provinsiName}
-                  polresName={kabName}
-                  openFilter={openFilter}
-                  daerahList={provinsiOptions.map((row) => ({
-                    id_daerah: row.id_polda,
-                    namadaerah: row.provinsi || row.nama_polda,
-                  }))}
-                  polresOptions={kabOptions.map((row) => ({
-                    id_wilayah: row.id_polres,
-                    namawilayah: row.kabupaten_kota || row.nama_polres,
-                  }))}
-                  onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
-                  onPolda={(id) => {
-                    if (lockProvince) return;
-                    setPoldaId(id);
-                    setPolresId('semua');
-                    setOpenFilter(null);
-                  }}
-                  onPolres={(id) => {
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowFilterBar((v) => !v);
+                      setOpenFilter(null);
+                    }}
+                    className="flex h-[38px] items-center gap-1.5 rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 px-3 text-[12px] font-semibold text-[#f1f7ff] shadow-lg hover:border-[#198cda]"
+                    title={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
+                  >
+                    <span>{showFilterBar ? '✕ Filter' : '☰ Filter Wilayah'}</span>
+                  </button>
+                  {showFilterBar ? (
+                    <FilterBar
+                      poldaName={provinsiName}
+                      polresName={kabName}
+                      openFilter={openFilter}
+                      daerahList={provinsiOptions.map((row) => ({
+                        id_daerah: row.id_polda,
+                        namadaerah: row.provinsi || row.nama_polda,
+                      }))}
+                      polresOptions={kabOptions.map((row) => ({
+                        id_wilayah: row.id_polres,
+                        namawilayah: row.kabupaten_kota || row.nama_polres,
+                      }))}
+                      onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
+                      onPolda={(id) => {
+                        if (lockProvince) return;
+                        setPoldaId(id);
+                        setPolresId('semua');
+                        setOpenFilter(null);
+                      }}
+                      onPolres={(id) => {
                     if (lockRegency) return;
                     setPolresId(id);
                     setOpenFilter(null);
                   }}
-                  lockProvince={lockProvince}
-                  lockRegency={lockRegency}
-                />
+                      lockProvince={lockProvince}
+                      lockRegency={lockRegency}
+                    />
+                  ) : null}
+                </div>
 
                 <div className="hidden items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 shadow-lg sm:flex">
                   {MAP_MODES.map((m, idx) => (

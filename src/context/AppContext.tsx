@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
 import { api, getAuthToken, setAuthToken, type SmLiteUserRaw } from '../api/client';
 import { INDONESIA_PROVINCES, INDONESIA_REGENCIES } from '../data/indonesiaRegion';
 import { registerSotkMasterNames, stripKabupaten, stripPolda } from '../data/regionMaster';
@@ -442,6 +443,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       stop = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+    const socketUrl = (import.meta.env.VITE_SOCKET_URL as string | undefined) || undefined;
+    const socket: Socket = io(socketUrl, {
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: 5,
+    });
+    const handleUpdate = () => {
+      void syncFromBootstrap();
+    };
+    socket.on('updateDashboard', handleUpdate);
+    socket.on('sync:update', handleUpdate);
+    socket.on('counting:update', handleUpdate);
+    socket.on('cctv:update', handleUpdate);
+    return () => {
+      socket.off('updateDashboard', handleUpdate);
+      socket.off('sync:update', handleUpdate);
+      socket.off('counting:update', handleUpdate);
+      socket.off('cctv:update', handleUpdate);
+      socket.disconnect();
+    };
+  }, [authStatus, syncFromBootstrap]);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await api.login(username, password);

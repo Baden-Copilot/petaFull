@@ -38,6 +38,7 @@ export const TrafficAnalyticsRow: React.FC<{
   countingRows?: Array<Record<string, unknown>>;
 }> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [] }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(2);
+  const [chartFull, setChartFull] = useState(false);
 
   const series = useMemo(() => {
     const labels = TIME_LABELS[timeWindow];
@@ -55,7 +56,11 @@ export const TrafficAnalyticsRow: React.FC<{
     return buckets;
   }, [timeWindow, countingRows]);
 
-  const maxY = 40000;
+  const maxY = useMemo(() => {
+    const peak = Math.max(0, ...series.flatMap((p) => [p.inVal, p.outVal]));
+    if (peak <= 0) return 100;
+    return Math.ceil((peak * 1.15) / 4) * 4;
+  }, [series]);
   const chartW = 500;
   const chartH = 120;
 
@@ -67,7 +72,7 @@ export const TrafficAnalyticsRow: React.FC<{
       const yOut = chartH - Math.min(1, pt.outVal / maxY) * chartH;
       return { ...pt, x, yIn, yOut };
     });
-  }, [series]);
+  }, [series, maxY]);
 
   const inLinePoints = coords.map((c) => `${c.x},${c.yIn}`).join(' ');
   const inAreaPoints = `0,${chartH} ${inLinePoints} ${chartW},${chartH}`;
@@ -164,44 +169,59 @@ export const TrafficAnalyticsRow: React.FC<{
     >
       {/* Trend Arus Kendaraan */}
       <div
-        className="flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+        className={
+          chartFull
+            ? 'fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl'
+            : 'flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]'
+        }
         data-node-id="2:232"
       >
-        <div className="flex items-center justify-between gap-1.5" data-node-id="2:233">
+        <div className="flex flex-wrap items-center justify-between gap-1.5" data-node-id="2:233">
           <div className="flex min-w-0 items-center gap-1.5">
             <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[20px] shrink-0" />
             <h3 className="truncate text-[16px] font-bold text-[#f4f8ff] sm:text-[17px]">
               Trend Arus Kendaraan
             </h3>
           </div>
-          <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
-            {TIME_WINDOWS.map((win) => {
-              const active = win.id === timeWindow;
-              return (
-                <button
-                  key={win.id}
-                  type="button"
-                  onClick={() => onChangeTimeWindow(win.id)}
-                  className={`h-[24px] whitespace-nowrap rounded-[12px] px-2 text-[11.5px] transition ${
-                    active
-                      ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
-                      : 'font-medium text-[#f4f8ff] hover:bg-white/10'
-                  }`}
-                >
-                  {win.label}
-                </button>
-              );
-            })}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
+              {TIME_WINDOWS.map((win) => {
+                const active = win.id === timeWindow;
+                return (
+                  <button
+                    key={win.id}
+                    type="button"
+                    onClick={() => onChangeTimeWindow(win.id)}
+                    className={`h-[24px] whitespace-nowrap rounded-[12px] px-2 text-[11.5px] transition ${
+                      active
+                        ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
+                        : 'font-medium text-[#f4f8ff] hover:bg-white/10'
+                    }`}
+                  >
+                    {win.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => setChartFull((v) => !v)}
+              title={chartFull ? 'Tutup layar penuh' : 'Tampilkan penuh'}
+              aria-pressed={chartFull}
+              className="flex h-[28px] shrink-0 items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-2 text-[11.5px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
+            >
+              {chartFull ? '✕ Tutup' : '⛶'}
+            </button>
           </div>
         </div>
 
         <div className="relative mt-2 min-h-0 flex-1 select-none" data-node-id="2:247">
           {/* Y-Axis gridlines */}
           {[
-            { label: '40K', top: '10%' },
-            { label: '30K', top: '31%' },
-            { label: '20K', top: '52%' },
-            { label: '10K', top: '73%' },
+            { label: fmtCompact(maxY), top: '10%' },
+            { label: fmtCompact(maxY * 0.75), top: '31%' },
+            { label: fmtCompact(maxY * 0.5), top: '52%' },
+            { label: fmtCompact(maxY * 0.25), top: '73%' },
             { label: '0', top: '91%', axis: true },
           ].map((g) => (
             <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
