@@ -880,7 +880,11 @@ export const PetaFullModule: React.FC = () => {
               />
 
               {/* Floating Filter Provinsi / Kab-Kota di atas peta */}
-              <div className="pointer-events-auto absolute left-20 right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2">
+              <div
+                className={`pointer-events-auto absolute left-[54px] right-3 top-3 z-[640] flex flex-wrap items-start justify-between gap-2 ${
+                  mapFull ? 'pr-[155px]' : ''
+                }`}
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -888,7 +892,7 @@ export const PetaFullModule: React.FC = () => {
                       setShowFilterBar((v) => !v);
                       setOpenFilter(null);
                     }}
-                    className="flex h-[38px] items-center gap-1.5 rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 px-3 text-[12px] font-semibold text-[#f1f7ff] shadow-lg hover:border-[#198cda]"
+                    className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 px-3 text-[12px] font-semibold text-[#f1f7ff] shadow-lg backdrop-blur-sm hover:border-[#198cda]"
                     title={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
                   >
                     <span>{showFilterBar ? '✕ Filter' : '☰ Filter Wilayah'}</span>
