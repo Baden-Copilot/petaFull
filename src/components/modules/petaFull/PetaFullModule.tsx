@@ -455,7 +455,6 @@ export const PetaFullModule: React.FC = () => {
               data-node-id="2:23"
             >
               <span className="size-[13px] rounded-full bg-[#0ce772] shadow-[0_0_8px_#0ce772]" />
-              <span>Online</span>
               <img src="/figma-tmc/496e6d0c1d7ecff1.svg" alt="" className="size-[15px]" />
             </button>
             {statusMenuOpen ? (
