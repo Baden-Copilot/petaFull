@@ -316,9 +316,12 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         draggable: editable,
         icon: L.divIcon({
           className: 'gis-pin-icon',
-          html: `<div class="gis-asset-pin"><img class="gis-asset-pin-art" src="/map-pins/${pin.asset}.png" alt="" /></div>`,
-          iconSize: [44, 50],
-          iconAnchor: [22, 48],
+          html:
+            pin.kind === 'cuaca'
+              ? `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(4,21,49,0.92);border:1px solid #1594e6;color:#f5f8ff;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.45);">${esc(pin.subtitle || '')}</div>`
+              : `<div class="gis-asset-pin"><img class="gis-asset-pin-art" src="/map-pins/${pin.asset}.png" alt="" /></div>`,
+          iconSize: pin.kind === 'cuaca' ? [76, 26] : [44, 50],
+          iconAnchor: pin.kind === 'cuaca' ? [38, 13] : [22, 48],
           popupAnchor: [0, -44],
         }),
       });

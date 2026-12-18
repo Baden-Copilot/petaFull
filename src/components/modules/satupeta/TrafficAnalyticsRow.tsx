@@ -337,7 +337,7 @@ export const TrafficAnalyticsRow: React.FC<{
 
       {/* Klasifikasi Kendaraan */}
       <div
-        className="flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-4 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+        className="flex min-h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-4 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:h-[206px]"
         data-node-id="2:287"
       >
         <div className="flex items-center gap-2.5" data-node-id="2:288">
@@ -347,7 +347,7 @@ export const TrafficAnalyticsRow: React.FC<{
           </h3>
         </div>
 
-        <div className="flex min-h-0 flex-1 items-center justify-around gap-4 py-1" data-node-id="2:293">
+        <div className="flex min-h-0 flex-1 flex-wrap items-center justify-around gap-3 py-1 sm:flex-nowrap" data-node-id="2:293">
           <div className="relative size-[138px] shrink-0 sm:size-[146px]" data-node-id="2:294">
             <svg viewBox="0 0 140 140" className="size-full -rotate-90">
               <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
@@ -405,7 +405,7 @@ export const TrafficAnalyticsRow: React.FC<{
         return (
           <div
             key={card.id}
-            className="flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+            className="flex min-h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:h-[206px]"
           >
             <div className="flex items-center gap-2">
               <img src={card.icon} alt="" className="size-[22px] shrink-0" />

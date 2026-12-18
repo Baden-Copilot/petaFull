@@ -79,6 +79,18 @@ function shortDate(value?: string) {
   return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1] || ''} ${match[1]}`;
 }
 
+function weatherMeta(code: number): { icon: string; label: string } {
+  if (code === 0) return { icon: '☀️', label: 'Cerah' };
+  if (code <= 3) return { icon: '⛅', label: 'Cerah Berawan' };
+  if (code === 45 || code === 48) return { icon: '🌫️', label: 'Kabut' };
+  if (code >= 51 && code <= 57) return { icon: '🌦️', label: 'Gerimis' };
+  if (code >= 61 && code <= 67) return { icon: '🌧️', label: 'Hujan' };
+  if (code >= 71 && code <= 77) return { icon: '🌨️', label: 'Salju' };
+  if (code >= 80 && code <= 82) return { icon: '🌧️', label: 'Hujan Deras' };
+  if (code >= 95) return { icon: '⛈️', label: 'Badai Petir' };
+  return { icon: '☁️', label: 'Berawan' };
+}
+
 function currentWibTime() {
   return `${new Intl.DateTimeFormat('id-ID', {
     hour: '2-digit',
@@ -172,11 +184,42 @@ export const PetaFullModule: React.FC = () => {
   const [mapBasemap, setMapBasemap] = useState<MapBasemap>('satelit');
   const [mapFull, setMapFull] = useState(false);
   const [openFilter, setOpenFilter] = useState<'polda' | 'polres' | null>(null);
+  const [weather, setWeather] = useState<{ temp: number; code: number } | null>(null);
   const [selectedCctvId, setSelectedCctvId] = useState<string | null>(null);
   const [showFilterBar, setShowFilterBar] = useState(true);
   const [showBoundaryFill, setShowBoundaryFill] = useState(true);
   const [poldaId, setPoldaId] = useState('semua');
   const [polresId, setPolresId] = useState('semua');
+  const [networkStatus, setNetworkStatus] = useState<'stabil' | 'lambat' | 'terputus'>(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return 'terputus';
+    return 'stabil';
+  });
+
+  useEffect(() => {
+    const checkNetwork = () => {
+      if (!navigator.onLine) {
+        setNetworkStatus('terputus');
+        return;
+      }
+      const conn = (navigator as Navigator & { connection?: { effectiveType?: string; rtt?: number } }).connection;
+      if (conn && ((conn.rtt && conn.rtt > 800) || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')) {
+        setNetworkStatus('lambat');
+        return;
+      }
+      setNetworkStatus('stabil');
+    };
+
+    checkNetwork();
+    window.addEventListener('online', checkNetwork);
+    window.addEventListener('offline', checkNetwork);
+    const conn = (navigator as Navigator & { connection?: EventTarget }).connection;
+    conn?.addEventListener?.('change', checkNetwork);
+    return () => {
+      window.removeEventListener('online', checkNetwork);
+      window.removeEventListener('offline', checkNetwork);
+      conn?.removeEventListener?.('change', checkNetwork);
+    };
+  }, []);
 
   const geo = getGeoLevel(currentUser, roleList);
   const lockProvince = geo !== 'nasional';
@@ -297,6 +340,30 @@ export const PetaFullModule: React.FC = () => {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const matchedPolres = polresId !== 'semua' ? polresList.find((r) => r.id_polres === polresId) : undefined;
+    const matchedPolda = poldaId !== 'semua' ? poldaList.find((r) => r.id_polda === poldaId) : undefined;
+    const lat = Number(matchedPolres?.lat ?? matchedPolda?.lat) || -6.2088;
+    const lng = Number(matchedPolres?.lng ?? matchedPolda?.lng) || 106.8456;
+    fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`,
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { current?: { temperature_2m?: number; weather_code?: number } } | null) => {
+        if (cancelled || !json?.current) return;
+        const temp = Number(json.current.temperature_2m);
+        const code = Number(json.current.weather_code);
+        if (Number.isFinite(temp) && Number.isFinite(code)) {
+          setWeather({ temp: Math.round(temp), code });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [poldaId, polresId, poldaList, polresList]);
 
   const toggleMapFull = () => {
     setMapFull((prev) => {
@@ -613,6 +680,20 @@ export const PetaFullModule: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Cuaca Wilayah */}
+          {weather ? (
+            <div
+              className="flex h-[42px] items-center gap-2 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 text-[13px] text-[#f5f8ff]"
+              title={`Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C)`}
+            >
+              <span className="text-[18px] leading-none">{weatherMeta(weather.code).icon}</span>
+              <div className="leading-tight">
+                <p className="font-bold text-[#ffc61b]">{weather.temp}°C · {weatherMeta(weather.code).label}</p>
+                <p className="max-w-[110px] truncate text-[10.5px] text-[#9dd4ff]">{areaShort}</p>
+              </div>
+            </div>
+          ) : null}
 
           {/* Waktu Pemantauan */}
           <DateRangeControl
@@ -1213,7 +1294,21 @@ export const PetaFullModule: React.FC = () => {
           <div className="h-[22px] w-px bg-[#ccd8f7]/70" />
           <div className="flex items-center gap-2">
             <img src="/figma-tmc/9fdabdce3cfd6365.svg" alt="" className="size-[24px]" />
-            <span className="text-[14px] text-[#f5f8ff] sm:text-[15.5px]">Jaringan Stabil</span>
+            <span
+              className={`text-[14px] sm:text-[15.5px] ${
+                networkStatus === 'terputus'
+                  ? 'text-[#ff8a8a]'
+                  : networkStatus === 'lambat'
+                    ? 'text-[#ffd875]'
+                    : 'text-[#f5f8ff]'
+              }`}
+            >
+              {networkStatus === 'terputus'
+                ? 'Jaringan Terputus'
+                : networkStatus === 'lambat'
+                  ? 'Jaringan Lambat'
+                  : 'Jaringan Stabil'}
+            </span>
           </div>
         </div>
       </footer>
