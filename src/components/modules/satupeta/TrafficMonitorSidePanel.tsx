@@ -246,31 +246,63 @@ export const TrafficMonitorSidePanel: React.FC<{
           <span className="text-[16px] font-bold text-[#f4f8ff]">Top Volume</span>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          {topVolumes.length === 0 ? (
-            <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
-          ) : (
-            topVolumes.map((row) => (
-              <div key={`${row.rank}-${row.name}`} className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-2 text-[13px] leading-none">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-[#799dcf] text-[11px] font-semibold text-[#f4f8ff]">
-                      {row.rank}
-                    </span>
-                    <span className="truncate font-semibold text-[#f4f8ff]">{row.name}</span>
+        {topVolumes.length === 0 ? (
+          <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
+        ) : (
+          (() => {
+            const colors = ['#0ea5e9', '#ffc61b', '#22c55e', '#a855f7', '#f97316'];
+            const totalPct = Math.max(1, topVolumes.reduce((s, r) => s + Math.max(1, r.pct), 0));
+            const radius = 38;
+            const circumference = 2 * Math.PI * radius;
+            let offset = 0;
+            const segs = topVolumes.map((row, idx) => {
+              const len = (Math.max(1, row.pct) / totalPct) * circumference;
+              const seg = {
+                ...row,
+                color: colors[idx % colors.length],
+                dasharray: `${len} ${circumference - len}`,
+                dashoffset: -offset,
+              };
+              offset += len;
+              return seg;
+            });
+            return (
+              <div className="flex items-center gap-3 py-1">
+                <div className="relative size-[104px] shrink-0">
+                  <svg viewBox="0 0 100 100" className="size-full -rotate-90">
+                    <circle cx="50" cy="50" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
+                    {segs.map((seg) => (
+                      <circle
+                        key={`${seg.rank}-${seg.name}`}
+                        cx="50"
+                        cy="50"
+                        r={radius}
+                        fill="none"
+                        stroke={seg.color}
+                        strokeWidth="14"
+                        strokeDasharray={seg.dasharray}
+                        strokeDashoffset={seg.dashoffset}
+                      />
+                    ))}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                    <span className="text-[16px] font-bold">{topVolumes.length}</span>
+                    <span className="text-[10px] text-[#cfe4ff]">Titik</span>
                   </div>
-                  <span className="shrink-0 font-bold tabular-nums text-[#ffd83c]">{row.count}</span>
                 </div>
-                <div className="h-[6px] w-full overflow-hidden rounded-full bg-[#142e54]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#ffb900] to-[#ffd83c]"
-                    style={{ width: `${row.pct}%` }}
-                  />
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  {segs.map((seg) => (
+                    <div key={`${seg.rank}-${seg.name}`} className="flex items-center gap-1.5 text-[12px] text-[#f4f8ff]">
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                      <span className="min-w-0 flex-1 truncate font-medium">{seg.name}</span>
+                      <span className="shrink-0 font-bold tabular-nums text-[#ffd83c]">{seg.count}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            );
+          })()
+        )}
       </div>
     </div>
   );
