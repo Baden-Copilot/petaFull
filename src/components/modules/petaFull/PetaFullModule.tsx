@@ -634,8 +634,8 @@ export const PetaFullModule: React.FC = () => {
             </div>
 
             {/* Masuk (IN) */}
-            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3">
-              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d]">
+            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#0ce772] bg-gradient-to-b from-[#063d28] to-[#031534] px-3">
+              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#0c6b43] to-[#042419]">
                 <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-[36px] rounded-md object-contain" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
@@ -648,15 +648,15 @@ export const PetaFullModule: React.FC = () => {
             </div>
 
             {/* Keluar (OUT) */}
-            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#dba324] bg-gradient-to-b from-[#242b32] to-[#031534] px-3">
-              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#615027] to-[#222a35]">
+            <div className="flex h-[68px] items-center gap-3 rounded-[14px] border-[1.5px] border-[#ff4d4f] bg-gradient-to-b from-[#3d1018] to-[#031534] px-3">
+              <div className="flex size-[48px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#7a1c24] to-[#290b10]">
                 <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-[36px] rounded-md object-contain" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-[24px] font-bold text-[#f5f8ff]">{kpi.outVal}</p>
                 <p className="truncate text-[14px] text-[#d7e8ff]">Keluar (OUT)</p>
               </div>
-              <span className={`shrink-0 text-[18px] font-bold ${kpi.outPct.up ? 'text-[#d2e323]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 text-[18px] font-bold ${kpi.outPct.up ? 'text-[#ff6b64]' : 'text-[#ff6b64]'}`}>
                 {kpi.outPct.text}
               </span>
             </div>
