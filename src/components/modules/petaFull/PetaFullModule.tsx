@@ -192,6 +192,32 @@ export const PetaFullModule: React.FC = () => {
   );
   const [rangeStart, setRangeStart] = useState(todayIso);
   const [rangeEnd, setRangeEnd] = useState(todayIso);
+  const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchTraffic = async () => {
+      const { from, to } = orderedSpan(rangeStart, rangeEnd);
+      const data = await api.smConnectTraffic({
+        start_date: from,
+        end_date: to,
+        time_window: timeWindow,
+        provinsi: poldaId,
+        kab_kota: polresId,
+      });
+      if (!cancelled && data) {
+        setSmTraffic(data);
+      }
+    };
+    void fetchTraffic();
+    const timer = window.setInterval(() => {
+      void fetchTraffic();
+    }, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [rangeStart, rangeEnd, timeWindow, poldaId, polresId]);
 
   useEffect(() => {
     if (lockProvince && currentUser.daerah) {
@@ -423,24 +449,46 @@ export const PetaFullModule: React.FC = () => {
     .slice()
     .sort((a, b) => (a.provinsi || a.nama_polda).localeCompare(b.provinsi || b.nama_polda, 'id'));
 
+  const effectiveCountingRows = useMemo(() => {
+    if (smTraffic && Array.isArray(smTraffic.counting_rows)) {
+      return smTraffic.counting_rows;
+    }
+    return countingRows;
+  }, [smTraffic, countingRows]);
+
   const gangguanPicked = GANGGUAN_LAYERS.filter((item) => layers[item.id]).length;
   const kpi = useMemo(() => {
+    const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.round(n));
+    if (smTraffic && smTraffic.summary) {
+      const s = smTraffic.summary;
+      const pc = s.pct_change || {};
+      const zeroPct = { text: '0.0%', up: true };
+      return {
+        total: fmt(s.total || 0),
+        inVal: fmt(s.in_total || 0),
+        outVal: fmt(s.out_total || 0),
+        perMin: Number(s.per_minute || 0).toFixed(1),
+        totalPct: pc.total ? { text: pc.total.text, up: pc.total.up } : zeroPct,
+        inPct: pc.in ? { text: pc.in.text, up: pc.in.up } : zeroPct,
+        outPct: pc.out ? { text: pc.out.text, up: pc.out.up } : zeroPct,
+        perMinPct: pc.per_minute ? { text: pc.per_minute.text, up: pc.per_minute.up } : zeroPct,
+      };
+    }
     const minutes = timeWindow === '1h' ? 60 : timeWindow === '6h' ? 360 : timeWindow === '12h' ? 720 : 1440;
     let total = 0;
-    for (const row of countingRows) {
+    for (const row of effectiveCountingRows) {
       total += Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
     }
-    const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.round(n));
     const inVal = Math.round(total * 0.51);
     const outVal = Math.max(0, total - inVal);
     const perMin = total > 0 ? (total / minutes).toFixed(1) : '0.0';
-    const mid = Math.floor(countingRows.length / 2);
+    const mid = Math.floor(effectiveCountingRows.length / 2);
     const rowVal = (row: Record<string, unknown>) =>
       Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
-    const prevSum = mid > 0 ? countingRows.slice(0, mid).reduce((s, r) => s + rowVal(r), 0) : 0;
-    const currSum = mid > 0 ? countingRows.slice(mid).reduce((s, r) => s + rowVal(r), 0) : 0;
+    const prevSum = mid > 0 ? effectiveCountingRows.slice(0, mid).reduce((s, r) => s + rowVal(r), 0) : 0;
+    const currSum = mid > 0 ? effectiveCountingRows.slice(mid).reduce((s, r) => s + rowVal(r), 0) : 0;
     const prevAvg = mid > 0 ? prevSum / mid : 0;
-    const currAvg = countingRows.length - mid > 0 ? currSum / (countingRows.length - mid) : 0;
+    const currAvg = effectiveCountingRows.length - mid > 0 ? currSum / (effectiveCountingRows.length - mid) : 0;
     const calcPct = (curr: number, prev: number) => {
       if (total === 0 || (prev === 0 && curr === 0)) return { text: '0.0%', up: true };
       if (prev === 0) return { text: '↑ 100.0%', up: true };
@@ -458,7 +506,7 @@ export const PetaFullModule: React.FC = () => {
       outPct: calcPct(currAvg * 0.49, prevAvg * 0.49),
       perMinPct: calcPct(currAvg / minutes, prevAvg / minutes),
     };
-  }, [countingRows, timeWindow]);
+  }, [smTraffic, effectiveCountingRows, timeWindow]);
   const areaShort = poldaId === 'semua' ? 'Nasional' : provinsiName;
 
   const navTabs = (
@@ -1120,7 +1168,7 @@ export const PetaFullModule: React.FC = () => {
             {/* Panel Pantauan Langsung (CCTV Live & Top Volume) */}
             <TrafficMonitorSidePanel
               cctvList={cctvList}
-              countingRows={countingRows}
+              countingRows={effectiveCountingRows}
               selectedCctvId={selectedCctvId}
               onSelectCctv={locateCctvOnMap}
             />
@@ -1131,7 +1179,8 @@ export const PetaFullModule: React.FC = () => {
             timeWindow={timeWindow}
             onChangeTimeWindow={setTimeWindow}
             activeCctvCount={mapPins.filter((p) => p.kind === 'cctv').length}
-            countingRows={countingRows}
+            countingRows={effectiveCountingRows}
+            trendPoints={smTraffic?.trend}
           />
         </div>
       )}

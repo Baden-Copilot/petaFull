@@ -300,6 +300,98 @@ export const api = {
     }
   },
 
+  async smConnectTraffic(params: {
+    start_date?: string;
+    end_date?: string;
+    time_window?: string;
+    provinsi?: string;
+    kab_kota?: string;
+    category?: string;
+    status_cctv?: string;
+    stream_id?: string;
+    refresh?: boolean;
+  }): Promise<{
+    success: boolean;
+    summary?: {
+      total: number;
+      in_total: number;
+      out_total: number;
+      per_minute: number;
+      active_cctv_total: number;
+      matched_cctv_with_data: number;
+      pct_change?: {
+        total?: { pct: number; up: boolean; text: string };
+        in?: { pct: number; up: boolean; text: string };
+        out?: { pct: number; up: boolean; text: string };
+        per_minute?: { pct: number; up: boolean; text: string };
+      };
+    };
+    classification?: {
+      total: number;
+      motor: number;
+      minibus: number;
+      mobil: number;
+      truck: number;
+      truk: number;
+      bus: number;
+    };
+    trend?: Array<{ label: string; inVal: number; outVal: number; total: number }>;
+    top_volume?: Array<{
+      rank: number;
+      streamId: string;
+      nama_cctv: string;
+      polda?: string;
+      polres?: string;
+      category?: string;
+      status_cctv?: string | null;
+      total: number;
+      pct: number;
+    }>;
+    counting_rows?: Array<Record<string, unknown>>;
+    meta?: Record<string, unknown>;
+  } | null> {
+    const qs = new URLSearchParams();
+    if (params.start_date) qs.set('start_date', params.start_date);
+    if (params.end_date) qs.set('end_date', params.end_date);
+    if (params.time_window) qs.set('time_window', params.time_window);
+    if (params.provinsi && params.provinsi !== 'semua' && params.provinsi !== 'all') qs.set('provinsi', params.provinsi);
+    if (params.kab_kota && params.kab_kota !== 'semua' && params.kab_kota !== 'all') qs.set('kab_kota', params.kab_kota);
+    if (params.category && params.category !== 'semua' && params.category !== 'all') qs.set('category', params.category);
+    if (params.status_cctv && params.status_cctv !== 'semua' && params.status_cctv !== 'all') qs.set('status_cctv', params.status_cctv);
+    if (params.stream_id) qs.set('stream_id', params.stream_id);
+    if (params.refresh) qs.set('refresh', '1');
+
+    const baseUrl = String(
+      (import.meta.env.VITE_SM_CONNECT_BASE_URL as string | undefined) || 'https://sm-connect.djalu.co.id',
+    ).replace(/\/+$/, '');
+    const basicCred = String(
+      (import.meta.env.VITE_SM_CONNECT_BASIC_AUTH as string | undefined) || 'satupeta:BDkg14zppbH4zN5RN1fm5rZV',
+    );
+    const headers = {
+      Authorization: `Basic ${btoa(basicCred)}`,
+      Accept: 'application/json',
+    };
+    const path = `/api/gateway/open/satupeta-traffic?${qs.toString()}`;
+    try {
+      let res = await fetch(`/sm-connect-api${path}`, { headers });
+      if (res.status === 404 || res.status === 502 || res.status === 504) {
+        res = await fetch(`${baseUrl}${path}`, { headers });
+      }
+      if (!res.ok) return null;
+      const body = await res.json().catch(() => null);
+      return body && body.success ? body : null;
+    } catch {
+      try {
+        const res = await fetch(`${baseUrl}${path}`, { headers });
+        if (!res.ok) return null;
+        const body = await res.json().catch(() => null);
+        return body && body.success ? body : null;
+      } catch {
+        return null;
+      }
+    }
+  },
+
   async getHeaderSettings(): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
     try {
       const res = await fetch('/api/settings/header');

@@ -36,11 +36,19 @@ export const TrafficAnalyticsRow: React.FC<{
   onChangeTimeWindow: (w: TimeWindowId) => void;
   activeCctvCount?: number;
   countingRows?: Array<Record<string, unknown>>;
-}> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [] }) => {
+  trendPoints?: Array<{ label: string; inVal: number; outVal: number; total?: number }>;
+}> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [], trendPoints }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(2);
   const [chartFull, setChartFull] = useState(false);
 
   const series = useMemo(() => {
+    if (Array.isArray(trendPoints) && trendPoints.length > 0) {
+      return trendPoints.map((pt) => ({
+        label: String(pt.label || ''),
+        inVal: Number(pt.inVal || 0),
+        outVal: Number(pt.outVal || 0),
+      }));
+    }
     const labels = TIME_LABELS[timeWindow];
     const buckets: SeriesPoint[] = labels.map((label) => ({ label, inVal: 0, outVal: 0 }));
     if (countingRows.length > 0) {
@@ -54,7 +62,7 @@ export const TrafficAnalyticsRow: React.FC<{
       });
     }
     return buckets;
-  }, [timeWindow, countingRows]);
+  }, [timeWindow, countingRows, trendPoints]);
 
   const maxY = useMemo(() => {
     const peak = Math.max(0, ...series.flatMap((p) => [p.inVal, p.outVal]));
@@ -215,7 +223,7 @@ export const TrafficAnalyticsRow: React.FC<{
           </div>
         </div>
 
-        {countingRows.length === 0 ? (
+        {countingRows.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
           <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
             Belum ada data arus kendaraan.
           </div>

@@ -28,6 +28,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/indstream-api/, ''),
       },
+      '/sm-connect-api': {
+        target: 'https://sm-connect.djalu.co.id',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/sm-connect-api/, ''),
+      },
     },
   },
 
@@ -54,6 +59,11 @@ export default defineConfig({
         target: 'https://indstream.djalu.co.id',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/indstream-api/, ''),
+      },
+      '/sm-connect-api': {
+        target: 'https://sm-connect.djalu.co.id',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/sm-connect-api/, ''),
       },
     },
   },
