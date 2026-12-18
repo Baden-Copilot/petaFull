@@ -21,33 +21,43 @@ export function resolveUserRole(user?: UserItem | null, roleList: RoleItem[] = [
   );
 }
 
-/** Menentukan tingkat cakupan wilayah user untuk mengunci filter Provinsi / Kab-Kota. */
+/**
+ * Menentukan tingkat cakupan wilayah user mengikuti aturan SM-Lite:
+ * - SuperAdmin / Executive1 / nasional → 'nasional'
+ * - AdminPolda / Executive2 / provinsi → 'provinsi' (walaupun akun menyimpan wilayah kab/kota)
+ * - AdminPolres / Executive3 / Operator → 'kab_kota'
+ * - Fallback bila role kustom: wilayah → 'kab_kota', daerah → 'provinsi', kosong → 'nasional'
+ */
 export function getGeoLevel(user?: UserItem | null, roleList: RoleItem[] = []): GeoLevel {
   if (!user) return 'nasional';
   const matchedRole = resolveUserRole(user, roleList);
-  const level = (matchedRole?.level || user.level || '').trim().toLowerCase();
-  const role = (user.role || '').trim().toLowerCase();
+  const roleLevel = (matchedRole?.level || '').trim().toLowerCase();
+  const userLevel = (user.level || '').trim().toLowerCase();
+  const role = (user.role || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
   const wilayah = (user.wilayah || '').trim();
   const daerah = (user.daerah || '').trim();
+  const hasWilayah = Boolean(wilayah && !/^(semua|all|0|00|null|-)$/i.test(wilayah));
+  const hasDaerah = Boolean(daerah && !/^(semua|all|0|00|null|-)$/i.test(daerah));
 
-  if (level === 'nasional' || /executive|eksekutif|super\s*admin|nasional/.test(role)) {
+  // Aturan plafon role SM-Lite menang atas isian daerah/wilayah
+  if (/superadmin|nasional/.test(role) || /^executive1$|^eksekutif1$/.test(role)) {
     return 'nasional';
   }
-
-  if (
-    level === 'kab_kota'
-    || /polres|kab|kota/.test(role)
-    || (wilayah && !/^(semua|all|0|00|null|-)$/i.test(wilayah))
-  ) {
-    return 'kab_kota';
+  if (/adminpolda/.test(role) || /^executive2$|^eksekutif2$/.test(role)) {
+    return 'provinsi';
+  }
+  if (/adminpolres|^operator/.test(role) || /^executive3$|^eksekutif3$/.test(role)) {
+    return hasWilayah ? 'kab_kota' : hasDaerah ? 'provinsi' : 'kab_kota';
   }
 
-  if (
-    level === 'provinsi'
-    || /polda|provinsi/.test(role)
-    || (daerah && !/^(semua|all|0|00|null|-)$/i.test(daerah))
-  ) {
-    return 'provinsi';
+  // Fallback untuk role yang terdaftar di Role Management lokal
+  if (roleLevel === 'kab_kota' || roleLevel === 'provinsi' || roleLevel === 'nasional') {
+    return roleLevel;
+  }
+  if (hasWilayah) return 'kab_kota';
+  if (hasDaerah) return 'provinsi';
+  if (userLevel === 'kab_kota' || userLevel === 'provinsi' || userLevel === 'nasional') {
+    return userLevel;
   }
 
   return 'nasional';
@@ -63,6 +73,7 @@ export function hasPermission(
   if (matchedRole) return matchedRole.permissions.includes(permission);
   // Fallback bila role belum ditemukan di daftar role
   const roleName = (user.role || '').toLowerCase();
-  if (/super|admin|nasional/.test(roleName)) return true;
+  if (/super\s*admin/.test(roleName)) return true;
+  if (/executive|eksekutif/.test(roleName)) return permission === 'peta:view';
   return permission === 'peta:view';
 }

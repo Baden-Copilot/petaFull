@@ -331,14 +331,29 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 function mapSmLiteUser(raw: SmLiteUserRaw): UserItem {
   const roleName = String(raw.role_name || 'Operator').trim();
+  const roleKey = roleName.toLowerCase().replace(/[\s_-]+/g, '');
   const wilayah = raw.wilayah ? String(raw.wilayah) : undefined;
   const daerah = raw.daerah ? String(raw.daerah) : undefined;
+  const hasWilayah = Boolean(wilayah && !/^(semua|all|0|00|null|-)$/i.test(wilayah));
+  const hasDaerah = Boolean(daerah && !/^(semua|all|0|00|null|-)$/i.test(daerah));
+  // Ikuti plafon role SM-Lite:
+  // SuperAdmin / Executive1 → nasional | AdminPolda / Executive2 → provinsi | AdminPolres / Executive3 / Operator → kab_kota
   const level =
-    wilayah && !/^(semua|all)$/i.test(wilayah)
-      ? 'kab_kota'
-      : daerah && !/^(semua|all|00)$/i.test(daerah)
+    /superadmin/.test(roleKey) || /^executive1$|^eksekutif1$/.test(roleKey)
+      ? 'nasional'
+      : /adminpolda/.test(roleKey) || /^executive2$|^eksekutif2$/.test(roleKey)
         ? 'provinsi'
-        : 'nasional';
+        : /adminpolres|^operator/.test(roleKey) || /^executive3$|^eksekutif3$/.test(roleKey)
+          ? hasWilayah
+            ? 'kab_kota'
+            : hasDaerah
+              ? 'provinsi'
+              : 'kab_kota'
+          : hasWilayah
+            ? 'kab_kota'
+            : hasDaerah
+              ? 'provinsi'
+              : 'nasional';
   return {
     id: String(raw.id_usm || raw.username || 'sso-user'),
     username: String(raw.username || 'user'),

@@ -1224,8 +1224,8 @@ export const PetaFullModule: React.FC = () => {
               ) : null}
               <CommandOsmMap
                 ref={mapHandle}
-                poldaId={poldaId === 'semua' ? '' : poldaId}
-                polresId={polresId === 'semua' ? '' : polresId}
+                poldaId={lockProvince && currentUser.daerah ? currentUser.daerah : poldaId === 'semua' ? '' : poldaId}
+                polresId={lockRegency && currentUser.wilayah ? currentUser.wilayah : polresId === 'semua' ? '' : polresId}
                 riskByProvince={riskByProvince}
                 pins={combinedMapPins}
                 layers={layers}
