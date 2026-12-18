@@ -30,10 +30,14 @@ export function getGeoLevel(user?: UserItem | null, roleList: RoleItem[] = []): 
   const wilayah = (user.wilayah || '').trim();
   const daerah = (user.daerah || '').trim();
 
+  if (level === 'nasional' || /executive|eksekutif|super\s*admin|nasional/.test(role)) {
+    return 'nasional';
+  }
+
   if (
     level === 'kab_kota'
     || /polres|kab|kota/.test(role)
-    || (wilayah && !/^(semua|all)$/i.test(wilayah))
+    || (wilayah && !/^(semua|all|0|00|null|-)$/i.test(wilayah))
   ) {
     return 'kab_kota';
   }
@@ -41,7 +45,7 @@ export function getGeoLevel(user?: UserItem | null, roleList: RoleItem[] = []): 
   if (
     level === 'provinsi'
     || /polda|provinsi/.test(role)
-    || (daerah && !/^(semua|all|00)$/i.test(daerah))
+    || (daerah && !/^(semua|all|0|00|null|-)$/i.test(daerah))
   ) {
     return 'provinsi';
   }
