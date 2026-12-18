@@ -10,7 +10,7 @@ import { CctvCrudPanel } from '../satupeta/CctvCrudPanel';
 import { RoleManagementPanel } from '../satupeta/RoleManagementPanel';
 import { SsoLoginScreen } from '../satupeta/SsoLoginScreen';
 import { TIME_WINDOWS, TrafficAnalyticsRow, type TimeWindowId } from '../satupeta/TrafficAnalyticsRow';
-import { MapLegendOverlay, TrafficMonitorSidePanel } from '../satupeta/TrafficMonitorSidePanel';
+import { TrafficMonitorSidePanel } from '../satupeta/TrafficMonitorSidePanel';
 import { UserManagementPanel } from '../satupeta/UserManagementPanel';
 import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from './CommandOsmMap';
 
@@ -396,7 +396,7 @@ export const PetaFullModule: React.FC = () => {
   return (
     <div
       ref={rootFrameRef}
-      className="absolute inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff]"
+      className="absolute inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff] lg:[zoom:0.75] 2xl:[zoom:1]"
       style={{
         backgroundImage:
           'linear-gradient(172deg, rgb(3, 17, 47) 8%, rgb(4, 33, 75) 52%, rgb(5, 44, 101) 88%)',
@@ -835,15 +835,6 @@ export const PetaFullModule: React.FC = () => {
                   </div>
                 </div>
               ) : null}
-              {/* Legenda Peta di dalam area map (kanan bawah, di bawah bar filter/mode) */}
-              <div className="pointer-events-none absolute bottom-3 right-3 top-[58px] z-[640] flex items-end justify-end">
-                <MapLegendOverlay
-                  layers={layers}
-                  onToggleLayer={(key) =>
-                    setLayers((prev) => ({ ...prev, [key]: !(prev[key as LayerId] ?? true) }))
-                  }
-                />
-              </div>
             </div>
 
             {/* Panel Pantauan Langsung (CCTV Live & Top Volume) */}
