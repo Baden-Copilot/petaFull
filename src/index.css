@@ -78,18 +78,27 @@ body,
 }
 
 .cctv-popup .leaflet-popup-content {
-  max-height: 280px;
-  overflow-y: auto;
-  margin: 8px 10px;
+  overflow: visible;
+  margin: 8px 12px;
   width: auto !important;
-  max-width: 440px;
+  max-width: 520px;
 }
 
 .cctv-data-wide {
   display: grid;
-  grid-template-columns: minmax(120px, 0.9fr) minmax(195px, 1.4fr);
-  gap: 10px;
-  align-items: start;
+  grid-template-columns: minmax(135px, 0.9fr) minmax(225px, 1.5fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.cctv-popup .cctv-pop {
+  min-width: 380px;
+  max-width: 496px;
+}
+
+.cctv-popup .cctv-actions {
+  margin-top: 6px;
+  margin-bottom: 6px;
 }
 
 .cctv-popup .leaflet-popup-content-wrapper {

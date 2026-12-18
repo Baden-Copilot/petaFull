@@ -342,26 +342,29 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         ? '<button type="button" class="cctv-edit">Edit posisi</button><div class="cctv-hint" hidden></div>'
         : '';
       const cameraId = pin.kind === 'cctv' && pin.id.startsWith('cctv-') ? pin.id.slice(5) : '';
+      const cleanPlace = pin.place && !/^indstream$/i.test(pin.place.trim()) ? pin.place : '';
+      const hideKicker = pin.kind === 'cctv' && /cctv\s+streaming/i.test(pin.kicker || '');
       marker.bindPopup(
         isWeather && pin.weatherHtml
           ? `<div class="cctv-pop" style="padding:2px;">${pin.weatherHtml}</div>`
           : `
         <div class="cctv-pop">
-          <div class="cctv-kicker">${esc(pin.kicker)}</div>
-          <div class="cctv-title">${esc(pin.title)}</div>
-          <div class="cctv-meta">
-            <span>${esc(pin.detail)}</span>
-            <span class="cctv-status ${tone}">${esc(pin.status || '-')}</span>
+          ${hideKicker ? '' : `<div class="cctv-kicker">${esc(pin.kicker)}</div>`}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="cctv-title" style="margin-bottom:0;flex:1;min-width:0;">${esc(pin.title)}</div>
+            <span class="cctv-status ${tone}" style="flex-shrink:0;">${esc(pin.status || '-')}</span>
           </div>
-          <div class="cctv-coord">${esc(pin.place)}</div>
+          <div class="cctv-meta" style="margin-top:2px;margin-bottom:2px;">
+            <span>${esc(pin.detail)}</span>
+            ${cleanPlace ? `<span style="opacity:0.75;font-size:11px;">${esc(cleanPlace)}</span>` : ''}
+          </div>
           ${cameraId ? cctvModeButtons() : ''}
           ${editButton}
         </div>
       `,
         {
-          maxWidth: 440,
-          minWidth: 340,
-          maxHeight: 290,
+          maxWidth: 520,
+          minWidth: 380,
           className: 'cctv-popup',
           autoPan: true,
           keepInView: true,
@@ -463,7 +466,8 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           }
           if (!count) return;
           count.hidden = false;
-          const facts = [pin.detail, pin.place].filter(Boolean)
+          const facts = [pin.detail, pin.place]
+            .filter((text) => Boolean(text) && !/^indstream$/i.test(String(text).trim()))
             .map((text) => `<div class="cctv-fact">${cctvIcon('pin')}<span>${esc(text)}</span></div>`)
             .join('');
           const camera = `<div><div class="cctv-count-title">${cctvIcon('camera')}Data kamera</div>${facts || '<div class="cctv-note">Belum ada rincian kamera.</div>'}</div>`;
