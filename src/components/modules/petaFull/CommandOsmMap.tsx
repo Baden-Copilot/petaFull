@@ -61,13 +61,14 @@ function featureId(feature: { properties?: Record<string, unknown>; id?: unknown
   return String(feature.id || '').replace(/\./g, '');
 }
 
-function paint(risk: Risk, selected: boolean, showFill = true) {
+function paint(_risk: Risk, selected: boolean, showFill = true) {
   return {
-    color: RISK_COLOR[risk],
-    weight: selected ? 3 : 1.8,
+    color: '#4b5563',
+    weight: selected ? 2.5 : 1.6,
+    dashArray: '6, 4',
     fill: showFill,
-    fillColor: RISK_COLOR[risk],
-    fillOpacity: showFill ? (selected ? 0.62 : 0.5) : 0,
+    fillColor: '#cbd5e1',
+    fillOpacity: showFill ? (selected ? 0.25 : 0.16) : 0,
   };
 }
 
