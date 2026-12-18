@@ -626,22 +626,59 @@ export const PetaFullModule: React.FC = () => {
     return score;
   }, []);
 
-  const provinsiName = poldaId === 'semua'
-    ? 'Nasional (Semua Provinsi)'
-    : poldaList.find((row) => row.id_polda === poldaId)?.provinsi
-      || poldaList.find((row) => row.id_polda === poldaId)?.nama_polda
-      || 'Nasional';
+  const activePoldaId = lockProvince && currentUser.daerah ? currentUser.daerah : poldaId;
+  const activePolresId = lockRegency && currentUser.wilayah ? currentUser.wilayah : polresId;
+
+  const matchedPolda = useMemo(() => {
+    if (activePoldaId === 'semua' || !activePoldaId) return undefined;
+    const token = activePoldaId.trim().toLowerCase();
+    return poldaList.find(
+      (row) =>
+        sameTerritoryToken(row.id_polda, activePoldaId, bpsDaerahFor)
+        || (row.provinsi || '').trim().toLowerCase() === token
+        || (row.nama_polda || '').trim().toLowerCase() === token,
+    );
+  }, [activePoldaId, poldaList]);
+
+  const matchedPolres = useMemo(() => {
+    if (activePolresId === 'semua' || !activePolresId) return undefined;
+    const token = activePolresId.trim().toLowerCase();
+    return polresList.find(
+      (row) =>
+        sameTerritoryToken(row.id_polres, activePolresId, bpsWilayahFor)
+        || (row.kabupaten_kota || '').trim().toLowerCase() === token
+        || (row.nama_polres || '').trim().toLowerCase() === token,
+    );
+  }, [activePolresId, polresList]);
+
+  const provinsiName = useMemo(() => {
+    if (activePoldaId === 'semua' || !activePoldaId) return 'Nasional (Semua Provinsi)';
+    if (matchedPolda) return matchedPolda.provinsi || matchedPolda.nama_polda;
+    const bps = bpsDaerahFor(activePoldaId);
+    const geoProv = INDONESIA_PROVINCES.find((p) => p.id === bps || p.id === activePoldaId);
+    if (geoProv) return geoProv.name;
+    return activePoldaId;
+  }, [activePoldaId, matchedPolda]);
 
   const kabOptions = polresList
-    .filter((row) => poldaId === 'semua' || row.id_polda === poldaId)
+    .filter(
+      (row) =>
+        activePoldaId === 'semua'
+        || !activePoldaId
+        || sameTerritoryToken(row.id_polda, activePoldaId, bpsDaerahFor)
+        || (matchedPolda && row.id_polda === matchedPolda.id_polda),
+    )
     .slice()
     .sort((a, b) => (a.kabupaten_kota || a.nama_polres).localeCompare(b.kabupaten_kota || b.nama_polres, 'id'));
 
-  const kabName = polresId === 'semua'
-    ? 'Semua Kab/Kota'
-    : polresList.find((row) => row.id_polres === polresId)?.kabupaten_kota
-      || polresList.find((row) => row.id_polres === polresId)?.nama_polres
-      || 'Semua Kab/Kota';
+  const kabName = useMemo(() => {
+    if (activePolresId === 'semua' || !activePolresId) return 'Semua Kab/Kota';
+    if (matchedPolres) return matchedPolres.kabupaten_kota || matchedPolres.nama_polres;
+    const bps = bpsWilayahFor(activePolresId);
+    const geoReg = INDONESIA_REGENCIES.find((r) => r.id === bps || r.id === activePolresId);
+    if (geoReg) return geoReg.name;
+    return activePolresId;
+  }, [activePolresId, matchedPolres]);
 
   const provinsiOptions = poldaList
     .slice()
