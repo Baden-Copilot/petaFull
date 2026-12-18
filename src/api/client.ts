@@ -173,6 +173,34 @@ export const api = {
   },
 
   async cctvHasil(cameraId: string, opts?: { image?: boolean }): Promise<CctvHasilResponse> {
+    // Prioritas 1: ambil counting riil per CCTV dari SM-Connect (5 DB Smart City x Indstream)
+    try {
+      const sm = await this.smConnectTraffic({ stream_id: cameraId, time_window: '24h' });
+      const row = sm && Array.isArray(sm.counting_rows) ? sm.counting_rows[0] : null;
+      if (row) {
+        const motor = Number(row.motor || 0);
+        const minibus = Number(row.minibus || row.mobil || 0);
+        const bus = Number(row.bus || 0);
+        const truck = Number(row.truck || row.truk || 0);
+        const total = Number(row.total || (motor + minibus + bus + truck));
+        return {
+          image: null,
+          note: null,
+          hitungan: {
+            namaCctv: String(row.nama_cctv || cameraId),
+            motor,
+            minibus,
+            bus,
+            truck,
+            total,
+            tanggal: String(row.tanggal || ''),
+            jam: String(row.jam || ''),
+          },
+        };
+      }
+    } catch {
+      // Lanjut fallback ke endpoint lokal bila SM-Connect belum merespons
+    }
     const query = opts?.image === false ? '?image=0' : '';
     try {
       const res = await fetch(`/api/cctv/${encodeURIComponent(cameraId)}/hasil${query}`, {
@@ -187,12 +215,12 @@ export const api = {
         };
       }
     } catch {
-      // Fallback ke data demo saat backend tidak merespons
+      // Abaikan bila backend lokal tidak tersedia
     }
     return {
       image: null,
-      note: 'Stream kamera memerlukan koneksi server CCTV aktif.',
-      hitungan: demoHitungan(cameraId),
+      note: 'Belum ada data hitungan lalu lintas untuk kamera ini.',
+      hitungan: null,
     };
   },
 
