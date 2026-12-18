@@ -78,9 +78,18 @@ body,
 }
 
 .cctv-popup .leaflet-popup-content {
-  max-height: 340px;
+  max-height: 280px;
   overflow-y: auto;
-  margin: 10px 12px;
+  margin: 8px 10px;
+  width: auto !important;
+  max-width: 440px;
+}
+
+.cctv-data-wide {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.9fr) minmax(195px, 1.4fr);
+  gap: 10px;
+  align-items: start;
 }
 
 .cctv-popup .leaflet-popup-content-wrapper {

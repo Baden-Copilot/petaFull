@@ -359,9 +359,9 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         </div>
       `,
         {
-          maxWidth: isWeather ? 300 : 280,
-          minWidth: 240,
-          maxHeight: 360,
+          maxWidth: 440,
+          minWidth: 340,
+          maxHeight: 290,
           className: 'cctv-popup',
           autoPan: true,
           keepInView: true,
@@ -466,16 +466,16 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           const facts = [pin.detail, pin.place].filter(Boolean)
             .map((text) => `<div class="cctv-fact">${cctvIcon('pin')}<span>${esc(text)}</span></div>`)
             .join('');
-          const camera = `<div class="cctv-count-title">${cctvIcon('camera')}Data kamera</div>${facts || '<div class="cctv-note">Belum ada rincian kamera.</div>'}`;
-          count.innerHTML = `${camera}<div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Memuat hitungan...</div>`;
+          const camera = `<div><div class="cctv-count-title">${cctvIcon('camera')}Data kamera</div>${facts || '<div class="cctv-note">Belum ada rincian kamera.</div>'}</div>`;
+          count.innerHTML = `<div class="cctv-data-wide">${camera}<div><div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Memuat hitungan...</div></div></div>`;
           window.requestAnimationFrame(fitPopup);
           void api.cctvHasil(cameraId, { image: false }).then((hasil) => {
             if (!count.isConnected) return;
-            count.innerHTML = `${camera}${countHtml(hasil.hitungan)}`;
+            count.innerHTML = `<div class="cctv-data-wide">${camera}<div>${countHtml(hasil.hitungan)}</div></div>`;
             fitPopup();
           }).catch(() => {
             if (!count.isConnected) return;
-            count.innerHTML = `${camera}<div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Hitungan belum bisa dimuat.</div>`;
+            count.innerHTML = `<div class="cctv-data-wide">${camera}<div><div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Hitungan belum bisa dimuat.</div></div></div>`;
             fitPopup();
           });
         };

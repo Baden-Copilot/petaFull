@@ -84,18 +84,18 @@ export function countHtml(hitungan: {
   return `
     ${title}
     ${nama}
-    <div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:6px 4px;">
-      <div style="position:relative;width:88px;height:88px;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px;padding:2px 0;">
+      <div style="position:relative;width:76px;height:76px;flex-shrink:0;">
         <svg viewBox="0 0 88 88" style="width:100%;height:100%;transform:rotate(-90deg);">
           <circle cx="44" cy="44" r="${radius}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="11" />
           ${arcs}
         </svg>
-        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center;">
-          <span style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;">${fmt(totalVal)}</span>
-          <span style="font-size:9.5px;opacity:0.7;">Total</span>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;text-align:center;">
+          <span style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;">${fmt(totalVal)}</span>
+          <span style="font-size:9px;opacity:0.7;">Total</span>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;">
+      <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;">
         ${legend}
       </div>
     </div>

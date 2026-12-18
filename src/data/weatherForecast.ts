@@ -322,34 +322,37 @@ export function buildWeatherPopupHtml(forecast: WeatherPointForecast, offsetHour
     .join('');
 
   return `
-    <div style="font-family:'Roboto Condensed',Roboto,sans-serif;color:#f5f8ff;min-width:236px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-        <span style="font-size:10px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#ffc61b;">Prakiraan Cuaca · ${escHtml(offsetLabel)}</span>
-        <span style="font-size:10px;color:#9dd4ff;">${escHtml(active.dateLabel)} ${escHtml(active.labelHm)} WIB</span>
+    <div style="font-family:'Roboto Condensed',Roboto,sans-serif;color:#f5f8ff;min-width:340px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px;">
+        <div>
+          <span style="font-size:10px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#ffc61b;">Prakiraan Cuaca · ${escHtml(offsetLabel)}</span>
+          <div style="font-size:15px;font-weight:700;line-height:1.15;">${escHtml(forecast.name)}</div>
+        </div>
+        <span style="font-size:10px;color:#9dd4ff;white-space:nowrap;">${escHtml(active.dateLabel)} ${escHtml(active.labelHm)} WIB</span>
       </div>
-      <div style="font-size:15px;font-weight:700;line-height:1.2;margin-bottom:8px;">${escHtml(forecast.name)}</div>
-      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:${meta.bg};border:1px solid ${meta.border};margin-bottom:8px;">
-        <span style="font-size:28px;line-height:1;">${meta.icon}</span>
-        <div style="flex:1;line-height:1.2;">
-          <div style="font-size:20px;font-weight:700;">${active.temp}°C</div>
-          <div style="font-size:12px;font-weight:600;color:${meta.accent};">${escHtml(meta.label)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:8px;align-items:stretch;margin-bottom:6px;">
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;background:${meta.bg};border:1px solid ${meta.border};">
+          <span style="font-size:26px;line-height:1;">${meta.icon}</span>
+          <div style="line-height:1.15;">
+            <div style="font-size:19px;font-weight:700;">${active.temp}°C</div>
+            <div style="font-size:11.5px;font-weight:600;color:${meta.accent};">${escHtml(meta.label)}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10.5px;">
+          <div style="padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.06);">
+            <span style="color:#9dd4ff;">Lembab</span><br/><strong>${active.humidity}%</strong>
+          </div>
+          <div style="padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.06);">
+            <span style="color:#9dd4ff;">Hujan</span><br/><strong>${active.rainProb}%</strong>
+          </div>
+          <div style="padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.06);">
+            <span style="color:#9dd4ff;">Curah</span><br/><strong>${active.precipitation.toFixed(1)} mm</strong>
+          </div>
+          <div style="padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.06);">
+            <span style="color:#9dd4ff;">Angin</span><br/><strong>${active.windSpeed} km/j</strong>
+          </div>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;font-size:11px;">
-        <div style="padding:4px 7px;border-radius:6px;background:rgba(255,255,255,0.06);">
-          <span style="color:#9dd4ff;">Kelembaban</span><br/><strong>${active.humidity}%</strong>
-        </div>
-        <div style="padding:4px 7px;border-radius:6px;background:rgba(255,255,255,0.06);">
-          <span style="color:#9dd4ff;">Peluang Hujan</span><br/><strong>${active.rainProb}%</strong>
-        </div>
-        <div style="padding:4px 7px;border-radius:6px;background:rgba(255,255,255,0.06);">
-          <span style="color:#9dd4ff;">Curah Hujan</span><br/><strong>${active.precipitation.toFixed(1)} mm</strong>
-        </div>
-        <div style="padding:4px 7px;border-radius:6px;background:rgba(255,255,255,0.06);">
-          <span style="color:#9dd4ff;">Kec. Angin</span><br/><strong>${active.windSpeed} km/j</strong>
-        </div>
-      </div>
-      <div style="font-size:10px;font-weight:700;color:#9dd4ff;margin-bottom:4px;">Prakiraan Berikutnya (BMKG Style)</div>
       <div style="display:flex;gap:4px;">${miniStrip}</div>
     </div>
   `;
