@@ -21,12 +21,13 @@ type Score = { total: number; ops: number };
 
 export type MapPin = {
   id: string;
-  kind: 'cctv' | 'opsdal';
+  kind: 'cctv' | 'opsdal' | 'cuaca';
   layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'pidana' | 'bencana';
   asset: 'cctv' | 'cctv-offline' | 'rutin' | 'kejadian' | 'patroli';
   lat: number;
   lng: number;
   title: string;
+  subtitle?: string;
   detail: string;
   kicker: string;
   status: string;

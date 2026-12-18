@@ -145,6 +145,7 @@ export const PetaFullModule: React.FC = () => {
     patroliCctvList,
     gangguanJalanList,
     countingRows,
+    countingTicks,
     updateCctvPoint,
     switchCurrentUser,
   } = useApp();
@@ -1261,6 +1262,7 @@ export const PetaFullModule: React.FC = () => {
             onChangeTimeWindow={setTimeWindow}
             activeCctvCount={mapPins.filter((p) => p.kind === 'cctv').length}
             countingRows={effectiveCountingRows}
+            countingTicks={countingTicks}
             trendPoints={smTraffic?.trend}
           />
         </div>

@@ -1,8 +1,16 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { api, getAuthToken, setAuthToken, type SmLiteUserRaw } from '../api/client';
 import { INDONESIA_PROVINCES, INDONESIA_REGENCIES } from '../data/indonesiaRegion';
 import { registerSotkMasterNames, stripKabupaten, stripPolda } from '../data/regionMaster';
+import {
+  flowFromSnapshot,
+  mergeCountingRows,
+  normalizeCountingPayload,
+  totalsFromRows,
+  trimTicks,
+  type CountingTick,
+} from '../utils/countingFlow';
 import type {
   CctvItem,
   ContigencyItem,
@@ -303,6 +311,7 @@ export interface AppContextValue {
   patroliCctvList: PatroliCctvItem[];
   gangguanJalanList: GangguanJalanItem[];
   countingRows: Array<Record<string, unknown>>;
+  countingTicks: CountingTick[];
   trafikSummary: Record<string, unknown> | null;
   updateCctvPoint: (id: string, lat: number, lng: number) => Promise<boolean>;
   addCctv: (input: Omit<CctvItem, 'id_datacctv'>) => Promise<CctvItem>;
@@ -367,7 +376,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [patroliCctvList, setPatroliCctvList] = useState<PatroliCctvItem[]>([]);
   const [gangguanJalanList, setGangguanJalanList] = useState<GangguanJalanItem[]>([]);
   const [countingRows, setCountingRows] = useState<Array<Record<string, unknown>>>([]);
+  const [countingTicks, setCountingTicks] = useState<CountingTick[]>([]);
   const [trafikSummary, setTrafikSummary] = useState<Record<string, unknown> | null>(null);
+  const prevCountingRef = useRef<CountingTick | null>(null);
+  const ticksRef = useRef<CountingTick[]>([]);
+  const countingFetchRef = useRef(false);
+  const lastTickFlushRef = useRef(0);
+
+  const ingestCounting = useCallback((incoming: Array<Record<string, unknown>>, opts?: { baseline?: boolean }) => {
+    if (!incoming.length) return;
+    setCountingRows((prev) => {
+      const merged = mergeCountingRows(prev, incoming);
+      const snapshot = totalsFromRows(merged);
+      snapshot.ts = Date.now();
+      if (opts?.baseline || !prevCountingRef.current) {
+        prevCountingRef.current = snapshot;
+        return merged;
+      }
+      const flow = flowFromSnapshot(snapshot, prevCountingRef.current);
+      prevCountingRef.current = snapshot;
+      ticksRef.current = trimTicks([...ticksRef.current, flow]);
+      const now = Date.now();
+      if (now - lastTickFlushRef.current >= 200) {
+        lastTickFlushRef.current = now;
+        setCountingTicks(ticksRef.current.slice());
+      }
+      return merged;
+    });
+  }, []);
 
   const syncFromBootstrap = useCallback(async () => {
     const [data, counting, trafik] = await Promise.all([
@@ -375,7 +411,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       api.cctvCounting(),
       api.dashboardTrafik(),
     ]);
-    if (counting.length) setCountingRows(counting);
+    if (counting.length) ingestCounting(counting, { baseline: true });
     if (trafik) setTrafikSummary(trafik);
     if (!data) return;
 
@@ -397,7 +433,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (Array.isArray(data.usmList) && data.usmList.length) {
       setUserList((data.usmList as SmLiteUserRaw[]).map(mapSmLiteUser));
     }
-  }, []);
+  }, [ingestCounting]);
 
   useEffect(() => writeStored(STORAGE_KEYS.roles, roleList), [roleList]);
   useEffect(() => writeStored(STORAGE_KEYS.users, userList), [userList]);
@@ -448,21 +484,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 5,
     });
-    const handleUpdate = () => {
+    const handleDashboard = () => {
       void syncFromBootstrap();
     };
-    socket.on('updateDashboard', handleUpdate);
-    socket.on('sync:update', handleUpdate);
-    socket.on('counting:update', handleUpdate);
-    socket.on('cctv:update', handleUpdate);
+    const pullCounting = () => {
+      if (countingFetchRef.current) return;
+      countingFetchRef.current = true;
+      void api
+        .cctvCounting()
+        .then((counting) => {
+          if (counting.length) ingestCounting(counting);
+        })
+        .finally(() => {
+          countingFetchRef.current = false;
+        });
+    };
+    const handleCounting = (payload?: unknown) => {
+      const rows = normalizeCountingPayload(payload);
+      if (rows?.length) ingestCounting(rows);
+      else pullCounting();
+    };
+    socket.on('updateDashboard', handleDashboard);
+    socket.on('sync:update', handleDashboard);
+    socket.on('cctv:update', handleDashboard);
+    socket.on('counting:update', handleCounting);
+    socket.on('counting', handleCounting);
+    const flushTimer = window.setInterval(() => {
+      const next = ticksRef.current;
+      setCountingTicks((prev) => {
+        if (prev.length === next.length && prev[prev.length - 1]?.ts === next[next.length - 1]?.ts) return prev;
+        return next.slice();
+      });
+    }, 1000);
     return () => {
-      socket.off('updateDashboard', handleUpdate);
-      socket.off('sync:update', handleUpdate);
-      socket.off('counting:update', handleUpdate);
-      socket.off('cctv:update', handleUpdate);
+      window.clearInterval(flushTimer);
+      socket.off('updateDashboard', handleDashboard);
+      socket.off('sync:update', handleDashboard);
+      socket.off('cctv:update', handleDashboard);
+      socket.off('counting:update', handleCounting);
+      socket.off('counting', handleCounting);
       socket.disconnect();
     };
-  }, [authStatus, syncFromBootstrap]);
+  }, [authStatus, ingestCounting, syncFromBootstrap]);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await api.login(username, password);
@@ -642,6 +705,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       patroliCctvList,
       gangguanJalanList,
       countingRows,
+      countingTicks,
       trafikSummary,
       updateCctvPoint,
       addCctv,
@@ -670,6 +734,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       patroliCctvList,
       gangguanJalanList,
       countingRows,
+      countingTicks,
       trafikSummary,
       updateCctvPoint,
       addCctv,

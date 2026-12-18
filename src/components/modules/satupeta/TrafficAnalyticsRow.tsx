@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { rowInOut, type CountingTick } from '../../../utils/countingFlow';
 
 export type TimeWindowId = '1h' | '6h' | '12h' | '24h';
 
@@ -13,14 +14,74 @@ type SeriesPoint = {
   label: string;
   inVal: number;
   outVal: number;
+  startMs: number;
+  endMs: number;
 };
 
-const TIME_LABELS: Record<TimeWindowId, [string, string, string, string]> = {
-  '1h': ['00:00', '00:15', '00:30', '00:45'],
-  '6h': ['18:00', '20:00', '22:00', '00:00'],
-  '12h': ['12:00', '16:00', '20:00', '00:00'],
-  '24h': ['00:00', '08:00', '16:00', '24:00'],
+const WINDOW_SLOTS: Record<TimeWindowId, { durationMin: number; stepMin: number; labelEvery: number }> = {
+  '1h': { durationMin: 60, stepMin: 1, labelEvery: 10 },
+  '6h': { durationMin: 360, stepMin: 60, labelEvery: 1 },
+  '12h': { durationMin: 720, stepMin: 120, labelEvery: 1 },
+  '24h': { durationMin: 1440, stepMin: 240, labelEvery: 1 },
 };
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function fmtHm(date: Date): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+function floorToStep(date: Date, stepMin: number): Date {
+  const ms = stepMin * 60 * 1000;
+  return new Date(Math.floor(date.getTime() / ms) * ms);
+}
+
+function buildTimeSlots(window: TimeWindowId, now = new Date()): SeriesPoint[] {
+  const { durationMin, stepMin } = WINDOW_SLOTS[window];
+  const end = floorToStep(now, stepMin);
+  const count = Math.max(1, Math.round(durationMin / stepMin));
+  return Array.from({ length: count }, (_, i) => {
+    const start = new Date(end.getTime() - (count - 1 - i) * stepMin * 60 * 1000);
+    return {
+      label: fmtHm(start),
+      inVal: 0,
+      outVal: 0,
+      startMs: start.getTime(),
+      endMs: start.getTime() + stepMin * 60 * 1000,
+    };
+  });
+}
+
+function parseCountingTime(row: Record<string, unknown>, nowMs: number): number | null {
+  const direct = [row.datetime, row.created_at, row.updated_at, row.waktu, row.timestamp, row.waktu_hitung];
+  for (const value of direct) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const ms = value > 1e12 ? value : value * 1000;
+      if (ms > 0) return ms;
+    }
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Date.parse(value.includes('T') ? value : value.replace(' ', 'T'));
+      if (!Number.isNaN(parsed)) return parsed;
+    }
+  }
+
+  const tanggal = String(row.tanggal || row.date || row.tgl || '').trim();
+  const jam = String(row.jam || row.time || row.jam_hitung || '').trim();
+  if (tanggal && jam) {
+    const clock = jam.length === 5 ? `${jam}:00` : jam;
+    const parsed = Date.parse(`${tanggal}T${clock}`);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (/^\d{1,2}:\d{2}/.test(jam)) {
+    const [h, m] = jam.split(':').map(Number);
+    const d = new Date(nowMs);
+    d.setHours(h, m || 0, 0, 0);
+    return d.getTime();
+  }
+  return null;
+}
 
 function fmtNum(n: number): string {
   return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
@@ -36,33 +97,65 @@ export const TrafficAnalyticsRow: React.FC<{
   onChangeTimeWindow: (w: TimeWindowId) => void;
   activeCctvCount?: number;
   countingRows?: Array<Record<string, unknown>>;
+  countingTicks?: CountingTick[];
   trendPoints?: Array<{ label: string; inVal: number; outVal: number; total?: number }>;
-}> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [], trendPoints }) => {
-  const [selectedSlot, setSelectedSlot] = useState<number>(2);
+}> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [], countingTicks = [], trendPoints }) => {
+  const [selectedSlot, setSelectedSlot] = useState<number>(-1);
   const [chartFull, setChartFull] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const labelEvery = WINDOW_SLOTS[timeWindow].labelEvery;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const series = useMemo(() => {
+    const now = new Date(nowMs);
+    const buckets = buildTimeSlots(timeWindow, now);
+    const windowStart = buckets[0]?.startMs ?? now.getTime();
+    const windowEnd = buckets[buckets.length - 1]?.endMs ?? now.getTime();
+
+    if (countingTicks.length > 0) {
+      for (const tick of countingTicks) {
+        if (tick.ts < windowStart || tick.ts >= windowEnd) continue;
+        const bucket = buckets.find((slot) => tick.ts >= slot.startMs && tick.ts < slot.endMs);
+        if (!bucket) continue;
+        bucket.inVal += tick.inVal;
+        bucket.outVal += tick.outVal;
+      }
+      return buckets;
+    }
+
     if (Array.isArray(trendPoints) && trendPoints.length > 0) {
-      return trendPoints.map((pt) => ({
+      return trendPoints.map((pt, idx) => ({
         label: String(pt.label || ''),
         inVal: Number(pt.inVal || 0),
         outVal: Number(pt.outVal || 0),
+        startMs: idx,
+        endMs: idx + 1,
       }));
     }
-    const labels = TIME_LABELS[timeWindow];
-    const buckets: SeriesPoint[] = labels.map((label) => ({ label, inVal: 0, outVal: 0 }));
-    if (countingRows.length > 0) {
-      countingRows.forEach((row, idx) => {
-        const total =
-          Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
-        const b = buckets[idx % buckets.length];
-        const inPart = Math.round(total * 0.51);
-        b.inVal += inPart;
-        b.outVal += Math.max(0, total - inPart);
-      });
+
+    const last = buckets[buckets.length - 1];
+    if (countingRows.length === 0) return buckets;
+    for (const row of countingRows) {
+      const { inVal, outVal } = rowInOut(row);
+      const ts = parseCountingTime(row, now.getTime());
+      let bucket = last;
+      if (ts != null) {
+        if (ts < windowStart || ts >= windowEnd) continue;
+        bucket = buckets.find((slot) => ts >= slot.startMs && ts < slot.endMs) || last;
+      }
+      bucket.inVal += inVal;
+      bucket.outVal += outVal;
     }
     return buckets;
-  }, [timeWindow, countingRows, trendPoints]);
+  }, [timeWindow, countingRows, countingTicks, trendPoints, nowMs]);
+
+  useEffect(() => {
+    setSelectedSlot(-1);
+  }, [timeWindow]);
 
   const maxY = useMemo(() => {
     const peak = Math.max(0, ...series.flatMap((p) => [p.inVal, p.outVal]));
@@ -87,7 +180,8 @@ export const TrafficAnalyticsRow: React.FC<{
   const outLinePoints = coords.map((c) => `${c.x},${c.yOut}`).join(' ');
   const outAreaPoints = `0,${chartH} ${outLinePoints} ${chartW},${chartH}`;
 
-  const activePoint = coords[selectedSlot] || coords[2] || coords[0];
+  const activeIdx = selectedSlot < 0 ? Math.max(0, coords.length - 1) : Math.min(selectedSlot, coords.length - 1);
+  const activePoint = coords[activeIdx] || coords[0];
 
   const vehicleData = useMemo(() => {
     let mobil = 0;
@@ -223,7 +317,7 @@ export const TrafficAnalyticsRow: React.FC<{
           </div>
         </div>
 
-        {countingRows.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
+        {countingRows.length === 0 && countingTicks.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
           <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
             Belum ada data arus kendaraan.
           </div>
@@ -294,23 +388,26 @@ export const TrafficAnalyticsRow: React.FC<{
             {/* Clickable time slot columns */}
             {coords.map((pt, idx) => {
               const leftPct = (pt.x / chartW) * 100;
+              const showLabel = idx === 0 || idx === coords.length - 1 || idx % labelEvery === 0;
               return (
                 <button
-                  key={pt.label}
+                  key={`${pt.startMs}-${pt.label}`}
                   type="button"
                   onClick={() => setSelectedSlot(idx)}
-                  className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer px-3"
-                  style={{ left: `${leftPct}%` }}
+                  className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer"
+                  style={{ left: `${leftPct}%`, width: timeWindow === '1h' ? 8 : undefined, paddingInline: timeWindow === '1h' ? 0 : 12 }}
                   title={`Fokus waktu ${pt.label}`}
                 >
-                  <span className="block h-full w-px bg-[#12366b]/80 group-hover:bg-[#38bdf8]" />
-                  <span
-                    className={`absolute -bottom-[19px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[12px] ${
-                      selectedSlot === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
-                    }`}
-                  >
-                    {pt.label}
-                  </span>
+                  <span className={`block h-full w-px ${showLabel ? 'bg-[#12366b]/80' : 'bg-transparent'} group-hover:bg-[#38bdf8]`} />
+                  {showLabel ? (
+                    <span
+                      className={`absolute -bottom-[19px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
+                        activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
+                      }`}
+                    >
+                      {pt.label}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
