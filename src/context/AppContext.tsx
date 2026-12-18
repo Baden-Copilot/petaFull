@@ -362,10 +362,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [poldaList, setPoldaList] = useState<PoldaItem[]>(DEFAULT_POLDA);
   const [polresList, setPolresList] = useState<PolresItem[]>(DEFAULT_POLRES);
-  const [cctvList, setCctvList] = useState<CctvItem[]>(() => {
-    const saved = readStored<CctvItem[]>(STORAGE_KEYS.cctv, INITIAL_CCTV);
-    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_CCTV;
-  });
+  const [cctvList, setCctvList] = useState<CctvItem[]>([]);
   const [contigencyList, setContigencyList] = useState<ContigencyItem[]>(() => buildInitialContigency(today));
   const [patroliCctvList, setPatroliCctvList] = useState<PatroliCctvItem[]>(() => buildInitialPatroli(today));
   const [gangguanJalanList, setGangguanJalanList] = useState<GangguanJalanItem[]>(() => buildInitialGangguan(today));
