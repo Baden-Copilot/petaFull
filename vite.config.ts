@@ -1,22 +1,47 @@
+
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+
   server: {
+    host: '0.0.0.0',
     port: 3022,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: 'http://localhost:444',
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://localhost:3001',
+        target: 'http://localhost:444',
         changeOrigin: true,
       },
       '/socket.io': {
-        target: 'http://localhost:3001',
+        target: 'http://localhost:444',
+        ws: true,
+        changeOrigin: true,
+      },
+    },
+  },
+
+  preview: {
+    host: '0.0.0.0',
+    port: 3022,
+    strictPort: true,
+    allowedHosts: ['satupeta.djalu.co.id'],
+    proxy: {
+      '/api': {
+        target: 'http://localhost:444',
+        changeOrigin: true,
+      },
+      '/uploads': {
+        target: 'http://localhost:444',
+        changeOrigin: true,
+      },
+      '/socket.io': {
+        target: 'http://localhost:444',
         ws: true,
         changeOrigin: true,
       },
