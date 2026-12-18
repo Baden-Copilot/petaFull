@@ -302,7 +302,7 @@ export const api = {
 
   async getHeaderSettings(): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
     try {
-      const res = await fetch(`${API_BASE}/api/settings/header`);
+      const res = await fetch('/api/settings/header');
       if (!res.ok) return null;
       return (await res.json()) as { title?: string; subtitle?: string; logoUrl?: string };
     } catch {
@@ -316,7 +316,7 @@ export const api = {
     logo?: string;
   }): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
     try {
-      const res = await fetch(`${API_BASE}/api/settings/header`, {
+      const res = await fetch('/api/settings/header', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
