@@ -197,18 +197,37 @@ export const TrafficMonitorSidePanel: React.FC<{
           className="relative cursor-pointer overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
           data-node-id="2:181"
         >
-          <div className="relative h-[82px] w-full overflow-hidden">
-            <img
-              src="/figma-tmc/72e2543261caac04.png"
-              alt={activeCamera?.nama_titik || 'CCTV Live'}
-              className="pointer-events-none absolute h-[863.3%] max-w-none left-[-378.84%] top-[-232.11%] w-[484.64%]"
-            />
+          <div className="relative h-[110px] w-full overflow-hidden bg-[#041124]">
+            {activeCamera?.url_stream ? (
+              /\.(mp4|webm|ogg)(\?|$)/i.test(activeCamera.url_stream) ? (
+                <video
+                  src={activeCamera.url_stream}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={activeCamera.url_stream}
+                  alt={activeCamera.nama_titik || 'CCTV Live'}
+                  className="h-full w-full object-cover"
+                />
+              )
+            ) : (
+              <div className="flex h-full w-full items-center justify-center px-3 text-center text-[12px] text-[#8ab4e8]">
+                {activeCamera
+                  ? 'URL stream CCTV belum tersedia'
+                  : 'Belum ada data CCTV dari database SM-LITE'}
+              </div>
+            )}
           </div>
           <div className="flex items-center justify-between gap-2 bg-[#06152c] px-2.5 py-1.5">
             <span className="truncate text-[13.5px] font-medium text-[#f4f8ff]">
               {activeCamera
-                ? `${activeCamera.nama_titik || 'CCTV'} · ${activeCamera.penempatan || ''}`
-                : 'Jl. Bypass Mandalika - Lombok Tengah'}
+                ? `${activeCamera.nama_titik || 'CCTV'}${activeCamera.penempatan ? ` · ${activeCamera.penempatan}` : ''}`
+                : 'Tidak ada kamera'}
             </span>
             <span className="shrink-0 rounded-[5px] border border-[#e7f4ff]/80 px-1.5 py-0.5 text-[12px] font-bold leading-none text-[#f4f8ff]">
               HD

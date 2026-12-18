@@ -461,52 +461,6 @@ export const PetaFullModule: React.FC = () => {
             })}
           </div>
 
-          {/* Status Koneksi / Mode Peta */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setStatusMenuOpen((v) => !v);
-                setProfileMenuOpen(false);
-              }}
-              className="flex h-[42px] items-center gap-2 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3.5 text-[15px] font-medium text-[#f5f8ff] hover:border-[#198cda]"
-              data-node-id="2:23"
-            >
-              <span className="size-[13px] rounded-full bg-[#0ce772] shadow-[0_0_8px_#0ce772]" />
-              <img src="/figma-tmc/496e6d0c1d7ecff1.svg" alt="" className="size-[15px]" />
-            </button>
-            {statusMenuOpen ? (
-              <div
-                className="absolute right-0 top-[48px] z-50 w-[210px] rounded-xl border border-[#1594e6] p-2.5 shadow-2xl"
-                style={{ backgroundImage: PANEL_BG }}
-              >
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9dd4ff]">
-                  Mode Basemap Peta
-                </p>
-                <div className="flex flex-col gap-1">
-                  {MAP_MODES.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        setMapBasemap(m.id);
-                        setStatusMenuOpen(false);
-                      }}
-                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] ${
-                        mapBasemap === m.id
-                          ? 'bg-[#ffc61b] font-bold text-[#09182a]'
-                          : 'text-[#e8f3ff] hover:bg-white/10'
-                      }`}
-                    >
-                      <span>{m.label}</span>
-                      {mapBasemap === m.id ? <span>Aktif</span> : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
           {/* Waktu Pemantauan */}
           <DateRangeControl
             start={rangeStart}
