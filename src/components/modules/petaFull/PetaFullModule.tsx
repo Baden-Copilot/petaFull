@@ -908,18 +908,34 @@ export const PetaFullModule: React.FC = () => {
                       setShowFilterBar((v) => !v);
                       setOpenFilter(null);
                     }}
-                    className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 px-3 text-[12px] font-semibold text-[#f1f7ff] shadow-lg backdrop-blur-sm hover:border-[#198cda]"
+                    className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] border shadow-lg backdrop-blur-sm transition ${
+                      showFilterBar
+                        ? 'border-[#198cda] bg-[#0b3a70]/95 text-[#ffc61b]'
+                        : 'border-[#0b70b9] bg-[#041531]/95 text-[#f1f7ff] hover:border-[#198cda]'
+                    }`}
                     title={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
+                    aria-label={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
                   >
-                    <span>{showFilterBar ? '✕ Filter' : '☰ Filter Wilayah'}</span>
+                    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                    </svg>
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowBoundaryFill((v) => !v)}
-                    className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 px-3 text-[12px] font-semibold text-[#f1f7ff] shadow-lg backdrop-blur-sm hover:border-[#198cda]"
+                    className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] border shadow-lg backdrop-blur-sm transition ${
+                      showBoundaryFill
+                        ? 'border-[#198cda] bg-[#0b3a70]/95 text-[#0ce772]'
+                        : 'border-[#0b70b9] bg-[#041531]/95 text-[#9dd4ff] hover:border-[#198cda]'
+                    }`}
                     title={showBoundaryFill ? 'Sembunyikan warna batas wilayah' : 'Tampilkan warna batas wilayah'}
+                    aria-label={showBoundaryFill ? 'Sembunyikan warna batas wilayah' : 'Tampilkan warna batas wilayah'}
                   >
-                    <span>{showBoundaryFill ? 'Warna Batas: ON' : 'Warna Batas: OFF'}</span>
+                    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                      <polyline points="2 17 12 22 22 17" />
+                      <polyline points="2 12 12 17 22 12" />
+                    </svg>
                   </button>
                   {showFilterBar ? (
                     <FilterBar

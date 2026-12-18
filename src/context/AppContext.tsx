@@ -392,43 +392,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPolresList(nextPolres);
     registerSotkMasterNames(nextPolda, nextPolres);
 
-    if (Array.isArray(data.cctvList)) {
-      const baseCctv = data.cctvList as CctvItem[];
-      const streams = await api.indstreamStreams();
-      if (streams.length > 0) {
-        const matchedIds = new Set<number>();
-        const enriched = baseCctv.map((cam) => {
-          const camName = (cam.nama_titik || '').trim().toLowerCase();
-          const match = streams.find(
-            (s) =>
-              s.nama_cctv.trim().toLowerCase() === camName ||
-              s.streamId.trim().toLowerCase() === (cam.id_datacctv || '').trim().toLowerCase(),
-          );
-          if (!match) return cam;
-          matchedIds.add(match.id);
-          return {
-            ...cam,
-            url_stream: match.fullEmbedUrl || match.fullPlayUrl || cam.url_stream,
-            status_koneksi: match.is_online ? 'Online' : 'Offline',
-          };
-        });
-        const extraFromIndstream: CctvItem[] = streams
-          .filter((s) => !matchedIds.has(s.id))
-          .map((s, idx) => ({
-            id_datacctv: s.streamId || `indstream-${s.id}`,
-            nama_titik: s.nama_cctv || s.streamId,
-            penempatan: 'Indstream',
-            fungsicctv: 'CCTV Live',
-            status_koneksi: s.is_online ? 'Online' : 'Offline',
-            url_stream: s.fullEmbedUrl || s.fullPlayUrl,
-            lat: -8.65 + (idx % 5) * 0.015,
-            lng: 115.2167 + Math.floor(idx / 5) * 0.015,
-          }));
-        setCctvList([...extraFromIndstream, ...enriched]);
-      } else {
-        setCctvList(baseCctv);
-      }
-    }
+    // Data CCTV peta sementara hanya diambil dari Indstream (SM-Lite dinonaktifkan dulu)
     if (Array.isArray(data.contigencyList)) setContigencyList(data.contigencyList as ContigencyItem[]);
     if (Array.isArray(data.patroliCctvList)) setPatroliCctvList(data.patroliCctvList as PatroliCctvItem[]);
     if (Array.isArray(data.gangguanJalanList)) setGangguanJalanList(data.gangguanJalanList as GangguanJalanItem[]);
@@ -531,48 +495,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (lower.startsWith('solo')) return { lat: -7.5755 + jitterLat, lng: 110.8243 + jitterLng };
         return { lat: -8.65 + jitterLat, lng: 115.2167 + jitterLng };
       };
-      setCctvList((prev) => {
-        const matchedIds = new Set<number>();
-        const updated = prev.map((cam) => {
-          const camName = (cam.nama_titik || '').trim().toLowerCase();
-          const match = streams.find(
-            (s) =>
-              s.nama_cctv.trim().toLowerCase() === camName ||
-              s.streamId.trim().toLowerCase() === (cam.id_datacctv || '').trim().toLowerCase(),
-          );
-          if (!match) return cam;
-          matchedIds.add(match.id);
-          const apiLat = Number(match.lat ?? match.latitude);
-          const apiLng = Number(match.lng ?? match.longitude);
+      setCctvList(
+        streams.map((s, idx) => {
+          const coords = cityCoords(s.streamId, idx);
+          const apiLat = Number(s.lat ?? s.latitude);
+          const apiLng = Number(s.lng ?? s.longitude);
+          const hasCoords = Number.isFinite(apiLat) && Number.isFinite(apiLng) && apiLat !== 0 && apiLng !== 0;
           return {
-            ...cam,
-            url_stream: match.fullEmbedUrl || match.fullPlayUrl || cam.url_stream,
-            status_koneksi: match.is_online ? 'Online' : 'Offline',
-            penempatan: match.nama_jalan || match.alamat || match.lokasi || cam.penempatan,
-            lat: Number.isFinite(apiLat) && apiLat !== 0 ? apiLat : cam.lat,
-            lng: Number.isFinite(apiLng) && apiLng !== 0 ? apiLng : cam.lng,
+            id_datacctv: s.streamId || `indstream-${s.id}`,
+            nama_titik: s.nama_cctv || s.streamId,
+            penempatan: s.nama_jalan || s.alamat || s.lokasi || 'Indstream',
+            fungsicctv: 'CCTV Live',
+            status_koneksi: s.is_online ? 'Online' : 'Offline',
+            url_stream: s.fullEmbedUrl || s.fullPlayUrl,
+            lat: hasCoords ? apiLat : coords.lat,
+            lng: hasCoords ? apiLng : coords.lng,
           };
-        });
-        const extra: CctvItem[] = streams
-          .filter((s) => !matchedIds.has(s.id))
-          .map((s, idx) => {
-            const coords = cityCoords(s.streamId, idx);
-            const apiLat = Number(s.lat ?? s.latitude);
-            const apiLng = Number(s.lng ?? s.longitude);
-            const hasCoords = Number.isFinite(apiLat) && Number.isFinite(apiLng) && apiLat !== 0 && apiLng !== 0;
-            return {
-              id_datacctv: s.streamId || `indstream-${s.id}`,
-              nama_titik: s.nama_cctv || s.streamId,
-              penempatan: s.nama_jalan || s.alamat || s.lokasi || 'Indstream',
-              fungsicctv: 'CCTV Live',
-              status_koneksi: s.is_online ? 'Online' : 'Offline',
-              url_stream: s.fullEmbedUrl || s.fullPlayUrl,
-              lat: hasCoords ? apiLat : coords.lat,
-              lng: hasCoords ? apiLng : coords.lng,
-            };
-          });
-        return [...extra, ...updated];
-      });
+        }),
+      );
     };
     void loadIndstream();
     return () => {
