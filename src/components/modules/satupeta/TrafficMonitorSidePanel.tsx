@@ -99,6 +99,7 @@ export const TrafficMonitorSidePanel: React.FC<{
 }> = ({ cctvList, countingRows = [], selectedCctvId, onSelectCctv }) => {
   const [zone, setZone] = useState<CameraZone>('semua');
   const [direction, setDirection] = useState<CameraDirection>('semua');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [pickedIdx, setPickedIdx] = useState(0);
 
   const topVolumes = useMemo(() => {
@@ -168,67 +169,124 @@ export const TrafficMonitorSidePanel: React.FC<{
     >
       {/* CCTV Live */}
       <div
-        className="flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)]"
+        className="relative flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)]"
         data-node-id="2:174"
       >
         <div className="flex items-center gap-2" data-node-id="2:175">
           <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-[18px] shrink-0" />
           <span className="flex-1 text-[18px] font-bold text-[#f4f8ff]">CCTV Live</span>
-          <span className="size-[13px] rounded-full bg-[#0be977] shadow-[0_0_8px_#0be977]" />
-          <span className="text-[17px] font-bold text-[#ffc51b]">Live</span>
+          <button
+            type="button"
+            onClick={() => setFilterOpen((v) => !v)}
+            className={`flex items-center gap-1 rounded-[7px] border px-2 py-0.5 text-[11.5px] font-semibold transition ${
+              filterOpen || zone !== 'semua' || direction !== 'semua'
+                ? 'border-[#ffcc32] bg-[#ffcc32] text-[#101d2b]'
+                : 'border-[#184b80] bg-[#0c2b55] text-[#e8f3ff] hover:bg-[#133b72]'
+            }`}
+            title="Filter Kategori & Status CCTV"
+          >
+            <span>Filter</span>
+            {(zone !== 'semua' || direction !== 'semua') && (
+              <span className="rounded bg-[#06244e] px-1 text-[10px] font-bold text-[#ffcc32]">
+                {[
+                  zone !== 'semua' ? CAMERA_CATEGORY_TABS.find((t) => t.id === zone)?.label : null,
+                  direction !== 'semua' ? direction : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
+          </button>
+          <span className="size-[11px] rounded-full bg-[#0be977] shadow-[0_0_8px_#0be977]" />
+          <span className="text-[15px] font-bold text-[#ffc51b]">Live</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1" data-node-id="2:371">
-          {CAMERA_CATEGORY_TABS.map((tab) => {
-            const active = zone === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setZone(tab.id);
-                  setPickedIdx(0);
-                }}
-                className={`h-[26px] rounded-[8px] px-1.5 text-[12px] transition ${
-                  active
-                    ? 'bg-[#ffcc32] font-bold text-[#101d2b]'
-                    : 'border border-[#184b80] bg-[#0c2b55] font-medium text-[#e8f3ff] hover:bg-[#133b72]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        {filterOpen ? (
+          <div className="absolute left-2.5 right-2.5 top-[42px] z-30 flex flex-col gap-2 rounded-[10px] border border-[#1a68b5] bg-[#071f42]/95 p-2.5 shadow-[0_12px_28px_rgba(2,10,28,0.75)] backdrop-blur-sm">
+            <div>
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#8ab4e8]">
+                Kategori CCTV
+              </p>
+              <div className="grid grid-cols-3 gap-1" data-node-id="2:371">
+                {CAMERA_CATEGORY_TABS.map((tab) => {
+                  const active = zone === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setZone(tab.id);
+                        setPickedIdx(0);
+                      }}
+                      className={`h-[26px] rounded-[7px] px-1.5 text-[11.5px] transition ${
+                        active
+                          ? 'bg-[#ffcc32] font-bold text-[#101d2b]'
+                          : 'border border-[#184b80] bg-[#0c2b55] font-medium text-[#e8f3ff] hover:bg-[#133b72]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        <div className="grid grid-cols-3 gap-1">
-          {(
-            [
-              { id: 'semua', label: 'Semua Status' },
-              { id: 'IN', label: 'IN' },
-              { id: 'OUT', label: 'OUT' },
-            ] as const
-          ).map((dir) => {
-            const active = direction === dir.id;
-            return (
+            <div>
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#8ab4e8]">
+                Status CCTV
+              </p>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { id: 'semua', label: 'Semua' },
+                    { id: 'IN', label: 'IN' },
+                    { id: 'OUT', label: 'OUT' },
+                  ] as const
+                ).map((dir) => {
+                  const active = direction === dir.id;
+                  return (
+                    <button
+                      key={dir.id}
+                      type="button"
+                      onClick={() => {
+                        setDirection(dir.id);
+                        setPickedIdx(0);
+                      }}
+                      className={`h-[25px] rounded-[7px] px-1.5 text-[11.5px] transition ${
+                        active
+                          ? 'bg-[#0be977] font-bold text-[#062017]'
+                          : 'border border-[#184b80] bg-[#092142] font-medium text-[#cfe6ff] hover:bg-[#133b72]'
+                      }`}
+                    >
+                      {dir.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-0.5">
               <button
-                key={dir.id}
                 type="button"
                 onClick={() => {
-                  setDirection(dir.id);
+                  setZone('semua');
+                  setDirection('semua');
                   setPickedIdx(0);
                 }}
-                className={`h-[24px] rounded-[7px] px-1.5 text-[11.5px] transition ${
-                  active
-                    ? 'bg-[#0be977] font-bold text-[#062017]'
-                    : 'border border-[#184b80] bg-[#092142] font-medium text-[#cfe6ff] hover:bg-[#133b72]'
-                }`}
+                className="rounded-[6px] border border-[#184b80] bg-[#0c2b55] px-2.5 py-1 text-[11px] font-semibold text-[#cfe6ff] hover:bg-[#133b72]"
               >
-                {dir.label}
+                Reset
               </button>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                onClick={() => setFilterOpen(false)}
+                className="rounded-[6px] bg-[#ffcc32] px-3 py-1 text-[11px] font-bold text-[#101d2b] hover:bg-[#ffd85c]"
+              >
+                Terapkan ({filteredCameras.length})
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         <select
           value={activeCamera?.id_datacctv || ''}

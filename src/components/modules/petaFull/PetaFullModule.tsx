@@ -641,10 +641,12 @@ export const PetaFullModule: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <div className="my-2.5 h-px bg-slate-200" />
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Header &amp; Logo
-                </p>
+                {String(currentUser.role || '').toLowerCase() === 'superadmin' ? (
+                  <>
+                    <div className="my-2.5 h-px bg-slate-200" />
+                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Header &amp; Logo
+                    </p>
                 <div className="flex flex-col gap-1.5">
                   <input
                     type="text"
@@ -704,6 +706,8 @@ export const PetaFullModule: React.FC = () => {
                     ) : null}
                   </div>
                 </div>
+                  </>
+                ) : null}
               </div>
             ) : null}
           </div>
