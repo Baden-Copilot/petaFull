@@ -255,6 +255,8 @@ export const api = {
       id: number;
       streamId: string;
       nama_cctv: string;
+      status_cctv?: string;
+      category?: string;
       is_online: boolean;
       fullEmbedUrl: string;
       fullPlayUrl: string;

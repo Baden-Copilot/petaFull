@@ -363,9 +363,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [poldaList, setPoldaList] = useState<PoldaItem[]>(DEFAULT_POLDA);
   const [polresList, setPolresList] = useState<PolresItem[]>(DEFAULT_POLRES);
   const [cctvList, setCctvList] = useState<CctvItem[]>([]);
-  const [contigencyList, setContigencyList] = useState<ContigencyItem[]>(() => buildInitialContigency(today));
-  const [patroliCctvList, setPatroliCctvList] = useState<PatroliCctvItem[]>(() => buildInitialPatroli(today));
-  const [gangguanJalanList, setGangguanJalanList] = useState<GangguanJalanItem[]>(() => buildInitialGangguan(today));
+  const [contigencyList, setContigencyList] = useState<ContigencyItem[]>([]);
+  const [patroliCctvList, setPatroliCctvList] = useState<PatroliCctvItem[]>([]);
+  const [gangguanJalanList, setGangguanJalanList] = useState<GangguanJalanItem[]>([]);
   const [countingRows, setCountingRows] = useState<Array<Record<string, unknown>>>([]);
   const [trafikSummary, setTrafikSummary] = useState<Record<string, unknown> | null>(null);
 
@@ -502,8 +502,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             id_datacctv: s.streamId || `indstream-${s.id}`,
             nama_titik: s.nama_cctv || s.streamId,
             penempatan: s.nama_jalan || s.alamat || s.lokasi || 'Indstream',
-            fungsicctv: 'CCTV Live',
+            fungsicctv: s.category || 'CCTV Live',
             status_koneksi: s.is_online ? 'Online' : 'Offline',
+            status_cctv: s.status_cctv,
+            category: s.category,
             url_stream: s.fullEmbedUrl || s.fullPlayUrl,
             lat: hasCoords ? apiLat : coords.lat,
             lng: hasCoords ? apiLng : coords.lng,

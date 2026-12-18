@@ -215,6 +215,11 @@ export const TrafficAnalyticsRow: React.FC<{
           </div>
         </div>
 
+        {countingRows.length === 0 ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
+            Belum ada data arus kendaraan.
+          </div>
+        ) : (
         <div className="relative mt-2 min-h-0 flex-1 select-none" data-node-id="2:247">
           {/* Y-Axis gridlines */}
           {[
@@ -319,6 +324,7 @@ export const TrafficAnalyticsRow: React.FC<{
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Klasifikasi Kendaraan */}

@@ -79,6 +79,8 @@ export interface CctvItem {
   id_wilayah?: string;
   fungsicctv?: string;
   status_koneksi?: string;
+  status_cctv?: string;
+  category?: string;
   nama_titik?: string;
   penempatan?: string;
   url_stream?: string;

@@ -1,7 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import type { CctvItem } from '../../../types';
 
-type CameraZone = 'semua' | 'tol' | 'arteri' | 'perbatasan';
+type CameraZone = 'semua' | 'dalam_kota' | 'batas_kota' | 'obvit' | 'tol' | 'batas_provinsi';
+type CameraDirection = 'semua' | 'IN' | 'OUT';
+
+const CAMERA_CATEGORY_TABS: ReadonlyArray<{ id: CameraZone; label: string; match: string }> = [
+  { id: 'semua', label: 'Semua', match: '' },
+  { id: 'dalam_kota', label: 'Dalam Kota', match: 'DALAM KOTA' },
+  { id: 'batas_kota', label: 'Batas Kota', match: 'BATAS KOTA' },
+  { id: 'obvit', label: 'Obvit', match: 'OBVIT' },
+  { id: 'tol', label: 'Tol', match: 'TOL' },
+  { id: 'batas_provinsi', label: 'Batas Provinsi', match: 'BATAS PROVINSI' },
+];
 
 const LEGEND_ITEMS: Array<{
   id: string;
@@ -88,6 +98,7 @@ export const TrafficMonitorSidePanel: React.FC<{
   onSelectCctv?: (item: CctvItem) => void;
 }> = ({ cctvList, countingRows = [], selectedCctvId, onSelectCctv }) => {
   const [zone, setZone] = useState<CameraZone>('semua');
+  const [direction, setDirection] = useState<CameraDirection>('semua');
   const [pickedIdx, setPickedIdx] = useState(0);
 
   const topVolumes = useMemo(() => {
@@ -123,14 +134,26 @@ export const TrafficMonitorSidePanel: React.FC<{
   }, [countingRows, cctvList]);
 
   const filteredCameras = useMemo(() => {
-    if (zone === 'semua') return cctvList;
     return cctvList.filter((cam) => {
+      if (direction !== 'semua') {
+        const camDir = String(cam.status_cctv || '').trim().toUpperCase();
+        if (camDir !== direction) return false;
+      }
+      if (zone === 'semua') return true;
+      const target = CAMERA_CATEGORY_TABS.find((t) => t.id === zone)?.match || '';
+      const camCat = String(cam.category || '').trim().toUpperCase();
+      if (camCat) {
+        return camCat === target;
+      }
       const text = `${cam.nama_titik || ''} ${cam.penempatan || ''} ${cam.fungsicctv || ''}`.toLowerCase();
-      if (zone === 'tol') return /tol|mandalika|semanggi|pasteur|waru/.test(text);
-      if (zone === 'arteri') return /arteri|simpang|bundaran|jalan|jl\./.test(text);
-      return /batas|pelabuhan|lembar|perbatasan/.test(text);
+      if (zone === 'tol') return /\btol\b|mandalika|semanggi|pasteur|waru/.test(text);
+      if (zone === 'dalam_kota') return /dalam kota|arteri|simpang|bundaran|jalan|jl\./.test(text);
+      if (zone === 'batas_kota') return /batas kota/.test(text);
+      if (zone === 'obvit') return /obvit|objek vital/.test(text);
+      if (zone === 'batas_provinsi') return /batas provinsi|perbatasan|pelabuhan/.test(text);
+      return true;
     });
-  }, [cctvList, zone]);
+  }, [cctvList, zone, direction]);
 
   const selectedCamera = selectedCctvId
     ? cctvList.find((cam) => cam.id_datacctv === selectedCctvId)
@@ -155,15 +178,8 @@ export const TrafficMonitorSidePanel: React.FC<{
           <span className="text-[17px] font-bold text-[#ffc51b]">Live</span>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5" data-node-id="2:371">
-          {(
-            [
-              { id: 'semua', label: 'Semua' },
-              { id: 'tol', label: 'Tol' },
-              { id: 'arteri', label: 'Arteri' },
-              { id: 'perbatasan', label: 'Perbatasan' },
-            ] as const
-          ).map((tab) => {
+        <div className="grid grid-cols-3 gap-1" data-node-id="2:371">
+          {CAMERA_CATEGORY_TABS.map((tab) => {
             const active = zone === tab.id;
             return (
               <button
@@ -173,13 +189,42 @@ export const TrafficMonitorSidePanel: React.FC<{
                   setZone(tab.id);
                   setPickedIdx(0);
                 }}
-                className={`h-[26px] rounded-[8px] text-[13px] transition ${
+                className={`h-[26px] rounded-[8px] px-1.5 text-[12px] transition ${
                   active
                     ? 'bg-[#ffcc32] font-bold text-[#101d2b]'
                     : 'border border-[#184b80] bg-[#0c2b55] font-medium text-[#e8f3ff] hover:bg-[#133b72]'
                 }`}
               >
                 {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { id: 'semua', label: 'Semua Status' },
+              { id: 'IN', label: 'IN' },
+              { id: 'OUT', label: 'OUT' },
+            ] as const
+          ).map((dir) => {
+            const active = direction === dir.id;
+            return (
+              <button
+                key={dir.id}
+                type="button"
+                onClick={() => {
+                  setDirection(dir.id);
+                  setPickedIdx(0);
+                }}
+                className={`h-[24px] rounded-[7px] px-1.5 text-[11.5px] transition ${
+                  active
+                    ? 'bg-[#0be977] font-bold text-[#062017]'
+                    : 'border border-[#184b80] bg-[#092142] font-medium text-[#cfe6ff] hover:bg-[#133b72]'
+                }`}
+              >
+                {dir.label}
               </button>
             );
           })}
@@ -202,6 +247,7 @@ export const TrafficMonitorSidePanel: React.FC<{
           ) : (
             filteredCameras.map((cam) => (
               <option key={cam.id_datacctv} value={cam.id_datacctv}>
+                {cam.status_cctv ? `[${cam.status_cctv}] ` : ''}
                 {cam.nama_titik || cam.id_datacctv}
               </option>
             ))
