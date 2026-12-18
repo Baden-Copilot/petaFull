@@ -146,6 +146,15 @@ export const PetaFullModule: React.FC = () => {
   const [fontFamily, setFontFamily] = useState<string>(() => {
     return localStorage.getItem('satupeta_font_family') || "'Roboto Condensed', Roboto, sans-serif";
   });
+  const [headerTitle, setHeaderTitle] = useState<string>(() => {
+    return localStorage.getItem('satupeta_header_title') ?? 'SATU PETA';
+  });
+  const [headerSubtitle, setHeaderSubtitle] = useState<string>(() => {
+    return localStorage.getItem('satupeta_header_subtitle') ?? 'Traffic Monitoring Center';
+  });
+  const [headerLogo, setHeaderLogo] = useState<string>(() => {
+    return localStorage.getItem('satupeta_header_logo') ?? '';
+  });
   const mapHandle = useRef<CommandMapHandle>(null);
   const rootFrameRef = useRef<HTMLDivElement>(null);
   const [mapBasemap, setMapBasemap] = useState<MapBasemap>('satelit');
@@ -213,6 +222,18 @@ export const PetaFullModule: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('satupeta_font_family', fontFamily);
   }, [fontFamily]);
+
+  useEffect(() => {
+    localStorage.setItem('satupeta_header_title', headerTitle);
+  }, [headerTitle]);
+
+  useEffect(() => {
+    localStorage.setItem('satupeta_header_subtitle', headerSubtitle);
+  }, [headerSubtitle]);
+
+  useEffect(() => {
+    localStorage.setItem('satupeta_header_logo', headerLogo);
+  }, [headerLogo]);
 
   const toggleMapFull = () => {
     setMapFull((prev) => {
@@ -459,6 +480,32 @@ export const PetaFullModule: React.FC = () => {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
         />
 
+        {(headerLogo || headerTitle || headerSubtitle) ? (
+          <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+            {headerLogo ? (
+              <img
+                src={headerLogo}
+                alt="Logo"
+                className="h-[40px] w-auto max-w-[120px] shrink-0 rounded-md object-contain"
+              />
+            ) : null}
+            {(headerTitle || headerSubtitle) ? (
+              <div className="min-w-0 leading-tight">
+                {headerTitle ? (
+                  <p className="truncate text-[17px] font-bold tracking-wide text-[#f5f8ff] sm:text-[19px]">
+                    {headerTitle}
+                  </p>
+                ) : null}
+                {headerSubtitle ? (
+                  <p className="truncate text-[12px] font-medium text-[#9dd4ff]">
+                    {headerSubtitle}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="relative z-10 ml-auto flex flex-wrap items-center gap-2">
           {/* Tab Satu Peta / Input CCTV / User / Role */}
           <div className="flex h-[42px] items-center overflow-hidden rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5">
@@ -556,6 +603,56 @@ export const PetaFullModule: React.FC = () => {
                       {fontFamily === f.value ? <span>✓</span> : null}
                     </button>
                   ))}
+                </div>
+                <div className="my-2.5 h-px bg-slate-200" />
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Header &amp; Logo
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  <input
+                    type="text"
+                    value={headerTitle}
+                    onChange={(e) => setHeaderTitle(e.target.value)}
+                    placeholder="Judul Header"
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={headerSubtitle}
+                    onChange={(e) => setHeaderSubtitle(e.target.value)}
+                    placeholder="Subjudul Header"
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <label className="flex-1 cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-center text-[11.5px] font-semibold text-slate-700 hover:bg-slate-100">
+                      Upload Logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              setHeaderLogo(reader.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                    {headerLogo ? (
+                      <button
+                        type="button"
+                        onClick={() => setHeaderLogo('')}
+                        className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11.5px] font-semibold text-red-600 hover:bg-red-100"
+                      >
+                        Hapus
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             ) : null}
