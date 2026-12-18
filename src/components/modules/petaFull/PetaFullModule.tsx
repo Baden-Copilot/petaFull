@@ -816,6 +816,25 @@ export const PetaFullModule: React.FC = () => {
             </div>
           ) : null}
 
+          {/* Toggle Mode Prediksi Cuaca BMKG */}
+          <button
+            type="button"
+            onClick={() => {
+              setWeatherMode((v) => !v);
+              if (activeTab !== 'peta') setActiveTab('peta');
+            }}
+            aria-pressed={weatherMode}
+            title="Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG"
+            className={`flex h-[42px] items-center gap-1.5 rounded-[22px] border px-3.5 text-[13.5px] font-bold transition ${
+              weatherMode
+                ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white shadow-[0_0_12px_rgba(56,189,248,0.45)]'
+                : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#38bdf8]'
+            }`}
+          >
+            <span className="text-[16px] leading-none">🌦️</span>
+            <span className="whitespace-nowrap">Cuaca BMKG</span>
+          </button>
+
           {/* Waktu Pemantauan */}
           <DateRangeControl
             start={rangeStart}
@@ -1258,39 +1277,23 @@ export const PetaFullModule: React.FC = () => {
                   ) : null}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setWeatherMode((v) => !v)}
-                    aria-pressed={weatherMode}
-                    title="Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG"
-                    className={`flex h-[38px] items-center gap-1.5 rounded-[10px] border px-3 text-[12px] font-bold shadow-lg backdrop-blur-sm transition ${
-                      weatherMode
-                        ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white'
-                        : 'border-[#0b70b9] bg-[#041531]/95 text-[#d7e9ff] hover:border-[#38bdf8] hover:bg-white/10'
-                    }`}
-                  >
-                    <span className="text-[14px] leading-none">🌦️</span>
-                    <span>Cuaca BMKG</span>
-                  </button>
-                  <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
-                    {MAP_MODES.map((m, idx) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setMapBasemap(m.id)}
-                        className={`px-2.5 py-1.5 text-[12px] font-bold transition ${
-                          idx ? 'border-l border-[#0b70b9]/50' : ''
-                        } ${
-                          mapBasemap === m.id
-                            ? 'bg-[#ffc61b] text-[#09182a]'
-                            : 'text-[#d7e9ff] hover:bg-white/10'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
+                  {MAP_MODES.map((m, idx) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMapBasemap(m.id)}
+                      className={`px-2.5 py-1.5 text-[12px] font-bold transition ${
+                        idx ? 'border-l border-[#0b70b9]/50' : ''
+                      } ${
+                        mapBasemap === m.id
+                          ? 'bg-[#ffc61b] text-[#09182a]'
+                          : 'text-[#d7e9ff] hover:bg-white/10'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
