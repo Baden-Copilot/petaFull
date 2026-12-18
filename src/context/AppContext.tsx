@@ -392,7 +392,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPolresList(nextPolres);
     registerSotkMasterNames(nextPolda, nextPolres);
 
-    if (Array.isArray(data.cctvList)) setCctvList(data.cctvList as CctvItem[]);
+    if (Array.isArray(data.cctvList)) {
+      const baseCctv = data.cctvList as CctvItem[];
+      const streams = await api.indstreamStreams();
+      if (streams.length > 0) {
+        const enriched = baseCctv.map((cam) => {
+          const camName = (cam.nama_titik || '').trim().toLowerCase();
+          const match = streams.find(
+            (s) =>
+              s.nama_cctv.trim().toLowerCase() === camName ||
+              s.streamId.trim().toLowerCase() === (cam.id_datacctv || '').trim().toLowerCase(),
+          );
+          if (!match) return cam;
+          return {
+            ...cam,
+            url_stream: match.fullEmbedUrl || match.fullPlayUrl || cam.url_stream,
+            status_koneksi: match.is_online ? 'Online' : 'Offline',
+          };
+        });
+        setCctvList(enriched);
+      } else {
+        setCctvList(baseCctv);
+      }
+    }
     if (Array.isArray(data.contigencyList)) setContigencyList(data.contigencyList as ContigencyItem[]);
     if (Array.isArray(data.patroliCctvList)) setPatroliCctvList(data.patroliCctvList as PatroliCctvItem[]);
     if (Array.isArray(data.gangguanJalanList)) setGangguanJalanList(data.gangguanJalanList as GangguanJalanItem[]);

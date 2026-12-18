@@ -84,8 +84,9 @@ export const MapLegendOverlay: React.FC<{
 export const TrafficMonitorSidePanel: React.FC<{
   cctvList: CctvItem[];
   countingRows?: Array<Record<string, unknown>>;
+  selectedCctvId?: string | null;
   onSelectCctv?: (item: CctvItem) => void;
-}> = ({ cctvList, countingRows = [], onSelectCctv }) => {
+}> = ({ cctvList, countingRows = [], selectedCctvId, onSelectCctv }) => {
   const [zone, setZone] = useState<CameraZone>('semua');
   const [pickedIdx, setPickedIdx] = useState(0);
 
@@ -131,7 +132,11 @@ export const TrafficMonitorSidePanel: React.FC<{
     });
   }, [cctvList, zone]);
 
-  const activeCamera = filteredCameras[pickedIdx % Math.max(1, filteredCameras.length)] || cctvList[0];
+  const selectedCamera = selectedCctvId
+    ? cctvList.find((cam) => cam.id_datacctv === selectedCctvId)
+    : undefined;
+  const activeCamera =
+    selectedCamera || filteredCameras[pickedIdx % Math.max(1, filteredCameras.length)] || cctvList[0];
 
   return (
     <div
@@ -197,9 +202,17 @@ export const TrafficMonitorSidePanel: React.FC<{
           className="relative cursor-pointer overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
           data-node-id="2:181"
         >
-          <div className="relative h-[110px] w-full overflow-hidden bg-[#041124]">
+          <div className="relative h-[130px] w-full overflow-hidden bg-[#041124]">
             {activeCamera?.url_stream ? (
-              /\.(mp4|webm|ogg)(\?|$)/i.test(activeCamera.url_stream) ? (
+              /\/embed\//i.test(activeCamera.url_stream) ? (
+                <iframe
+                  src={activeCamera.url_stream}
+                  title={activeCamera.nama_titik || 'CCTV Live'}
+                  className="h-full w-full border-0"
+                  allow="autoplay; fullscreen"
+                  allowFullScreen
+                />
+              ) : /\.(mp4|webm|ogg)(\?|$)/i.test(activeCamera.url_stream) ? (
                 <video
                   src={activeCamera.url_stream}
                   autoPlay

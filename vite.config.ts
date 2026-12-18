@@ -23,6 +23,11 @@ export default defineConfig({
         ws: true,
         changeOrigin: true,
       },
+      '/indstream-api': {
+        target: 'https://indstream.djalu.co.id',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/indstream-api/, ''),
+      },
     },
   },
 
@@ -44,6 +49,11 @@ export default defineConfig({
         target: 'http://localhost:444',
         ws: true,
         changeOrigin: true,
+      },
+      '/indstream-api': {
+        target: 'https://indstream.djalu.co.id',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/indstream-api/, ''),
       },
     },
   },

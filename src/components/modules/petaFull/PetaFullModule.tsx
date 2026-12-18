@@ -171,6 +171,7 @@ export const PetaFullModule: React.FC = () => {
   const [mapBasemap, setMapBasemap] = useState<MapBasemap>('satelit');
   const [mapFull, setMapFull] = useState(false);
   const [openFilter, setOpenFilter] = useState<'polda' | 'polres' | null>(null);
+  const [selectedCctvId, setSelectedCctvId] = useState<string | null>(null);
   const [showFilterBar, setShowFilterBar] = useState(true);
   const [poldaId, setPoldaId] = useState('semua');
   const [polresId, setPolresId] = useState('semua');
@@ -255,6 +256,7 @@ export const PetaFullModule: React.FC = () => {
   };
 
   const locateCctvOnMap = (item: CctvItem) => {
+    setSelectedCctvId(item.id_datacctv);
     const layer = cctvMapLayer(item.fungsicctv);
     setLayers((prev) => ({ ...prev, [layer]: true }));
     if (!lockProvince && item.id_daerah) setPoldaId(item.id_daerah);
@@ -1052,6 +1054,7 @@ export const PetaFullModule: React.FC = () => {
             <TrafficMonitorSidePanel
               cctvList={cctvList}
               countingRows={countingRows}
+              selectedCctvId={selectedCctvId}
               onSelectCctv={locateCctvOnMap}
             />
           </div>

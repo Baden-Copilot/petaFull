@@ -249,4 +249,38 @@ export const api = {
       return false;
     }
   },
+
+  async indstreamStreams(): Promise<
+    Array<{
+      id: number;
+      streamId: string;
+      nama_cctv: string;
+      is_online: boolean;
+      fullEmbedUrl: string;
+      fullPlayUrl: string;
+    }>
+  > {
+    const auth = `Basic ${btoa('satupeta:BDkg14zppbH4zN5RN1fm5rZV')}`;
+    const headers = { Authorization: auth };
+    try {
+      let res = await fetch('/indstream-api/api/v1/streams', { headers });
+      if (res.status === 404) {
+        res = await fetch('https://indstream.djalu.co.id/api/v1/streams', { headers });
+      }
+      if (!res.ok) return [];
+      const body = (await res.json().catch(() => ({}))) as {
+        items?: Array<{
+          id: number;
+          streamId: string;
+          nama_cctv: string;
+          is_online: boolean;
+          fullEmbedUrl: string;
+          fullPlayUrl: string;
+        }>;
+      };
+      return Array.isArray(body.items) ? body.items : [];
+    } catch {
+      return [];
+    }
+  },
 };
