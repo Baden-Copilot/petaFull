@@ -33,6 +33,9 @@ export type MapPin = {
   status: string;
   place: string;
   streamUrl?: string;
+  weatherHtml?: string;
+  weatherBadgeBg?: string;
+  weatherBadgeBorder?: string;
 };
 
 export type CommandMapHandle = {
@@ -308,31 +311,41 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       } else if (pin.kind === 'opsdal' && show.operasi === false) {
         return;
       }
-      const moduleKey = pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'pidana' || pin.layer === 'bencana' || pin.asset === 'kejadian'
-        ? 'contingency'
-        : pin.asset === 'rutin' ? 'rutin' : 'cctv';
-      const moduleLabel = moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
+      const isWeather = pin.kind === 'cuaca';
+      const moduleKey = isWeather
+        ? 'cuaca'
+        : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'pidana' || pin.layer === 'bencana' || pin.asset === 'kejadian'
+          ? 'contingency'
+          : pin.asset === 'rutin' ? 'rutin' : 'cctv';
+      const moduleLabel = isWeather ? 'Cuaca' : moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
       const editable = pin.kind === 'cctv' && Boolean(moveRef.current);
       const marker = L.marker([pin.lat, pin.lng], {
         draggable: editable,
+        zIndexOffset: isWeather ? 500 : 0,
         icon: L.divIcon({
           className: 'gis-pin-icon',
           html:
-            pin.kind === 'cuaca'
-              ? `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(4,21,49,0.92);border:1px solid #1594e6;color:#f5f8ff;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.45);">${esc(pin.subtitle || '')}</div>`
+            isWeather
+              ? `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:${pin.weatherBadgeBg || 'rgba(4,21,49,0.92)'};border:1.5px solid ${pin.weatherBadgeBorder || '#1594e6'};color:#f5f8ff;font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.5);transform:translate(-50%,-50%);">${esc(pin.subtitle || '')}</div>`
               : `<div class="gis-asset-pin"><img class="gis-asset-pin-art" src="/map-pins/${pin.asset}.png" alt="" /></div>`,
-          iconSize: pin.kind === 'cuaca' ? [76, 26] : [44, 50],
-          iconAnchor: pin.kind === 'cuaca' ? [38, 13] : [22, 48],
-          popupAnchor: [0, -44],
+          iconSize: isWeather ? [0, 0] : [44, 50],
+          iconAnchor: isWeather ? [0, 0] : [22, 48],
+          popupAnchor: isWeather ? [0, -14] : [0, -44],
         }),
       });
+      if (isWeather) {
+        marker.bindTooltip(`${pin.title} · ${pin.detail}`, { direction: 'top', offset: [0, -14], opacity: 0.96 });
+      }
       if (editable) marker.dragging?.disable();
       const tone = /offline/i.test(pin.status) ? 'offline' : /gangguan/i.test(pin.status) ? 'gangguan' : /online|selesai/i.test(pin.status) ? 'online' : '';
       const editButton = editable
         ? '<button type="button" class="cctv-edit">Edit posisi</button><div class="cctv-hint" hidden></div>'
         : '';
       const cameraId = pin.kind === 'cctv' && pin.id.startsWith('cctv-') ? pin.id.slice(5) : '';
-      marker.bindPopup(`
+      marker.bindPopup(
+        isWeather && pin.weatherHtml
+          ? `<div class="cctv-pop" style="padding:2px;">${pin.weatherHtml}</div>`
+          : `
         <div class="cctv-pop">
           <div class="cctv-kicker">${esc(pin.kicker)}</div>
           <div class="cctv-title">${esc(pin.title)}</div>
@@ -344,19 +357,25 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           ${cameraId ? cctvModeButtons() : ''}
           ${editButton}
         </div>
-      `, {
-        maxWidth: 280,
-        minWidth: 240,
-        maxHeight: 360,
-        className: 'cctv-popup',
-        autoPan: true,
-        keepInView: Boolean(cameraId),
-        autoPanPaddingTopLeft: L.point(16, 48),
-        autoPanPaddingBottomRight: L.point(280, 96),
-        closeOnClick: !cameraId,
-      });
+      `,
+        {
+          maxWidth: isWeather ? 300 : 280,
+          minWidth: 240,
+          maxHeight: 400,
+          className: 'cctv-popup',
+          autoPan: true,
+          keepInView: Boolean(cameraId),
+          autoPanPaddingTopLeft: L.point(16, 48),
+          autoPanPaddingBottomRight: L.point(isWeather ? 48 : 280, 96),
+          closeOnClick: !cameraId,
+        },
+      );
       marker.off('click');
       marker.on('click', () => {
+        if (isWeather) {
+          marker.openPopup();
+          return;
+        }
         const zoom = 16;
         const center = map.getCenter();
         const alreadyThere = map.getZoom() >= zoom
@@ -522,6 +541,10 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
     const cell = 180 / (2 ** zoom);
     const buckets = new Map<string, typeof markers>();
     markers.forEach((item) => {
+      if (item.moduleKey === 'cuaca') {
+        pinGroup.addLayer(item.marker);
+        return;
+      }
       const at = item.marker.getLatLng();
       const key = `${item.moduleKey}:${Math.floor(at.lat / cell)}:${Math.floor(at.lng / cell)}`;
       const bucket = buckets.get(key);

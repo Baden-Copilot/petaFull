@@ -4,6 +4,17 @@ import { api } from '../../../api/client';
 import { useApp } from '../../../context/AppContext';
 import { INDONESIA_PROVINCES, INDONESIA_REGENCIES } from '../../../data/indonesiaRegion';
 import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
+import {
+  INDONESIA_WEATHER_POINTS,
+  WEATHER_LEGEND,
+  WEATHER_OFFSETS,
+  bmkgWeatherMeta,
+  buildWeatherPopupHtml,
+  fetchBatchWeatherForecast,
+  getSlotForOffset,
+  type WeatherPointForecast,
+  type WeatherPointInput,
+} from '../../../data/weatherForecast';
 import type { CctvItem } from '../../../types';
 import { placeRecordGps } from '../../../utils/gps';
 import { GANGGUAN_LAYERS, cctvMapLayer, gangguanMapLayer } from '../../../utils/mapLayers';
@@ -186,6 +197,11 @@ export const PetaFullModule: React.FC = () => {
   const [mapFull, setMapFull] = useState(false);
   const [openFilter, setOpenFilter] = useState<'polda' | 'polres' | null>(null);
   const [weather, setWeather] = useState<{ temp: number; code: number } | null>(null);
+  const [weatherMode, setWeatherMode] = useState(false);
+  const [weatherOffsetIdx, setWeatherOffsetIdx] = useState(0);
+  const [weatherPlaying, setWeatherPlaying] = useState(false);
+  const [weatherForecasts, setWeatherForecasts] = useState<WeatherPointForecast[]>([]);
+  const [weatherLoading, setWeatherLoading] = useState(false);
   const [selectedCctvId, setSelectedCctvId] = useState<string | null>(null);
   const [showFilterBar, setShowFilterBar] = useState(true);
   const [showBoundaryFill, setShowBoundaryFill] = useState(true);
@@ -366,6 +382,72 @@ export const PetaFullModule: React.FC = () => {
     };
   }, [poldaId, polresId, poldaList, polresList]);
 
+  useEffect(() => {
+    if (!weatherMode) {
+      setWeatherPlaying(false);
+      return;
+    }
+    let cancelled = false;
+    const points: WeatherPointInput[] = [];
+    if (polresId !== 'semua') {
+      const target = polresList.find((r) => r.id_polres === polresId);
+      const lat = Number(target?.lat);
+      const lng = Number(target?.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+        points.push({ id: target!.id_polres, name: target!.kabupaten_kota || target!.nama_polres, lat, lng });
+      }
+    } else if (poldaId !== 'semua') {
+      polresList
+        .filter((r) => r.id_polda === poldaId)
+        .forEach((r) => {
+          const lat = Number(r.lat);
+          const lng = Number(r.lng);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+            points.push({ id: r.id_polres, name: r.kabupaten_kota || r.nama_polres, lat, lng });
+          }
+        });
+      if (points.length === 0) {
+        const prov = poldaList.find((p) => p.id_polda === poldaId);
+        const lat = Number(prov?.lat);
+        const lng = Number(prov?.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+          points.push({ id: prov!.id_polda, name: prov!.provinsi || prov!.nama_polda, lat, lng });
+        }
+      }
+    } else {
+      poldaList.forEach((p) => {
+        const lat = Number(p.lat);
+        const lng = Number(p.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+          points.push({ id: p.id_polda, name: p.provinsi || p.nama_polda, lat, lng });
+        }
+      });
+    }
+    const targetPoints = points.length >= 3 || poldaId !== 'semua' ? points : INDONESIA_WEATHER_POINTS;
+    setWeatherLoading(true);
+    void fetchBatchWeatherForecast(targetPoints.length > 0 ? targetPoints : INDONESIA_WEATHER_POINTS)
+      .then((data) => {
+        if (!cancelled) setWeatherForecasts(data);
+      })
+      .catch(() => {
+        if (!cancelled) setWeatherForecasts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setWeatherLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [weatherMode, poldaId, polresId, poldaList, polresList]);
+
+  useEffect(() => {
+    if (!weatherMode || !weatherPlaying) return;
+    const timer = window.setInterval(() => {
+      setWeatherOffsetIdx((prev) => (prev + 1) % WEATHER_OFFSETS.length);
+    }, 2200);
+    return () => window.clearInterval(timer);
+  }, [weatherMode, weatherPlaying]);
+
   const toggleMapFull = () => {
     setMapFull((prev) => {
       const next = !prev;
@@ -484,6 +566,44 @@ export const PetaFullModule: React.FC = () => {
 
     return pins;
   }, [cctvList, contigencyList, patroliCctvList, gangguanJalanList, poldaId, polresId, poldaList, polresList, rangeStart, rangeEnd]);
+
+  const weatherOffsetHours = WEATHER_OFFSETS[weatherOffsetIdx] ?? 0;
+
+  const weatherPins = useMemo<MapPin[]>(() => {
+    if (!weatherMode || weatherForecasts.length === 0) return [];
+    return weatherForecasts.map((forecast) => {
+      const slot = getSlotForOffset(forecast, weatherOffsetHours);
+      const meta = bmkgWeatherMeta(slot.code);
+      return {
+        id: `cuaca-${forecast.id}`,
+        kind: 'cuaca',
+        asset: 'rutin',
+        lat: forecast.lat,
+        lng: forecast.lng,
+        title: forecast.name,
+        subtitle: `${meta.icon} ${slot.temp}°C`,
+        detail: `${meta.label} · ${slot.temp}°C`,
+        kicker: weatherOffsetHours === 0 ? 'Cuaca Saat Ini' : `Prakiraan +${weatherOffsetHours} Jam`,
+        status: meta.label,
+        place: `${slot.dateLabel} ${slot.labelHm} WIB`,
+        weatherHtml: buildWeatherPopupHtml(forecast, weatherOffsetHours),
+        weatherBadgeBg: meta.bg,
+        weatherBadgeBorder: meta.border,
+      };
+    });
+  }, [weatherMode, weatherForecasts, weatherOffsetHours]);
+
+  const combinedMapPins = useMemo(
+    () => (weatherMode ? [...mapPins, ...weatherPins] : mapPins),
+    [weatherMode, mapPins, weatherPins],
+  );
+
+  const activeWeatherTimestamp = useMemo(() => {
+    const first = weatherForecasts[0];
+    if (!first) return '';
+    const slot = getSlotForOffset(first, weatherOffsetHours);
+    return slot.dateLabel ? `${slot.dateLabel} · ${slot.labelHm} WIB` : '';
+  }, [weatherForecasts, weatherOffsetHours]);
 
   const riskByProvince = useMemo(() => {
     const score = new Map<string, { total: number; ops: number }>();
@@ -1058,7 +1178,7 @@ export const PetaFullModule: React.FC = () => {
                 poldaId={poldaId === 'semua' ? '' : poldaId}
                 polresId={polresId === 'semua' ? '' : polresId}
                 riskByProvince={riskByProvince}
-                pins={mapPins}
+                pins={combinedMapPins}
                 layers={layers}
                 showBoundaryFill={showBoundaryFill}
                 onMoveCctv={canEditCctv ? updateCctvPoint : undefined}
@@ -1138,23 +1258,39 @@ export const PetaFullModule: React.FC = () => {
                   ) : null}
                 </div>
 
-                <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
-                  {MAP_MODES.map((m, idx) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMapBasemap(m.id)}
-                      className={`px-2.5 py-1.5 text-[12px] font-bold transition ${
-                        idx ? 'border-l border-[#0b70b9]/50' : ''
-                      } ${
-                        mapBasemap === m.id
-                          ? 'bg-[#ffc61b] text-[#09182a]'
-                          : 'text-[#d7e9ff] hover:bg-white/10'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWeatherMode((v) => !v)}
+                    aria-pressed={weatherMode}
+                    title="Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG"
+                    className={`flex h-[38px] items-center gap-1.5 rounded-[10px] border px-3 text-[12px] font-bold shadow-lg backdrop-blur-sm transition ${
+                      weatherMode
+                        ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white'
+                        : 'border-[#0b70b9] bg-[#041531]/95 text-[#d7e9ff] hover:border-[#38bdf8] hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="text-[14px] leading-none">🌦️</span>
+                    <span>Cuaca BMKG</span>
+                  </button>
+                  <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
+                    {MAP_MODES.map((m, idx) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMapBasemap(m.id)}
+                        className={`px-2.5 py-1.5 text-[12px] font-bold transition ${
+                          idx ? 'border-l border-[#0b70b9]/50' : ''
+                        } ${
+                          mapBasemap === m.id
+                            ? 'bg-[#ffc61b] text-[#09182a]'
+                            : 'text-[#d7e9ff] hover:bg-white/10'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -1244,6 +1380,108 @@ export const PetaFullModule: React.FC = () => {
                     ))}
                   </div>
                 </div>
+              ) : null}
+
+              {/* Legenda Cuaca & Timeline Prakiraan ala BMKG */}
+              {weatherMode ? (
+                <>
+                  <div
+                    className="pointer-events-auto absolute bottom-8 left-3 z-[645] hidden rounded-[12px] border border-[#1594e6]/80 px-2.5 py-2 shadow-xl backdrop-blur-sm sm:block"
+                    style={{ backgroundImage: PANEL_BG }}
+                  >
+                    <p className="mb-1 text-[10.5px] font-bold uppercase tracking-wider text-[#ffc61b]">
+                      Legenda Cuaca
+                    </p>
+                    <div className="flex flex-col gap-1">
+                      {WEATHER_LEGEND.map((item) => {
+                        const meta = bmkgWeatherMeta(item.code);
+                        return (
+                          <div key={item.label} className="flex items-center gap-1.5 text-[11px] text-[#f1f7ff]">
+                            <span
+                              className="inline-flex size-4 items-center justify-center rounded-full border text-[10px]"
+                              style={{ backgroundColor: meta.bg, borderColor: meta.border }}
+                            >
+                              {meta.icon}
+                            </span>
+                            <span>{item.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div
+                    className="pointer-events-auto absolute bottom-3 left-1/2 z-[645] w-[calc(100%-24px)] max-w-[660px] -translate-x-1/2 rounded-[14px] border border-[#1594e6] px-3 py-2 shadow-2xl backdrop-blur-md"
+                    style={{ backgroundImage: PANEL_BG }}
+                  >
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setWeatherPlaying((v) => !v)}
+                          title={weatherPlaying ? 'Jeda animasi prakiraan' : 'Putar animasi prakiraan'}
+                          className="flex size-7 items-center justify-center rounded-full border border-[#ffc61b] bg-[#ffc61b]/20 text-[12px] font-bold text-[#ffc61b] hover:bg-[#ffc61b]/30"
+                        >
+                          {weatherPlaying ? '⏸' : '▶'}
+                        </button>
+                        <div className="leading-tight">
+                          <p className="text-[12px] font-bold text-[#f5f8ff]">
+                            Prakiraan Cuaca BMKG {weatherLoading ? '· Memuat...' : ''}
+                          </p>
+                          <p className="text-[10.5px] text-[#9dd4ff]">
+                            {activeWeatherTimestamp || 'Klik pin cuaca untuk detail'} ·{' '}
+                            {weatherOffsetHours === 0 ? 'Saat Ini' : `+${weatherOffsetHours} Jam`}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWeatherPlaying(false);
+                          setWeatherMode(false);
+                        }}
+                        className="rounded-md border border-[#1594e6]/50 px-2 py-0.5 text-[11px] font-semibold text-[#9dd4ff] hover:bg-white/10 hover:text-white"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={WEATHER_OFFSETS.length - 1}
+                      step={1}
+                      value={weatherOffsetIdx}
+                      onChange={(e) => {
+                        setWeatherPlaying(false);
+                        setWeatherOffsetIdx(Number(e.target.value));
+                      }}
+                      className="mb-1.5 h-1.5 w-full cursor-pointer accent-[#ffc61b]"
+                      aria-label="Timeline prakiraan cuaca"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      {WEATHER_OFFSETS.map((off, idx) => {
+                        const active = idx === weatherOffsetIdx;
+                        return (
+                          <button
+                            key={off}
+                            type="button"
+                            onClick={() => {
+                              setWeatherPlaying(false);
+                              setWeatherOffsetIdx(idx);
+                            }}
+                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold transition ${
+                              active
+                                ? 'bg-[#ffc61b] text-[#09182a]'
+                                : 'bg-white/10 text-[#d7e9ff] hover:bg-white/20'
+                            }`}
+                          >
+                            {off === 0 ? 'Saat Ini' : `+${off}j`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
               ) : null}
             </div>
 
