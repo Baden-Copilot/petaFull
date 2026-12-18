@@ -164,7 +164,7 @@ export const TrafficMonitorSidePanel: React.FC<{
 
   return (
     <div
-      className="flex min-h-0 w-full shrink-0 flex-col gap-2 overflow-y-auto font-['Roboto_Condensed',Roboto,sans-serif] xl:w-[346px]"
+      className="flex min-h-0 w-full min-w-0 shrink-0 flex-col gap-2 overflow-y-auto font-['Roboto_Condensed',Roboto,sans-serif] xl:w-[320px] 2xl:w-[346px]"
       data-node-id="2:173"
     >
       {/* CCTV Live */}
@@ -203,7 +203,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                       setZone(tab.id);
                       setPickedIdx(0);
                     }}
-                    className={`h-[26px] rounded-[7px] px-1.5 text-[11.5px] transition ${
+                    className={`h-[26px] truncate whitespace-nowrap rounded-[7px] px-1.5 text-[11px] transition sm:text-[11.5px] ${
                       active
                         ? 'bg-[#ffcc32] font-bold text-[#101d2b]'
                         : 'border border-[#184b80] bg-[#0c2b55] font-medium text-[#e8f3ff] hover:bg-[#133b72]'

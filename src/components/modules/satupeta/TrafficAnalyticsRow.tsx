@@ -128,6 +128,28 @@ export const TrafficAnalyticsRow: React.FC<{
     }
 
     if (Array.isArray(trendPoints) && trendPoints.length > 0) {
+      if (timeWindow === '1h') {
+        let matched = false;
+        for (const pt of trendPoints) {
+          const label = String(pt.label || '').trim();
+          const bucket = buckets.find((slot) => slot.label === label);
+          if (bucket) {
+            bucket.inVal += Number(pt.inVal || 0);
+            bucket.outVal += Number(pt.outVal || 0);
+            matched = true;
+          }
+        }
+        if (!matched) {
+          const totalPts = trendPoints.length;
+          const step = Math.max(1, Math.floor(buckets.length / totalPts));
+          trendPoints.forEach((pt, idx) => {
+            const targetIdx = Math.min(buckets.length - 1, idx * step);
+            buckets[targetIdx].inVal += Number(pt.inVal || 0);
+            buckets[targetIdx].outVal += Number(pt.outVal || 0);
+          });
+        }
+        return buckets;
+      }
       return trendPoints.map((pt, idx) => ({
         label: String(pt.label || ''),
         inVal: Number(pt.inVal || 0),
@@ -266,7 +288,7 @@ export const TrafficAnalyticsRow: React.FC<{
 
   return (
     <div
-      className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_0.85fr_0.85fr_0.85fr]"
+      className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[1.35fr_1fr_0.85fr_0.85fr_0.85fr]"
       data-node-id="2:6"
     >
       {/* Trend Arus Kendaraan */}
@@ -274,7 +296,7 @@ export const TrafficAnalyticsRow: React.FC<{
         className={
           chartFull
             ? 'fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl'
-            : 'flex h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]'
+            : 'flex min-h-[220px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pb-2 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] md:col-span-2 xl:col-span-2 2xl:col-span-1 2xl:h-[206px] 2xl:min-h-0'
         }
         data-node-id="2:232"
       >
@@ -284,6 +306,11 @@ export const TrafficAnalyticsRow: React.FC<{
             <h3 className="truncate text-[16px] font-bold text-[#f4f8ff] sm:text-[17px]">
               Trend Arus Kendaraan
             </h3>
+            {timeWindow === '1h' ? (
+              <span className="shrink-0 rounded-full border border-[#38bdf8]/60 bg-[#0b3a70] px-2 py-0.5 text-[10px] font-bold text-[#7dd3fc]">
+                Per Menit
+              </span>
+            ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
@@ -434,18 +461,18 @@ export const TrafficAnalyticsRow: React.FC<{
 
       {/* Klasifikasi Kendaraan */}
       <div
-        className="flex min-h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-4 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:h-[206px]"
+        className="flex min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-4 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] 2xl:h-[206px]"
         data-node-id="2:287"
       >
         <div className="flex items-center gap-2.5" data-node-id="2:288">
-          <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[24px] shrink-0" />
-          <h3 className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
+          <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0 sm:size-[24px]" />
+          <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg 2xl:text-xl">
             Klasifikasi Kendaraan
           </h3>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-wrap items-center justify-around gap-3 py-1 sm:flex-nowrap" data-node-id="2:293">
-          <div className="relative size-[138px] shrink-0 sm:size-[146px]" data-node-id="2:294">
+          <div className="relative size-[116px] shrink-0 sm:size-[132px] 2xl:size-[140px]" data-node-id="2:294">
             <svg viewBox="0 0 140 140" className="size-full -rotate-90">
               <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
               {donutSegments.map((seg) => (
@@ -463,17 +490,17 @@ export const TrafficAnalyticsRow: React.FC<{
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-              <span className="text-2xl font-bold">{fmtCompact(vehicleData.total)}</span>
-              <span className="text-sm text-[#cfe4ff]">Total</span>
+              <span className="text-xl font-bold sm:text-2xl">{fmtCompact(vehicleData.total)}</span>
+              <span className="text-xs text-[#cfe4ff] sm:text-sm">Total</span>
             </div>
           </div>
 
-          <div className="flex min-w-[165px] max-w-[220px] flex-1 flex-col gap-2" data-node-id="2:306">
+          <div className="flex min-w-[120px] max-w-[220px] flex-1 flex-col gap-1.5 sm:gap-2" data-node-id="2:306">
             {vehicleData.items.map((row) => (
-              <div key={row.label} className="flex items-center gap-2 text-sm text-[#f4f8ff] sm:text-base">
-                <img src={row.icon} alt="" className="size-[15px] shrink-0" />
-                <span className="flex-1">{row.label}</span>
-                <span className="font-medium tabular-nums text-[#e6f1ff]">
+              <div key={row.label} className="flex items-center gap-1.5 text-[13px] text-[#f4f8ff] sm:text-sm">
+                <img src={row.icon} alt="" className="size-[14px] shrink-0 sm:size-[15px]" />
+                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
                   {fmtNum(row.count)} ({row.pct}%)
                 </span>
               </div>
@@ -502,15 +529,15 @@ export const TrafficAnalyticsRow: React.FC<{
         return (
           <div
             key={card.id}
-            className="flex min-h-[206px] flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:h-[206px]"
+            className="flex min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] 2xl:h-[206px]"
           >
             <div className="flex items-center gap-2">
               <img src={card.icon} alt="" className="size-[22px] shrink-0" />
-              <h3 className="truncate text-lg font-bold text-[#f4f8ff]">{card.title}</h3>
+              <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg">{card.title}</h3>
             </div>
 
-            <div className="flex min-h-0 flex-1 items-center justify-between gap-2.5 py-1">
-              <div className="relative size-[108px] shrink-0">
+            <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2.5 py-1 sm:flex-nowrap">
+              <div className="relative size-[92px] shrink-0 sm:size-[104px] 2xl:size-[108px]">
                 <svg viewBox="0 0 112 112" className="size-full -rotate-90">
                   <circle cx="56" cy="56" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
                   {segs.map((seg) => (
