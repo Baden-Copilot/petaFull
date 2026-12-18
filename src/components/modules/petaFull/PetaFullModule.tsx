@@ -173,6 +173,7 @@ export const PetaFullModule: React.FC = () => {
   const [openFilter, setOpenFilter] = useState<'polda' | 'polres' | null>(null);
   const [selectedCctvId, setSelectedCctvId] = useState<string | null>(null);
   const [showFilterBar, setShowFilterBar] = useState(true);
+  const [showBoundaryFill, setShowBoundaryFill] = useState(true);
   const [poldaId, setPoldaId] = useState('semua');
   const [polresId, setPolresId] = useState('semua');
 
@@ -477,6 +478,7 @@ export const PetaFullModule: React.FC = () => {
     >
       <style>{`
         .command-osm-map.leaflet-container { background: #041531; }
+        .command-osm-map .leaflet-interactive:focus { outline: none; }
         .command-osm-map .leaflet-control-attribution { font-size: 10px; background: rgba(4, 20, 40, 0.72); color: #d7e9ff; }
         .command-osm-map .leaflet-control-attribution a { color: #7af0ff; }
         .command-risk-tip { font-weight: 700; }
@@ -888,6 +890,7 @@ export const PetaFullModule: React.FC = () => {
                 riskByProvince={riskByProvince}
                 pins={mapPins}
                 layers={layers}
+                showBoundaryFill={showBoundaryFill}
                 onMoveCctv={canEditCctv ? updateCctvPoint : undefined}
                 basemap={mapBasemap}
               />
@@ -909,6 +912,14 @@ export const PetaFullModule: React.FC = () => {
                     title={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
                   >
                     <span>{showFilterBar ? '✕ Filter' : '☰ Filter Wilayah'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBoundaryFill((v) => !v)}
+                    className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 px-3 text-[12px] font-semibold text-[#f1f7ff] shadow-lg backdrop-blur-sm hover:border-[#198cda]"
+                    title={showBoundaryFill ? 'Sembunyikan warna batas wilayah' : 'Tampilkan warna batas wilayah'}
+                  >
+                    <span>{showBoundaryFill ? 'Warna Batas: ON' : 'Warna Batas: OFF'}</span>
                   </button>
                   {showFilterBar ? (
                     <FilterBar

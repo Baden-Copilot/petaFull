@@ -61,13 +61,13 @@ function featureId(feature: { properties?: Record<string, unknown>; id?: unknown
   return String(feature.id || '').replace(/\./g, '');
 }
 
-function paint(risk: Risk, selected: boolean) {
+function paint(risk: Risk, selected: boolean, showFill = true) {
   return {
     color: RISK_COLOR[risk],
     weight: selected ? 3 : 1.8,
-    fill: true,
+    fill: showFill,
     fillColor: RISK_COLOR[risk],
-    fillOpacity: selected ? 0.62 : 0.5,
+    fillOpacity: showFill ? (selected ? 0.62 : 0.5) : 0,
   };
 }
 
@@ -77,11 +77,12 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   riskByProvince: Map<string, Score>;
   pins: MapPin[];
   layers: Record<string, boolean>;
+  showBoundaryFill?: boolean;
   onMoveCctv?: (id: string, lat: number, lng: number) => Promise<boolean>;
   fitPadding?: { topLeft: [number, number]; bottomRight: [number, number] };
   resetMaxZoom?: number;
   basemap?: MapBasemap;
-}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, onMoveCctv, fitPadding, resetMaxZoom = 6, basemap }, ref) {
+}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, showBoundaryFill = true, onMoveCctv, fitPadding, resetMaxZoom = 6, basemap }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
   const leafletRef = useRef<typeof import('leaflet') | null>(null);
@@ -187,7 +188,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
     return () => {
       stop = true;
     };
-  }, [poldaId, polresId, riskByProvince, pins, layers]);
+  }, [poldaId, polresId, riskByProvince, pins, layers, showBoundaryFill]);
 
   async function draw(L: typeof import('leaflet'), map: import('leaflet').Map) {
     const group = layerRef.current;
@@ -206,7 +207,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       }
       return undefined;
     };
-    const tone = (id: string, selected: boolean) => paint(riskLevel(scoreFor(id)), selected);
+    const tone = (id: string, selected: boolean) => paint(riskLevel(scoreFor(id)), selected, showBoundaryFill);
 
     const fit = (bounds: import('leaflet').LatLngBounds, maxZoom: number) => {
       if (!bounds.isValid()) return;
