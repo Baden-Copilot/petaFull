@@ -253,26 +253,36 @@ export const PetaFullModule: React.FC = () => {
   const [rangeStart, setRangeStart] = useState(todayIso);
   const [rangeEnd, setRangeEnd] = useState(todayIso);
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
+  const [smFetchedAt, setSmFetchedAt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    let inFlight = false;
     const fetchTraffic = async () => {
-      const { from, to } = orderedSpan(rangeStart, rangeEnd);
-      const data = await api.smConnectTraffic({
-        start_date: from,
-        end_date: to,
-        time_window: timeWindow,
-        provinsi: poldaId,
-        kab_kota: polresId,
-      });
-      if (!cancelled && data) {
-        setSmTraffic(data);
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const { from, to } = orderedSpan(rangeStart, rangeEnd);
+        const requestTs = Date.now();
+        const data = await api.smConnectTraffic({
+          start_date: from,
+          end_date: to,
+          time_window: timeWindow,
+          provinsi: poldaId,
+          kab_kota: polresId,
+        });
+        if (!cancelled && data) {
+          setSmTraffic(data);
+          setSmFetchedAt(requestTs);
+        }
+      } finally {
+        inFlight = false;
       }
     };
     void fetchTraffic();
     const timer = window.setInterval(() => {
       void fetchTraffic();
-    }, 60000);
+    }, 5000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -644,25 +654,45 @@ export const PetaFullModule: React.FC = () => {
     return countingRows;
   }, [smTraffic, countingRows]);
 
+  const liveDelta = useMemo(() => {
+    if (!countingTicks.length || smFetchedAt <= 0) return { inDelta: 0, outDelta: 0 };
+    let inDelta = 0;
+    let outDelta = 0;
+    for (const tick of countingTicks) {
+      if (tick.ts > smFetchedAt) {
+        inDelta += tick.inVal;
+        outDelta += tick.outVal;
+      }
+    }
+    return { inDelta, outDelta };
+  }, [countingTicks, smFetchedAt]);
+
   const gangguanPicked = GANGGUAN_LAYERS.filter((item) => layers[item.id]).length;
   const kpi = useMemo(() => {
     const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.round(n));
+    const minutes = timeWindow === '1h' ? 60 : timeWindow === '6h' ? 360 : timeWindow === '12h' ? 720 : 1440;
     if (smTraffic && smTraffic.summary) {
       const s = smTraffic.summary;
       const pc = s.pct_change || {};
       const zeroPct = { text: '0.0%', up: true };
+      const inTotal = Number(s.in_total || 0) + liveDelta.inDelta;
+      const outTotal = Number(s.out_total || 0) + liveDelta.outDelta;
+      const total = Number(s.total || 0) + liveDelta.inDelta + liveDelta.outDelta;
+      const perMinVal =
+        liveDelta.inDelta + liveDelta.outDelta > 0
+          ? total / minutes
+          : Number(s.per_minute || 0);
       return {
-        total: fmt(s.total || 0),
-        inVal: fmt(s.in_total || 0),
-        outVal: fmt(s.out_total || 0),
-        perMin: Number(s.per_minute || 0).toFixed(1),
+        total: fmt(total),
+        inVal: fmt(inTotal),
+        outVal: fmt(outTotal),
+        perMin: perMinVal.toFixed(1),
         totalPct: pc.total ? { text: pc.total.text, up: pc.total.up } : zeroPct,
         inPct: pc.in ? { text: pc.in.text, up: pc.in.up } : zeroPct,
         outPct: pc.out ? { text: pc.out.text, up: pc.out.up } : zeroPct,
         perMinPct: pc.per_minute ? { text: pc.per_minute.text, up: pc.per_minute.up } : zeroPct,
       };
     }
-    const minutes = timeWindow === '1h' ? 60 : timeWindow === '6h' ? 360 : timeWindow === '12h' ? 720 : 1440;
     let total = 0;
     for (const row of effectiveCountingRows) {
       total += Number(row.total ?? (Number(row.motor || 0) + Number(row.minibus || 0) + Number(row.bus || 0) + Number(row.truck || 0))) || 0;
@@ -694,7 +724,7 @@ export const PetaFullModule: React.FC = () => {
       outPct: calcPct(currAvg * 0.49, prevAvg * 0.49),
       perMinPct: calcPct(currAvg / minutes, prevAvg / minutes),
     };
-  }, [smTraffic, effectiveCountingRows, timeWindow]);
+  }, [smTraffic, effectiveCountingRows, timeWindow, liveDelta]);
   const areaShort = poldaId === 'semua' ? 'Nasional' : provinsiName;
 
   const navTabs = (
@@ -1090,7 +1120,7 @@ export const PetaFullModule: React.FC = () => {
                 <img src="/figma-tmc/d1c28761dff76186.svg" alt="" className="size-[28px] sm:size-[32px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold text-[#f5f8ff] xl:text-[23px]">{kpi.total}</p>
+                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.total}</p>
                 <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Total Kendaraan</p>
               </div>
               <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.totalPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
@@ -1104,7 +1134,7 @@ export const PetaFullModule: React.FC = () => {
                 <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-[32px] rounded-md object-contain sm:size-[36px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold text-[#f5f8ff] xl:text-[23px]">{kpi.inVal}</p>
+                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.inVal}</p>
                 <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Masuk (IN)</p>
               </div>
               <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.inPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
@@ -1118,7 +1148,7 @@ export const PetaFullModule: React.FC = () => {
                 <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-[32px] rounded-md object-contain sm:size-[36px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold text-[#f5f8ff] xl:text-[23px]">{kpi.outVal}</p>
+                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.outVal}</p>
                 <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Keluar (OUT)</p>
               </div>
               <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.outPct.up ? 'text-[#ff6b64]' : 'text-[#ff6b64]'}`}>
@@ -1132,7 +1162,7 @@ export const PetaFullModule: React.FC = () => {
                 <img src="/figma-tmc/de0926b9252f8c66.svg" alt="" className="size-[28px] sm:size-[32px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold text-[#f5f8ff] xl:text-[23px]">{kpi.perMin}</p>
+                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.perMin}</p>
                 <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Kendaraan/Menit</p>
               </div>
               <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.perMinPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
