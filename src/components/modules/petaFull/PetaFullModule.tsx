@@ -481,23 +481,23 @@ export const PetaFullModule: React.FC = () => {
         />
 
         {(headerLogo || headerTitle || headerSubtitle) ? (
-          <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+          <div className="relative z-10 flex min-w-0 items-center gap-3">
             {headerLogo ? (
               <img
                 src={headerLogo}
                 alt="Logo"
-                className="h-[40px] w-auto max-w-[120px] shrink-0 rounded-md object-contain"
+                className="h-[52px] w-auto max-w-[160px] shrink-0 rounded-md object-contain"
               />
             ) : null}
             {(headerTitle || headerSubtitle) ? (
               <div className="min-w-0 leading-tight">
                 {headerTitle ? (
-                  <p className="truncate text-[17px] font-bold tracking-wide text-[#f5f8ff] sm:text-[19px]">
+                  <p className="truncate text-xl font-bold tracking-wide text-[#f5f8ff] sm:text-2xl">
                     {headerTitle}
                   </p>
                 ) : null}
                 {headerSubtitle ? (
-                  <p className="truncate text-[12px] font-medium text-[#9dd4ff]">
+                  <p className="truncate text-sm font-medium text-[#9dd4ff]">
                     {headerSubtitle}
                   </p>
                 ) : null}
