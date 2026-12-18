@@ -258,6 +258,13 @@ export const api = {
       is_online: boolean;
       fullEmbedUrl: string;
       fullPlayUrl: string;
+      lat?: number | string;
+      lng?: number | string;
+      latitude?: number | string;
+      longitude?: number | string;
+      nama_jalan?: string;
+      alamat?: string;
+      lokasi?: string;
     }>
   > {
     const auth = `Basic ${btoa('satupeta:BDkg14zppbH4zN5RN1fm5rZV')}`;
@@ -276,6 +283,13 @@ export const api = {
           is_online: boolean;
           fullEmbedUrl: string;
           fullPlayUrl: string;
+          lat?: number | string;
+          lng?: number | string;
+          latitude?: number | string;
+          longitude?: number | string;
+          nama_jalan?: string;
+          alamat?: string;
+          lokasi?: string;
         }>;
       };
       return Array.isArray(body.items) ? body.items : [];
