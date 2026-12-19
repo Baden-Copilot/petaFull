@@ -40,6 +40,8 @@ type SatuPetaTab = 'peta' | 'laporan' | 'cctv' | 'users' | 'roles';
 
 const A = (file: string) => `/command-center/${file}`;
 const DEFAULT_HEADER_LOGO = '/logo-korlantas.png';
+const HEADER_TITLE = 'Satu Peta';
+const HEADER_SUBTITLE = 'Sistem Informasi Geospasial';
 const PANEL_BG = 'linear-gradient(180deg, rgba(6,39,87,0.92) 0%, rgba(2,20,48,0.95) 100%)';
 
 type Risk = 'tinggi' | 'sedang' | 'rendah' | 'aman';
@@ -196,14 +198,6 @@ export const PetaFullModule: React.FC = () => {
   });
   const [fontFamily, setFontFamily] = useState<string>(() => {
     return localStorage.getItem('satupeta_font_family') || "'Roboto Condensed', Roboto, sans-serif";
-  });
-  const [headerTitle, setHeaderTitle] = useState<string>(() => {
-    const saved = localStorage.getItem('satupeta_header_title');
-    if (saved === null || /^satu\s*peta$/i.test(saved.trim())) return '';
-    return saved;
-  });
-  const [headerSubtitle, setHeaderSubtitle] = useState<string>(() => {
-    return localStorage.getItem('satupeta_header_subtitle') ?? 'Traffic Monitoring Center';
   });
   const [headerLogo, setHeaderLogo] = useState<string>(() => {
     const saved = localStorage.getItem('satupeta_header_logo');
@@ -369,14 +363,6 @@ export const PetaFullModule: React.FC = () => {
   }, [fontFamily]);
 
   useEffect(() => {
-    localStorage.setItem('satupeta_header_title', headerTitle);
-  }, [headerTitle]);
-
-  useEffect(() => {
-    localStorage.setItem('satupeta_header_subtitle', headerSubtitle);
-  }, [headerSubtitle]);
-
-  useEffect(() => {
     localStorage.setItem('satupeta_header_logo', headerLogo);
   }, [headerLogo]);
 
@@ -384,10 +370,6 @@ export const PetaFullModule: React.FC = () => {
     let cancelled = false;
     void api.getHeaderSettings().then((data) => {
       if (cancelled || !data) return;
-      if (typeof data.title === 'string' && !/^satu\s*peta$/i.test(data.title.trim())) {
-        setHeaderTitle(data.title);
-      }
-      if (typeof data.subtitle === 'string') setHeaderSubtitle(data.subtitle);
       if (typeof data.logoUrl === 'string' && data.logoUrl.trim()) setHeaderLogo(data.logoUrl);
     });
     return () => {
@@ -397,8 +379,6 @@ export const PetaFullModule: React.FC = () => {
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'satupeta_header_title' && e.newValue !== null) setHeaderTitle(e.newValue);
-      if (e.key === 'satupeta_header_subtitle' && e.newValue !== null) setHeaderSubtitle(e.newValue);
       if (e.key === 'satupeta_header_logo' && e.newValue !== null) setHeaderLogo(e.newValue);
     };
     window.addEventListener('storage', onStorage);
@@ -1004,7 +984,6 @@ export const PetaFullModule: React.FC = () => {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
         />
 
-        {(headerLogo || headerTitle || headerSubtitle) ? (
           <div className="relative z-10 flex min-w-0 items-center gap-2 2xl:gap-3">
             {headerLogo ? (
               <img
@@ -1013,22 +992,15 @@ export const PetaFullModule: React.FC = () => {
                 className="h-[38px] w-auto max-w-[120px] shrink-0 rounded-md object-contain xl:h-[44px] 2xl:h-[52px] 2xl:max-w-[160px]"
               />
             ) : null}
-            {(headerTitle || headerSubtitle) ? (
-              <div className="min-w-0 leading-tight">
-                {headerTitle ? (
-                  <p className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
-                    {headerTitle}
-                  </p>
-                ) : null}
-                {headerSubtitle ? (
-                  <p className="truncate text-[11px] font-medium text-[#9dd4ff] xl:text-xs 2xl:text-sm">
-                    {headerSubtitle}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
+                {HEADER_TITLE}
+              </p>
+              <p className="truncate text-[11px] font-medium text-[#9dd4ff] xl:text-xs 2xl:text-sm">
+                {HEADER_SUBTITLE}
+              </p>
+            </div>
           </div>
-        ) : null}
 
         <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 2xl:gap-2">
           {/* Tab Navigasi (hanya tampil bila user punya lebih dari 1 tab) */}
@@ -1217,23 +1189,9 @@ export const PetaFullModule: React.FC = () => {
                   <>
                     <div className="my-2.5 h-px bg-slate-200" />
                     <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Header &amp; Logo (SuperAdmin)
+                      Logo Header (SuperAdmin)
                     </p>
                     <div className="flex flex-col gap-1.5">
-                      <input
-                        type="text"
-                        value={headerTitle}
-                        onChange={(e) => setHeaderTitle(e.target.value)}
-                        placeholder="Judul Header"
-                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={headerSubtitle}
-                        onChange={(e) => setHeaderSubtitle(e.target.value)}
-                        placeholder="Subjudul Header"
-                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
-                      />
                       <div className="flex items-center gap-1.5">
                         <label className="flex-1 cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-center text-[11.5px] font-semibold text-slate-700 hover:bg-slate-100">
                           Upload Logo
@@ -1250,8 +1208,8 @@ export const PetaFullModule: React.FC = () => {
                                   const dataUrl = reader.result;
                                   setHeaderLogo(dataUrl);
                                   void api.saveHeaderSettings({
-                                    title: headerTitle,
-                                    subtitle: headerSubtitle,
+                                    title: HEADER_TITLE,
+                                    subtitle: HEADER_SUBTITLE,
                                     logo: dataUrl,
                                   });
                                 }
@@ -1266,8 +1224,8 @@ export const PetaFullModule: React.FC = () => {
                             onClick={() => {
                               setHeaderLogo(DEFAULT_HEADER_LOGO);
                               void api.saveHeaderSettings({
-                                title: headerTitle,
-                                subtitle: headerSubtitle,
+                                title: HEADER_TITLE,
+                                subtitle: HEADER_SUBTITLE,
                                 logo: '',
                               });
                             }}
@@ -1282,8 +1240,8 @@ export const PetaFullModule: React.FC = () => {
                         onClick={() => {
                           void api
                             .saveHeaderSettings({
-                              title: headerTitle,
-                              subtitle: headerSubtitle,
+                              title: HEADER_TITLE,
+                              subtitle: HEADER_SUBTITLE,
                               logo: headerLogo,
                             })
                             .then(() => {
@@ -1293,7 +1251,7 @@ export const PetaFullModule: React.FC = () => {
                         }}
                         className="mt-0.5 w-full rounded-lg bg-[#1594e6] px-2.5 py-1.5 text-[12px] font-bold text-white transition hover:bg-[#0d7ec9]"
                       >
-                        {headerSaved ? 'Tersimpan ✓' : 'Simpan Header & Logo'}
+                        {headerSaved ? 'Tersimpan ✓' : 'Simpan Logo'}
                       </button>
                     </div>
                   </>

@@ -192,19 +192,33 @@ export const TrafficMonitorSidePanel: React.FC<{
         className="relative flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] lg:min-h-0 lg:flex-1 2xl:p-2.5"
         data-node-id="2:174"
       >
-        <div className="flex items-center gap-2" data-node-id="2:175">
-          <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-[18px] shrink-0" />
-          <span className="flex-1 truncate text-[17px] font-bold text-[#f4f8ff]">CCTV Live</span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-[9px] rounded-full bg-[#0be977] shadow-[0_0_8px_#0be977]" />
-            <span className="text-[13.5px] font-bold text-[#ffc51b]">Live</span>
+        <div className="flex items-center gap-1.5" data-node-id="2:175">
+          <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#f4f8ff] 2xl:text-[17px]">CCTV Live</span>
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <span className="size-[8px] rounded-full bg-[#0be977] shadow-[0_0_8px_#0be977] 2xl:size-[9px]" />
+            <span className="text-[12px] font-bold text-[#ffc51b] 2xl:text-[13.5px]">Live</span>
           </span>
+          <button
+            type="button"
+            onClick={() => setTopVolumeOpen((v) => !v)}
+            aria-expanded={topVolumeOpen}
+            title="Tampilkan / sembunyikan Top Volume di bawah CCTV"
+            className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
+              topVolumeOpen
+                ? 'border-[#ffcc32] bg-[#ffcc32]/20 text-[#ffcc32]'
+                : 'border-[#1a68b5] bg-[#071f42] text-[#cfe6ff] hover:border-[#38bdf8] hover:text-white'
+            }`}
+          >
+            <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-3 shrink-0" />
+            <span className="whitespace-nowrap">Top Volume</span>
+          </button>
           <button
             type="button"
             onClick={() => setFilterOpen((v) => !v)}
             aria-expanded={filterOpen}
             title="Filter CCTV Live"
-            className={`flex h-[26px] shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition ${
+            className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
               filterOpen || filterActive
                 ? 'border-[#ffcc32] bg-[#ffcc32]/20 text-[#ffcc32]'
                 : 'border-[#1a68b5] bg-[#071f42] text-[#cfe6ff] hover:border-[#38bdf8] hover:text-white'
@@ -481,36 +495,27 @@ export const TrafficMonitorSidePanel: React.FC<{
         </div>
       </div>
 
-      {/* Top Volume (tampil di bawah CCTV ketika diklik) */}
-      <div
-        className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
-        data-node-id="2:187"
-      >
-        <button
-          type="button"
-          onClick={() => setTopVolumeOpen((v) => !v)}
-          aria-expanded={topVolumeOpen}
-          className="flex w-full items-center justify-between gap-2 text-left"
-          data-node-id="2:188"
+      {/* Top Volume (tampil di bawah CCTV ketika tombol Top Volume di header CCTV diklik) */}
+      {topVolumeOpen ? (
+        <div
+          className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
+          data-node-id="2:187"
         >
-          <span className="flex min-w-0 items-center gap-2">
-            <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
-            <span className="truncate text-[14.5px] font-bold text-[#f4f8ff] 2xl:text-[16px]">Top Volume</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <span className="rounded-full bg-[#0c2b55] px-2 py-0.5 text-[10.5px] font-bold text-[#ffd83c]">
-              {topVolumes.length} Titik
+          <div className="mb-1 flex items-center justify-between gap-2 2xl:mb-1.5" data-node-id="2:188">
+            <span className="flex min-w-0 items-center gap-2">
+              <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
+              <span className="truncate text-[14.5px] font-bold text-[#f4f8ff] 2xl:text-[16px]">Top Volume</span>
             </span>
-            <img
-              src="/figma-tmc/26be4d1ca13695a2.svg"
-              alt=""
-              className={`size-[14px] transition-transform ${topVolumeOpen ? '' : 'rotate-180'}`}
-            />
-          </span>
-        </button>
+            <button
+              type="button"
+              onClick={() => setTopVolumeOpen(false)}
+              className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-[#9ec5e8] hover:bg-white/10 hover:text-white"
+            >
+              Tutup
+            </button>
+          </div>
 
-        {topVolumeOpen ? (
-          topVolumes.length === 0 ? (
+          {topVolumes.length === 0 ? (
             <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
           ) : (
             (() => {
@@ -531,7 +536,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                 return seg;
               });
               return (
-                <div className="mt-1.5 flex flex-wrap items-center gap-2.5 border-t border-[#1594e6]/30 pt-1.5 sm:flex-nowrap 2xl:gap-3 2xl:pt-2">
+                <div className="flex flex-wrap items-center gap-2.5 py-0.5 sm:flex-nowrap 2xl:gap-3 2xl:py-1">
                   <div className="relative size-[76px] shrink-0 xl:size-[84px] 2xl:size-[100px]">
                     <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                       <circle cx="50" cy="50" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
@@ -578,9 +583,9 @@ export const TrafficMonitorSidePanel: React.FC<{
                 </div>
               );
             })()
-          )
-        ) : null}
-      </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 };
