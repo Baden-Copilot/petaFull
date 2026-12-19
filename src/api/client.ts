@@ -1,5 +1,19 @@
 import type { CctvHasilResponse, CctvHitungan, CctvItem } from '../types';
 
+type ApiErrorListener = (message: string | null) => void;
+const apiErrorListeners = new Set<ApiErrorListener>();
+
+export function reportApiError(message: string | null): void {
+  apiErrorListeners.forEach((listener) => listener(message));
+}
+
+export function subscribeApiError(listener: ApiErrorListener): () => void {
+  apiErrorListeners.add(listener);
+  return () => {
+    apiErrorListeners.delete(listener);
+  };
+}
+
 const TOKEN_STORAGE_KEYS = ['sm_auth_token', 'auth_token', 'token'];
 
 export function getAuthToken(): string | null {
@@ -112,9 +126,13 @@ export const api = {
     if (!token) return null;
     try {
       const res = await fetch('/api/sync/bootstrap', { headers: authHeaders() });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        reportApiError('Gagal memuat data sinkronisasi awal dari server.');
+        return null;
+      }
       return (await res.json().catch(() => null)) as Record<string, unknown> | null;
     } catch {
+      reportApiError('Gagal terhubung ke server untuk sinkronisasi data.');
       return null;
     }
   },
@@ -124,10 +142,14 @@ export const api = {
     if (!token) return [];
     try {
       const res = await fetch('/api/cctv/counting', { headers: authHeaders() });
-      if (!res.ok) return [];
+      if (!res.ok) {
+        reportApiError('Gagal memuat data hitungan kendaraan.');
+        return [];
+      }
       const body = await res.json().catch(() => []);
       return Array.isArray(body) ? (body as Array<Record<string, unknown>>) : [];
     } catch {
+      reportApiError('Koneksi ke layanan hitungan kendaraan terganggu.');
       return [];
     }
   },
@@ -137,9 +159,13 @@ export const api = {
     if (!token) return null;
     try {
       const res = await fetch('/api/dashboard/trafik', { headers: authHeaders() });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        reportApiError('Gagal memuat ringkasan trafik dari server.');
+        return null;
+      }
       return (await res.json().catch(() => null)) as Record<string, unknown> | null;
     } catch {
+      reportApiError('Koneksi ke layanan ringkasan trafik terganggu.');
       return null;
     }
   },
@@ -411,16 +437,23 @@ export const api = {
       if (res.status === 404 || res.status === 502 || res.status === 504) {
         res = await fetch(`${baseUrl}${path}`, { headers });
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        reportApiError('Gagal memuat data lalu lintas SM-Connect.');
+        return null;
+      }
       const body = await res.json().catch(() => null);
       return body && body.success ? body : null;
     } catch {
       try {
         const res = await fetch(`${baseUrl}${path}`, { headers });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          reportApiError('Gagal memuat data lalu lintas SM-Connect.');
+          return null;
+        }
         const body = await res.json().catch(() => null);
         return body && body.success ? body : null;
       } catch {
+        reportApiError('Tidak dapat terhubung ke layanan data lalu lintas.');
         return null;
       }
     }
@@ -509,16 +542,23 @@ export const api = {
       if (res.status === 404 || res.status === 502 || res.status === 504) {
         res = await fetch(`${baseUrl}${path}`, { headers });
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        reportApiError('Gagal memuat data gangguan lalu lintas.');
+        return null;
+      }
       const body = await res.json().catch(() => null);
       return body && body.success ? body : null;
     } catch {
       try {
         const res = await fetch(`${baseUrl}${path}`, { headers });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          reportApiError('Gagal memuat data gangguan lalu lintas.');
+          return null;
+        }
         const body = await res.json().catch(() => null);
         return body && body.success ? body : null;
       } catch {
+        reportApiError('Tidak dapat terhubung ke layanan data gangguan.');
         return null;
       }
     }
@@ -613,16 +653,23 @@ export const api = {
       if (res.status === 404 || res.status === 502 || res.status === 504) {
         res = await fetch(`${baseUrl}${path}`, { headers });
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        reportApiError('Gagal memuat data objek strategis.');
+        return null;
+      }
       const body = await res.json().catch(() => null);
       return body && body.success ? body : null;
     } catch {
       try {
         const res = await fetch(`${baseUrl}${path}`, { headers });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          reportApiError('Gagal memuat data objek strategis.');
+          return null;
+        }
         const body = await res.json().catch(() => null);
         return body && body.success ? body : null;
       } catch {
+        reportApiError('Tidak dapat terhubung ke layanan objek strategis.');
         return null;
       }
     }
@@ -642,17 +689,15 @@ export const api = {
     title?: string;
     subtitle?: string;
     logo?: string;
-  }): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
-    try {
-      const res = await fetch('/api/settings/header', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) return null;
-      return (await res.json()) as { title?: string; subtitle?: string; logoUrl?: string };
-    } catch {
-      return null;
+  }): Promise<{ title?: string; subtitle?: string; logoUrl?: string }> {
+    const res = await fetch('/api/settings/header', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(`Gagal menyimpan pengaturan header (HTTP ${res.status}).`);
     }
+    return (await res.json()) as { title?: string; subtitle?: string; logoUrl?: string };
   },
 };

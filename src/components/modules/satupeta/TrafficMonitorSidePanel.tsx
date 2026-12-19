@@ -302,13 +302,14 @@ export const TrafficMonitorSidePanel: React.FC<{
 
             <input
               type="text"
+              aria-label="Cari nama atau lokasi CCTV"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setPickedIdx(0);
               }}
               placeholder="Cari nama atau lokasi CCTV..."
-              className="h-[28px] w-full rounded-[7px] border border-[#184b80] bg-[#092142] px-2.5 text-[12px] text-[#e8f3ff] placeholder-[#7ca4d4] focus:border-[#ffcc32] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-[#184b80] bg-[#092142] px-2.5 text-[12px] text-[#e8f3ff] placeholder-[#7ca4d4] focus:border-[#ffcc32] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80 sm:min-h-[32px]"
             />
 
             <div>
@@ -324,7 +325,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                         setZone(tab.id);
                         setPickedIdx(0);
                       }}
-                      className={`h-[26px] truncate whitespace-nowrap rounded-[7px] px-1.5 text-[11px] transition sm:text-[11.5px] ${
+                      className={`min-h-[44px] truncate whitespace-nowrap rounded-lg px-1.5 text-[11px] transition sm:min-h-[30px] sm:text-[11.5px] ${
                         active
                           ? 'bg-[#ffcc32] font-bold text-[#101d2b]'
                           : 'border border-[#184b80] bg-[#0c2b55] font-medium text-[#e8f3ff] hover:bg-[#133b72]'
@@ -467,7 +468,7 @@ export const TrafficMonitorSidePanel: React.FC<{
             aria-haspopup="listbox"
             aria-label="Pilih CCTV"
             title={activeCamera ? formatCctvLabel(activeCamera) : 'Pilih CCTV'}
-            className="flex h-[30px] w-full min-w-0 items-center justify-between gap-2 rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2.5 text-[12.5px] font-medium text-[#e8f3ff] transition hover:border-[#38bdf8] focus:border-[#ffcc32] focus:outline-none"
+            className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[#184b80] bg-[#0c2b55] px-2.5 text-[12.5px] font-medium text-[#e8f3ff] transition hover:border-[#38bdf8] focus:border-[#ffcc32] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80 sm:min-h-[32px]"
           >
             <span className="min-w-0 flex-1 truncate text-left">
               {filteredCameras.length === 0

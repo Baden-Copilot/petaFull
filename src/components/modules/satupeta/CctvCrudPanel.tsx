@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getGeoLevel, hasPermission } from '../../../access/roleAccess';
 import { useApp } from '../../../context/AppContext';
 import type { CctvItem } from '../../../types';
@@ -231,13 +231,15 @@ export const CctvCrudPanel: React.FC<{
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari nama titik, penempatan, provinsi, kab/kota..."
-          className="min-w-[200px] flex-1 rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-3 py-2 text-[13px] text-white placeholder-[#7fa6ca] outline-none focus:border-[#24d2ff]"
+          aria-label="Cari titik CCTV"
+          className="min-w-[200px] flex-1 rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-3 py-2 text-[13px] text-white placeholder-[#7fa6ca] focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80"
         />
         <select
+          aria-label="Filter Provinsi"
           value={filterDaerah}
           disabled={geoLevel !== 'nasional'}
           onChange={(e) => setFilterDaerah(e.target.value)}
-          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white outline-none disabled:opacity-65"
+          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80 disabled:opacity-65"
         >
           <option value="semua">Semua Provinsi</option>
           {poldaList
@@ -250,18 +252,20 @@ export const CctvCrudPanel: React.FC<{
             ))}
         </select>
         <select
+          aria-label="Filter Fungsi CCTV"
           value={filterFungsi}
           onChange={(e) => setFilterFungsi(e.target.value as 'semua' | 'streaming' | 'traffic')}
-          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white outline-none"
+          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80"
         >
           <option value="semua">Semua Fungsi</option>
           <option value="streaming">CCTV Streaming</option>
           <option value="traffic">Data Traffic</option>
         </select>
         <select
+          aria-label="Filter Status Koneksi"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as 'semua' | 'online' | 'offline')}
-          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white outline-none"
+          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80"
         >
           <option value="semua">Semua Status</option>
           <option value="online">Online</option>
@@ -303,13 +307,13 @@ export const CctvCrudPanel: React.FC<{
             ) : (
               scopedRows.map((row) => {
                 const isOffline = /offline/i.test(row.status_koneksi || '');
-                const prov = poldaNameMap.get(row.id_daerah || '') || row.id_daerah || '—';
-                const kab = polresNameMap.get(row.id_wilayah || '') || row.id_wilayah || '—';
+                const prov = poldaNameMap.get(row.id_daerah || '') || row.id_daerah || '-';
+                const kab = polresNameMap.get(row.id_wilayah || '') || row.id_wilayah || '-';
                 return (
                   <tr key={row.id_datacctv} className="border-b border-[#5ca9d8]/20 hover:bg-white/5">
                     <td className="px-3 py-2.5">
                       <div className="font-semibold text-white">{row.nama_titik || 'CCTV'}</div>
-                      <div className="text-[11px] text-[#9ec5e8]">{row.penempatan || '—'}</div>
+                      <div className="text-[11px] text-[#9ec5e8]">{row.penempatan || '-'}</div>
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="text-[#e8f4ff]">{prov}</div>
@@ -366,14 +370,22 @@ export const CctvCrudPanel: React.FC<{
       </div>
 
       {showForm ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-[2px]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cctv-modal-title"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowForm(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3"
+        >
           <form
             onSubmit={handleSubmit}
-            className="max-h-[92vh] w-full max-w-[540px] overflow-auto rounded-2xl border border-[#5ca9d8] p-4 shadow-2xl sm:p-5"
+            className="max-h-[92vh] w-full max-w-[540px] overflow-auto rounded-xl border border-[#5ca9d8] p-4 shadow-2xl sm:p-5"
             style={{ backgroundImage: PANEL_BG }}
           >
             <div className="mb-3 flex items-center justify-between border-b border-[#5ca9d8]/40 pb-2.5">
-              <h2 className="text-[16px] font-bold text-white">
+              <h2 id="cctv-modal-title" className="text-[16px] font-bold text-white">
                 {editing ? 'Edit Titik CCTV' : 'Tambah Titik CCTV'}
               </h2>
               <button
@@ -393,8 +405,11 @@ export const CctvCrudPanel: React.FC<{
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Nama Titik CCTV *</label>
+                <label htmlFor="cctv-nama-titik" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Nama Titik CCTV *
+                </label>
                 <input
+                  id="cctv-nama-titik"
                   type="text"
                   value={form.nama_titik}
                   onChange={(e) => setForm((p) => ({ ...p, nama_titik: e.target.value }))}
@@ -404,8 +419,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Provinsi</label>
+                <label htmlFor="cctv-provinsi" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Provinsi
+                </label>
                 <select
+                  id="cctv-provinsi"
                   value={form.id_daerah}
                   disabled={geoLevel !== 'nasional'}
                   onChange={(e) => {
@@ -427,8 +445,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Kab/Kota</label>
+                <label htmlFor="cctv-kab-kota" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Kab/Kota
+                </label>
                 <select
+                  id="cctv-kab-kota"
                   value={form.id_wilayah}
                   disabled={geoLevel === 'kab_kota'}
                   onChange={(e) => setForm((p) => ({ ...p, id_wilayah: e.target.value }))}
@@ -443,8 +464,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Fungsi CCTV</label>
+                <label htmlFor="cctv-fungsi" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Fungsi CCTV
+                </label>
                 <select
+                  id="cctv-fungsi"
                   value={form.fungsicctv}
                   onChange={(e) => setForm((p) => ({ ...p, fungsicctv: e.target.value }))}
                   className={INPUT_CLS}
@@ -458,8 +482,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Status Koneksi</label>
+                <label htmlFor="cctv-status" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Status Koneksi
+                </label>
                 <select
+                  id="cctv-status"
                   value={form.status_koneksi}
                   onChange={(e) => setForm((p) => ({ ...p, status_koneksi: e.target.value }))}
                   className={INPUT_CLS}
@@ -473,8 +500,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Penempatan / Lokasi</label>
+                <label htmlFor="cctv-penempatan" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Penempatan / Lokasi
+                </label>
                 <input
+                  id="cctv-penempatan"
                   type="text"
                   value={form.penempatan}
                   onChange={(e) => setForm((p) => ({ ...p, penempatan: e.target.value }))}
@@ -484,8 +514,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Latitude *</label>
+                <label htmlFor="cctv-lat" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Latitude *
+                </label>
                 <input
+                  id="cctv-lat"
                   type="text"
                   value={form.lat}
                   onChange={(e) => setForm((p) => ({ ...p, lat: e.target.value }))}
@@ -495,8 +528,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Longitude *</label>
+                <label htmlFor="cctv-lng" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Longitude *
+                </label>
                 <input
+                  id="cctv-lng"
                   type="text"
                   value={form.lng}
                   onChange={(e) => setForm((p) => ({ ...p, lng: e.target.value }))}
@@ -516,8 +552,11 @@ export const CctvCrudPanel: React.FC<{
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">URL Stream / RTSP (Opsional)</label>
+                <label htmlFor="cctv-url-stream" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  URL Stream / RTSP (Opsional)
+                </label>
                 <input
+                  id="cctv-url-stream"
                   type="text"
                   value={form.url_stream}
                   onChange={(e) => setForm((p) => ({ ...p, url_stream: e.target.value }))}

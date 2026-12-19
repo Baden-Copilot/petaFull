@@ -1,6 +1,43 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@layer base {
+  button,
+  [role='button'],
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #f7ca17;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 html,
 body,
 #root {
@@ -100,7 +137,7 @@ body,
   overflow: visible;
   margin: 8px 12px;
   width: auto !important;
-  max-width: 520px;
+  max-width: min(520px, calc(100vw - 24px));
 }
 
 .cctv-data-wide {
@@ -111,8 +148,14 @@ body,
 }
 
 .cctv-popup .cctv-pop {
-  min-width: 380px;
-  max-width: 496px;
+  min-width: min(380px, calc(100vw - 48px));
+  max-width: min(496px, calc(100vw - 32px));
+}
+
+@media (max-width: 480px) {
+  .cctv-data-wide {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cctv-popup .cctv-actions {
@@ -121,7 +164,7 @@ body,
 }
 
 .cctv-popup .leaflet-popup-content-wrapper {
-  background: linear-gradient(180deg, rgba(16, 58, 102, 0.96) 0%, rgba(6, 27, 54, 0.98) 100%);
+  background: rgba(8, 32, 63, 0.98);
   color: #f0f7ff;
   border: 1px solid rgba(92, 169, 216, 0.65);
   border-radius: 12px;
@@ -149,10 +192,8 @@ body,
 }
 
 .cctv-kicker {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: #63e6ff;
   margin-bottom: 2px;
 }
@@ -174,9 +215,9 @@ body,
 }
 
 .cctv-status {
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: rgba(148, 163, 184, 0.2);
   color: #e2e8f0;
@@ -236,8 +277,9 @@ body,
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 5px 8px;
-  border-radius: 7px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
   border: 1px solid rgba(92, 169, 216, 0.45);
   background: rgba(9, 36, 68, 0.85);
   color: #d6ebff;
@@ -247,7 +289,7 @@ body,
 }
 
 .cctv-choice.active {
-  background: linear-gradient(180deg, #13b5fc 0%, #0763ae 100%);
+  background: #0b78c7;
   color: #ffffff;
   border-color: #7ee3ff;
 }
@@ -298,7 +340,7 @@ body,
 
 .cctv-count-time,
 .cctv-note {
-  font-size: 10.5px;
+  font-size: 11px;
   color: #a9cbe8;
   margin-top: 4px;
 }
@@ -324,8 +366,9 @@ body,
 .cctv-edit {
   margin-top: 6px;
   width: 100%;
-  padding: 5px 8px;
-  border-radius: 7px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
   border: 1px solid rgba(92, 169, 216, 0.45);
   background: rgba(14, 58, 102, 0.8);
   color: #e4f2ff;
@@ -340,6 +383,6 @@ body,
 
 .cctv-hint {
   margin-top: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: #7ef0ff;
 }

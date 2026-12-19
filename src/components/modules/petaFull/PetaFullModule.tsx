@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getGeoLevel, hasPermission } from '../../../access/roleAccess';
-import { api } from '../../../api/client';
+import { api, subscribeApiError } from '../../../api/client';
 import { useApp } from '../../../context/AppContext';
 import { INDONESIA_PROVINCES, INDONESIA_REGENCIES } from '../../../data/indonesiaRegion';
 import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
@@ -211,6 +211,8 @@ export const PetaFullModule: React.FC = () => {
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
   const [headerSaved, setHeaderSaved] = useState(false);
+  const [headerError, setHeaderError] = useState('');
+  const [apiError, setApiError] = useState<string | null>(null);
   const [fontScale, setFontScale] = useState<'100' | '112' | '125'>(() => {
     const saved = localStorage.getItem('satupeta_font_scale');
     return saved === '112' || saved === '125' ? saved : '100';
@@ -470,6 +472,23 @@ export const PetaFullModule: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    return subscribeApiError((msg) => setApiError(msg));
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (openFilter) setOpenFilter(null);
+      if (profileMenuOpen) setProfileMenuOpen(false);
+      if (fontMenuOpen) setFontMenuOpen(false);
+      if (showLayers) setShowLayers(false);
+      if (mapFull && !document.fullscreenElement) setMapFull(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openFilter, profileMenuOpen, fontMenuOpen, showLayers, mapFull]);
+
+  useEffect(() => {
     localStorage.setItem('satupeta_font_scale', fontScale);
     document.documentElement.style.fontSize = `${fontScale}%`;
     return () => {
@@ -708,7 +727,7 @@ export const PetaFullModule: React.FC = () => {
           lat: row.lat,
           lng: row.lng,
           title: row.road || row.rawan || row.sub_label || 'Titik Gangguan',
-          detail: row.detail || [row.faktor, row.penyebab].filter(Boolean).join(' — ') || row.sub_label,
+          detail: row.detail || [row.faktor, row.penyebab].filter(Boolean).join(', ') || row.sub_label,
           kicker: row.sub_label || row.rawan || 'Gangguan',
           status: row.tingkat_label || row.tingkat || 'Aktif',
           place: areaText || row.coord || `${row.lat.toFixed(5)}, ${row.lng.toFixed(5)}`,
@@ -1201,7 +1220,7 @@ export const PetaFullModule: React.FC = () => {
     >
       <style>{`
         .command-osm-map.leaflet-container { background: #041531; }
-        .command-osm-map .leaflet-interactive:focus { outline: none; }
+        .command-osm-map .leaflet-interactive:focus-visible { outline: 2px solid #f7ca17; outline-offset: 2px; }
         .command-osm-map .leaflet-control-attribution { font-size: 10px; background: rgba(4, 20, 40, 0.72); color: #d7e9ff; }
         .command-osm-map .leaflet-control-attribution a { color: #7af0ff; }
         .command-risk-tip { font-weight: 700; }
@@ -1253,9 +1272,9 @@ export const PetaFullModule: React.FC = () => {
               />
             ) : null}
             <div className="min-w-0 leading-tight">
-              <p className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
+              <h1 className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
                 {HEADER_TITLE}
-              </p>
+              </h1>
               <p className="truncate text-[11px] font-medium text-[#9dd4ff] xl:text-xs 2xl:text-sm">
                 {HEADER_SUBTITLE}
               </p>
@@ -1265,15 +1284,19 @@ export const PetaFullModule: React.FC = () => {
         <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 2xl:gap-2">
           {/* Tab Navigasi (hanya tampil bila user punya lebih dari 1 tab) */}
           {navTabs.length > 1 ? (
-            <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5 sm:min-h-[36px] sm:flex-nowrap sm:rounded-full 2xl:min-h-[40px]">
+            <nav
+              aria-label="Navigasi utama"
+              className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-xl border border-[#0c4892] bg-[#041531] p-0.5 sm:min-h-[36px] sm:flex-nowrap sm:rounded-full 2xl:min-h-[40px]"
+            >
               {navTabs.map((tab) => {
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`h-[30px] whitespace-nowrap rounded-full px-2.5 text-[12px] transition 2xl:h-[36px] 2xl:px-3.5 2xl:text-[13.5px] ${active
+                    className={`min-h-[44px] whitespace-nowrap rounded-full px-2.5 text-[12px] transition lg:min-h-[32px] 2xl:min-h-[36px] 2xl:px-3.5 2xl:text-[13.5px] ${active
                       ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
                       : 'font-medium text-[#e8f2ff] hover:bg-white/10'
                       }`}
@@ -1282,7 +1305,7 @@ export const PetaFullModule: React.FC = () => {
                   </button>
                 );
               })}
-            </div>
+            </nav>
           ) : null}
 
           {/* Filter Provinsi & Kab/Kota */}
@@ -1332,12 +1355,12 @@ export const PetaFullModule: React.FC = () => {
             aria-pressed={weatherMode}
             title={
               weather
-                ? `Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C) — Klik untuk mode prediksi cuaca BMKG`
+                ? `Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C), klik untuk mode prediksi cuaca BMKG`
                 : 'Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG'
             }
-            className={`flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] transition 2xl:h-[40px] 2xl:gap-2 2xl:px-3 2xl:text-[12.5px] ${weatherMode
-              ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white shadow-[0_0_12px_rgba(56,189,248,0.45)]'
-              : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#38bdf8]'
+            className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] transition lg:min-h-[36px] 2xl:min-h-[40px] 2xl:gap-2 2xl:px-3 2xl:text-[12.5px] ${weatherMode
+              ? 'border-[#38bdf8] bg-[#0369a1] text-white'
+              : 'border-[#0c4892] bg-[#041531] text-[#f5f8ff] hover:border-[#38bdf8]'
               }`}
           >
             <span className="text-[15px] leading-none 2xl:text-[16px]">{weather ? weatherMeta(weather.code).icon : '🌦️'}</span>
@@ -1362,10 +1385,12 @@ export const PetaFullModule: React.FC = () => {
                     setFontMenuOpen((v) => !v);
                     setProfileMenuOpen(false);
                   }}
+                  aria-label="Pengaturan Header & Logo (SuperAdmin)"
+                  aria-expanded={fontMenuOpen}
                   title="Pengaturan Header & Logo (SuperAdmin)"
-                  className={`flex h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold transition 2xl:h-[40px] 2xl:px-3 2xl:text-[12.5px] ${fontMenuOpen
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold transition lg:min-h-[36px] 2xl:min-h-[40px] 2xl:px-3 2xl:text-[12.5px] ${fontMenuOpen
                     ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
-                    : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
+                    : 'border-[#0c4892] bg-[#041531] text-[#f5f8ff] hover:border-[#ffc61b]'
                     }`}
                 >
                   <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1395,11 +1420,16 @@ export const PetaFullModule: React.FC = () => {
                                 if (typeof reader.result === 'string') {
                                   const dataUrl = reader.result;
                                   setHeaderLogo(dataUrl);
-                                  void api.saveHeaderSettings({
-                                    title: HEADER_TITLE,
-                                    subtitle: HEADER_SUBTITLE,
-                                    logo: dataUrl,
-                                  });
+                                  setHeaderError('');
+                                  void api
+                                    .saveHeaderSettings({
+                                      title: HEADER_TITLE,
+                                      subtitle: HEADER_SUBTITLE,
+                                      logo: dataUrl,
+                                    })
+                                    .catch((err) => {
+                                      setHeaderError(err instanceof Error ? err.message : 'Gagal menyimpan logo.');
+                                    });
                                 }
                               };
                               reader.readAsDataURL(file);
@@ -1426,6 +1456,7 @@ export const PetaFullModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
+                          setHeaderError('');
                           void api
                             .saveHeaderSettings({
                               title: HEADER_TITLE,
@@ -1435,12 +1466,20 @@ export const PetaFullModule: React.FC = () => {
                             .then(() => {
                               setHeaderSaved(true);
                               window.setTimeout(() => setHeaderSaved(false), 2000);
+                            })
+                            .catch((err) => {
+                              setHeaderError(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan header.');
                             });
                         }}
                         className="mt-0.5 w-full rounded-lg bg-[#1594e6] px-2.5 py-1.5 text-[12px] font-bold text-white transition hover:bg-[#0d7ec9]"
                       >
                         {headerSaved ? 'Tersimpan ✓' : 'Simpan Logo'}
                       </button>
+                      {headerError ? (
+                        <p role="alert" className="mt-1 text-[11px] font-semibold text-red-600">
+                          {headerError}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 ) : null}
@@ -1455,15 +1494,22 @@ export const PetaFullModule: React.FC = () => {
                 setProfileMenuOpen((v) => !v);
                 setStatusMenuOpen(false);
               }}
-              className="flex h-[38px] items-center gap-2 rounded-[25px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] pl-1.5 pr-2.5 hover:border-[#198cda] 2xl:h-[48px] 2xl:gap-2.5 2xl:pl-2 2xl:pr-3"
+              aria-expanded={profileMenuOpen}
+              aria-label={`Menu profil ${currentUser.nama}`}
+              className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#0c4892] bg-[#041531] pl-1.5 pr-2.5 hover:border-[#198cda] lg:min-h-[38px] 2xl:min-h-[48px] 2xl:gap-2.5 2xl:pl-2 2xl:pr-3"
               data-node-id="2:35"
             >
-              <div className="relative size-[30px] shrink-0 overflow-hidden rounded-full border border-[#ffc61b]/50 2xl:size-[38px]">
-                <img
-                  src="/figma-tmc/72e2543261caac04.png"
-                  alt={currentUser.nama}
-                  className="pointer-events-none absolute h-[1622.41%] max-w-none left-[-2489.66%] top-[-36.21%] w-[2882.76%]"
-                />
+              <div
+                aria-hidden="true"
+                className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-[#ffc61b]/60 bg-[#0b3b75] text-[12px] font-bold text-[#ffe270] 2xl:size-[38px] 2xl:text-[13.5px]"
+              >
+                {(currentUser.nama || 'OP')
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => p[0] || '')
+                  .join('')
+                  .toUpperCase() || 'OP'}
               </div>
               <div className="hidden text-left leading-tight xl:block">
                 <p className="max-w-[95px] truncate text-[13px] font-bold text-[#f5f8ff] 2xl:max-w-[115px] 2xl:text-[15px]">{currentUser.nama}</p>
@@ -1586,6 +1632,22 @@ export const PetaFullModule: React.FC = () => {
         </div>
       </header>
 
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {apiError ? (
+        <div
+          role="alert"
+          className="mx-3 mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-[#ff6b64]/70 bg-[#521622] px-3 py-1.5 text-[12px] text-[#ffd1ce]"
+        >
+          <span>{apiError}</span>
+          <button
+            type="button"
+            onClick={() => setApiError(null)}
+            className="min-h-[32px] shrink-0 rounded-md px-2 text-[11.5px] font-semibold text-[#ffe270] hover:bg-white/10"
+          >
+            Tutup
+          </button>
+        </div>
+      ) : null}
       {activeTab === 'laporan' ? (
         <ExecutiveReportPanel
           areaLabel={areaShort}
@@ -1648,7 +1710,7 @@ export const PetaFullModule: React.FC = () => {
                 <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.outVal}</p>
                 <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Keluar (OUT)</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.outPct.up ? 'text-[#ff6b64]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.outPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
                 {kpi.outPct.text}
               </span>
             </div>
@@ -1700,10 +1762,10 @@ export const PetaFullModule: React.FC = () => {
                     setFilterMode('periode');
                   }}
                   aria-label="Filter periode waktu"
-                  className={`h-[38px] cursor-pointer appearance-none rounded-[12px] border pl-7 pr-6 text-[12px] font-bold shadow-sm transition focus:outline-none 2xl:h-[44px] 2xl:pl-8 2xl:pr-7 2xl:text-[13px] ${
+                  className={`min-h-[44px] cursor-pointer appearance-none rounded-xl border pl-7 pr-6 text-[12px] font-bold shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17] lg:min-h-[38px] 2xl:min-h-[44px] 2xl:pl-8 2xl:pr-7 2xl:text-[13px] ${
                     filterMode === 'periode'
                       ? 'border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#111920] hover:brightness-105'
-                      : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#9dd4ff] hover:border-[#198cda]'
+                      : 'border-[#0c4892] bg-[#041531] text-[#9dd4ff] hover:border-[#198cda]'
                   }`}
                 >
                   {filterMode !== 'periode' ? (
@@ -1723,8 +1785,9 @@ export const PetaFullModule: React.FC = () => {
                 type="button"
                 onClick={toggleMapFull}
                 title={mapFull ? 'Keluar layar penuh' : 'Layar penuh'}
+                aria-label={mapFull ? 'Keluar layar penuh' : 'Layar penuh'}
                 aria-pressed={mapFull}
-                className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] border border-[#198cda] bg-[#051d43] hover:bg-[#0b2c63] 2xl:size-[44px] 2xl:rounded-[12px]"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#198cda] bg-[#051d43] hover:bg-[#0b2c63] lg:size-[38px] lg:min-h-0 lg:min-w-0 2xl:size-[44px]"
               >
                 <img src="/figma-tmc/ff0d4eaac47de269.svg" alt="" className="size-[19px] 2xl:size-[22px]" />
               </button>
@@ -1794,7 +1857,7 @@ export const PetaFullModule: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedMapCctvName('')}
                       title="Reset filter CCTV ke seluruh wilayah"
-                      className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#ffc61b]/70 bg-[#041531]/95 px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg backdrop-blur-sm hover:bg-[#0b2c63]"
+                      className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#ffc61b]/70 bg-[#041531] px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg hover:bg-[#0b2c63] lg:min-h-[38px]"
                     >
                       <span className="max-w-[200px] truncate">CCTV: {selectedMapCctvName}</span>
                       <span>✕</span>
@@ -1802,13 +1865,14 @@ export const PetaFullModule: React.FC = () => {
                   ) : null}
                 </div>
 
-                <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
+                <div className="flex min-h-[44px] items-center overflow-hidden rounded-lg border border-[#0b70b9] bg-[#041531] shadow-lg lg:min-h-[38px]">
                   {MAP_MODES.map((m, idx) => (
                     <button
                       key={m.id}
                       type="button"
+                      aria-pressed={mapBasemap === m.id}
                       onClick={() => setMapBasemap(m.id)}
-                      className={`px-2.5 py-1.5 text-[12px] font-bold transition ${idx ? 'border-l border-[#0b70b9]/50' : ''
+                      className={`min-h-[44px] px-2.5 py-1.5 text-[12px] font-bold transition lg:min-h-[38px] ${idx ? 'border-l border-[#0b70b9]/50' : ''
                         } ${mapBasemap === m.id
                           ? 'bg-[#ffc61b] text-[#09182a]'
                           : 'text-[#d7e9ff] hover:bg-white/10'
@@ -1831,9 +1895,11 @@ export const PetaFullModule: React.FC = () => {
                   <button
                     key={btn.label}
                     type="button"
+                    aria-label={btn.label}
+                    aria-pressed={btn.active}
                     title={btn.label}
                     onClick={btn.onClick}
-                    className={`flex size-[44px] items-center justify-center rounded-[11px] border border-[#0b70b9] transition ${btn.active ? 'bg-[#0c3f7a]' : 'bg-[#041531]/95 hover:bg-[#082450]'
+                    className={`flex size-[44px] items-center justify-center rounded-xl border border-[#0b70b9] transition ${btn.active ? 'bg-[#0c3f7a]' : 'bg-[#041531]/95 hover:bg-[#082450]'
                       }`}
                   >
                     <img src={btn.icon} alt="" className="size-[24px]" />
@@ -1855,7 +1921,7 @@ export const PetaFullModule: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowLayers(false)}
-                      className="text-[11px] text-[#9ec5e8] hover:text-white"
+                      className="min-h-[44px] min-w-[44px] rounded-lg px-2 text-[12px] font-medium text-[#9ec5e8] hover:bg-white/10 hover:text-white lg:min-h-[28px] lg:min-w-0"
                     >
                       Tutup
                     </button>
@@ -1990,10 +2056,11 @@ export const PetaFullModule: React.FC = () => {
           />
         </div>
       )}
+      </main>
 
       {/* Footer — status jaringan & moto pelayanan (2:7) */}
       <footer
-        className="relative flex min-h-[38px] shrink-0 flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-b from-[#061c4a] to-[#03102e] px-3 py-1 sm:px-6 2xl:min-h-[48px] 2xl:py-1.5"
+        className="relative flex min-h-[38px] shrink-0 flex-wrap items-center justify-between gap-2 overflow-hidden bg-[#03102e] px-3 py-1 sm:px-6 2xl:min-h-[48px] 2xl:py-1.5"
         data-node-id="2:7"
       >
         <div className="absolute inset-x-0 top-0 h-[2px] bg-[#ffbc1a]" />
@@ -2002,14 +2069,6 @@ export const PetaFullModule: React.FC = () => {
           alt=""
           className="pointer-events-none absolute left-0 top-0 h-full w-auto"
         />
-
-        <div className="pointer-events-none absolute inset-y-0 left-[32%] hidden w-[46%] overflow-hidden opacity-70 lg:block">
-          <img
-            src="/figma-tmc/72e2543261caac04.png"
-            alt=""
-            className="h-[1147.56%] max-w-none -translate-x-[59.95%] -translate-y-[91.3%] w-[191.3%]"
-          />
-        </div>
 
         <div className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-1 pl-2 sm:gap-6 sm:pl-6">
           <div className="flex items-center gap-2">

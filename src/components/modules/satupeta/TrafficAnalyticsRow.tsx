@@ -293,6 +293,29 @@ export const TrafficAnalyticsRow: React.FC<{
   }, []);
 
   useEffect(() => {
+    if (!chartFull && !fullCardId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (fullFilterOpen) {
+        setFullFilterOpen(false);
+        return;
+      }
+      if (chartFull) {
+        setChartFull(false);
+        setSelectedTrafficPin(null);
+        setSelectedTrafficCluster(null);
+      }
+      if (fullCardId) {
+        setFullCardId(null);
+        setFullSubFilter('all');
+        setFullFilterOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [chartFull, fullCardId, fullFilterOpen]);
+
+  useEffect(() => {
     if (!chartFull || !selectedTrafficPin) {
       setSelectedCctvTraffic(null);
       setSelectedCctvLoading(false);
@@ -805,16 +828,19 @@ export const TrafficAnalyticsRow: React.FC<{
       {/* Modal Layar Penuh Rincian Peta Traffic (Peta + Trend + Klasifikasi per CCTV) */}
       {chartFull ? (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="traffic-chart-modal-title"
           onClick={() => {
             setChartFull(false);
             setSelectedTrafficPin(null);
             setSelectedTrafficCluster(null);
           }}
-          className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-2.5 backdrop-blur-sm sm:p-4"
+          className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/80 p-2.5 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
+            className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
             data-node-id="2:232"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5" data-node-id="2:233">
@@ -823,7 +849,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[24px]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
+                  <h3 id="traffic-chart-modal-title" className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
                     Rincian Peta Traffic &amp; Trend Arus Kendaraan
                   </h3>
                   <p className="truncate text-xs text-[#9dd4ff]">
@@ -850,7 +876,7 @@ export const TrafficAnalyticsRow: React.FC<{
                     value={timeWindow}
                     onChange={(e) => onChangeTimeWindow(e.target.value as TimeWindowId)}
                     aria-label="Filter periode waktu"
-                    className="h-[32px] cursor-pointer appearance-none rounded-full border border-[#198cda] bg-gradient-to-b from-[#072655] to-[#04183a] pl-8 pr-7 text-[12px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none"
+                    className="h-[32px] cursor-pointer appearance-none rounded-full border border-[#198cda] bg-[#04183a] pl-8 pr-7 text-[12px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]"
                   >
                     {TIME_WINDOWS.map((win) => (
                       <option key={win.id} value={win.id} className="bg-[#04183a] text-[#f4f8ff]">
@@ -1257,7 +1283,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                 onFocus={() => setHoveredSlot(idx)}
                                 onClick={() => setSelectedSlot(idx)}
                                 aria-label={`Fokus ${pt.label}`}
-                                className="group absolute inset-y-0 z-30 -translate-x-1/2 cursor-pointer focus:outline-none"
+                                className="group absolute inset-y-0 z-30 -translate-x-1/2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]"
                                 style={{
                                   left: `${leftPct}%`,
                                   width: `${Math.max(3, Math.min(18, slotWidthPct))}%`,
@@ -1508,19 +1534,22 @@ export const TrafficAnalyticsRow: React.FC<{
               : activeFullCard.items.filter((it) => it.subId === fullSubFilter);
           return (
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="category-detail-modal-title"
               onClick={() => {
                 setFullCardId(null);
                 setFullSubFilter('all');
                 setFullFilterOpen(false);
               }}
-              className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-2.5 backdrop-blur-sm sm:p-4"
+              className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/80 p-2.5 sm:p-4"
             >
               <div
                 onClick={(e) => {
                   e.stopPropagation();
                   if (fullFilterOpen) setFullFilterOpen(false);
                 }}
-                className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
+                className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -1528,7 +1557,9 @@ export const TrafficAnalyticsRow: React.FC<{
                       <img src={activeFullCard.icon} alt="" className="size-[24px]" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">Rincian {activeFullCard.title}</h3>
+                      <h3 id="category-detail-modal-title" className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
+                        Rincian {activeFullCard.title}
+                      </h3>
                       <p className="truncate text-xs text-[#9dd4ff]">
                         Sebaran peta marker &amp; jumlah data mutlak ({fmtNum(activeFullCard.total)} titik)
                       </p>

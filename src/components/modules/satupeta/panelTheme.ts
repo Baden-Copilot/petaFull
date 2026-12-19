@@ -13,7 +13,7 @@ export const BTN_SECONDARY =
   'bg-[#0c2b55] text-[#e8f3ff] border border-[#169ce9]/55 hover:bg-[#133b72]';
 
 export const INPUT_CLS =
-  'w-full rounded-lg border border-[#169ce9]/50 bg-[#031534] px-3 py-2 text-[13px] text-white placeholder-[#7fa6ca] outline-none focus:border-[#ffc61b]';
+  'w-full rounded-lg border border-[#169ce9]/50 bg-[#031534] px-3 py-2 text-[13px] text-white placeholder-[#7fa6ca] focus:border-[#ffc61b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80';
 
 export const LEVEL_LABELS: Record<GeoLevel, string> = {
   nasional: 'Nasional (Semua Wilayah)',

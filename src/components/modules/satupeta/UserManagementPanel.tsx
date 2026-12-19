@@ -208,15 +208,17 @@ export const UserManagementPanel: React.FC = () => {
       >
         <input
           type="text"
+          aria-label="Cari pengguna"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari nama, username, email, atau role..."
-          className="min-w-[200px] flex-1 rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-3 py-2 text-[13px] text-white placeholder-[#7fa6ca] outline-none focus:border-[#24d2ff]"
+          className="min-w-[200px] flex-1 rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-3 py-2 text-[13px] text-white placeholder-[#7fa6ca] focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80"
         />
         <select
+          aria-label="Filter Role"
           value={filterRole}
           onChange={(e) => setFilterRole(e.target.value)}
-          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white outline-none"
+          className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80"
         >
           <option value="semua">Semua Role</option>
           {roleList.map((r) => (
@@ -330,14 +332,22 @@ export const UserManagementPanel: React.FC = () => {
       </div>
 
       {showForm ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-[2px]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-modal-title"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowForm(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3"
+        >
           <form
             onSubmit={handleSubmit}
-            className="max-h-[92vh] w-full max-w-[520px] overflow-auto rounded-2xl border border-[#5ca9d8] p-4 shadow-2xl sm:p-5"
+            className="max-h-[92vh] w-full max-w-[520px] overflow-auto rounded-xl border border-[#5ca9d8] p-4 shadow-2xl sm:p-5"
             style={{ backgroundImage: PANEL_BG }}
           >
             <div className="mb-3 flex items-center justify-between border-b border-[#5ca9d8]/40 pb-2.5">
-              <h2 className="text-[16px] font-bold text-white">
+              <h2 id="user-modal-title" className="text-[16px] font-bold text-white">
                 {editing ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
               </h2>
               <button
@@ -357,8 +367,11 @@ export const UserManagementPanel: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Nama Lengkap *</label>
+                <label htmlFor="user-nama" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Nama Lengkap *
+                </label>
                 <input
+                  id="user-nama"
                   type="text"
                   value={form.nama}
                   onChange={(e) => setForm((p) => ({ ...p, nama: e.target.value }))}
@@ -368,8 +381,11 @@ export const UserManagementPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Username *</label>
+                <label htmlFor="user-username" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Username *
+                </label>
                 <input
+                  id="user-username"
                   type="text"
                   value={form.username}
                   onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
@@ -379,8 +395,11 @@ export const UserManagementPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Email</label>
+                <label htmlFor="user-email" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Email
+                </label>
                 <input
+                  id="user-email"
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
@@ -390,8 +409,11 @@ export const UserManagementPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Role *</label>
+                <label htmlFor="user-role" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Role *
+                </label>
                 <select
+                  id="user-role"
                   value={form.id_role}
                   onChange={(e) => setForm((p) => ({ ...p, id_role: e.target.value }))}
                   className={INPUT_CLS}
@@ -405,8 +427,11 @@ export const UserManagementPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Status</label>
+                <label htmlFor="user-status" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Status
+                </label>
                 <select
+                  id="user-status"
                   value={form.status}
                   onChange={(e) => setForm((p) => ({ ...p, status: e.target.value as 'aktif' | 'nonaktif' }))}
                   className={INPUT_CLS}
@@ -418,8 +443,11 @@ export const UserManagementPanel: React.FC = () => {
 
               {selectedFormRole && selectedFormRole.level !== 'nasional' ? (
                 <div className={selectedFormRole.level === 'provinsi' ? 'sm:col-span-2' : ''}>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Provinsi Tugas</label>
+                  <label htmlFor="user-daerah" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                    Provinsi Tugas
+                  </label>
                   <select
+                    id="user-daerah"
                     value={form.daerah}
                     onChange={(e) => {
                       const nextDaerah = e.target.value;
@@ -442,8 +470,11 @@ export const UserManagementPanel: React.FC = () => {
 
               {selectedFormRole?.level === 'kab_kota' ? (
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Kab/Kota Tugas</label>
+                  <label htmlFor="user-wilayah" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                    Kab/Kota Tugas
+                  </label>
                   <select
+                    id="user-wilayah"
                     value={form.wilayah}
                     onChange={(e) => setForm((p) => ({ ...p, wilayah: e.target.value }))}
                     className={INPUT_CLS}

@@ -360,7 +360,7 @@ export function labelDaerah(raw?: string): string {
   const text = (raw || '').trim();
   if (text && !looksLikeCode(text)) return text;
   const name = id ? getProvinceById(id)?.name : undefined;
-  return name || text || '—';
+  return name || text || '-';
 }
 
 /** Menghapus kata KABUPATEN atau KAB. agar nama wilayah tidak mengandung kata kabupaten */
@@ -384,7 +384,7 @@ export function labelWilayah(raw?: string): string {
   const text = (raw || '').trim();
   if (text && !looksLikeCode(text)) return text;
   const name = id ? findRegencyById(id)?.name : undefined;
-  return name || text || '—';
+  return name || text || '-';
 }
 
 function provinceNameFrom(raw: string): string {
@@ -416,15 +416,15 @@ function regencyNameFrom(raw: string): string {
 /** Nama provinsi BPS (untuk kolom "Provinsi", bukan nama Polda). Kode SOTK seperti PLD-560 ikut diurai ke nama. */
 export function namaProvinsi(raw?: string): string {
   const text = (raw || '').trim();
-  if (!text || text === 'ALL') return '—';
-  return provinceNameFrom(text) || (looksLikeCode(text) ? '—' : text);
+  if (!text || text === 'ALL') return '-';
+  return provinceNameFrom(text) || (looksLikeCode(text) ? '-' : text);
 }
 
 /** Nama kab/kota BPS (untuk kolom "Kab/Kota", bukan nama Polres). Kode SOTK seperti POLRES-561 ikut diurai ke nama. */
 export function namaKabKota(raw?: string): string {
   const text = (raw || '').trim();
-  if (!text || text === 'ALL') return '—';
-  return regencyNameFrom(text) || (looksLikeCode(text) ? '—' : stripKabupaten(text) || text);
+  if (!text || text === 'ALL') return '-';
+  return regencyNameFrom(text) || (looksLikeCode(text) ? '-' : stripKabupaten(text) || text);
 }
 
 /**
@@ -497,7 +497,7 @@ export function labelDaerahFromRow(row: Record<string, unknown>): string {
   if (master) return master;
   if (fallback && !looksLikeCode(fallback)) return fallback;
   const province = id ? getProvinceById(id)?.name : undefined;
-  return province || fallback || '—';
+  return province || fallback || '-';
 }
 
 /** Nama Polres dari beberapa field baris: master dulu, cadangan nama kab/kota (tanpa KABUPATEN). */
@@ -512,7 +512,7 @@ export function labelWilayahFromRow(row: Record<string, unknown>): string {
   if (master) return master;
   if (fallback && !looksLikeCode(fallback)) return fallback;
   const regency = id ? findRegencyById(id)?.name : undefined;
-  return regency || fallback || '—';
+  return regency || fallback || '-';
 }
 
 export const REGION_DAERAH: MasterDaerah[] = INDONESIA_PROVINCES.map((p) => ({

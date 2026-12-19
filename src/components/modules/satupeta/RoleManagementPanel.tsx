@@ -236,14 +236,22 @@ export const RoleManagementPanel: React.FC = () => {
       </div>
 
       {showForm ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-[2px]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="role-modal-title"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowForm(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3"
+        >
           <form
             onSubmit={handleSubmit}
-            className="max-h-[92vh] w-full max-w-[520px] overflow-auto rounded-2xl border border-[#5ca9d8] p-4 shadow-2xl sm:p-5"
+            className="max-h-[92vh] w-full max-w-[520px] overflow-auto rounded-xl border border-[#5ca9d8] p-4 shadow-2xl sm:p-5"
             style={{ backgroundImage: PANEL_BG }}
           >
             <div className="mb-3 flex items-center justify-between border-b border-[#5ca9d8]/40 pb-2.5">
-              <h2 className="text-[16px] font-bold text-white">
+              <h2 id="role-modal-title" className="text-[16px] font-bold text-white">
                 {editing ? 'Edit Role' : 'Tambah Role Baru'}
               </h2>
               <button
@@ -263,8 +271,11 @@ export const RoleManagementPanel: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Nama Role *</label>
+                <label htmlFor="role-nama" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Nama Role *
+                </label>
                 <input
+                  id="role-nama"
                   type="text"
                   value={form.nama_role}
                   onChange={(e) => setForm((p) => ({ ...p, nama_role: e.target.value }))}
@@ -274,8 +285,11 @@ export const RoleManagementPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Kode Role *</label>
+                <label htmlFor="role-kode" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Kode Role *
+                </label>
                 <input
+                  id="role-kode"
                   type="text"
                   value={form.kode_role}
                   onChange={(e) => setForm((p) => ({ ...p, kode_role: e.target.value }))}
@@ -285,8 +299,11 @@ export const RoleManagementPanel: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Tingkat Wilayah</label>
+                <label htmlFor="role-level" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Tingkat Wilayah
+                </label>
                 <select
+                  id="role-level"
                   value={form.level}
                   onChange={(e) => setForm((p) => ({ ...p, level: e.target.value as GeoLevel }))}
                   className={INPUT_CLS}
@@ -298,8 +315,11 @@ export const RoleManagementPanel: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">Deskripsi</label>
+                <label htmlFor="role-deskripsi" className="mb-1 block text-[11px] font-semibold text-[#b4d6f4]">
+                  Deskripsi
+                </label>
                 <input
+                  id="role-deskripsi"
                   type="text"
                   value={form.deskripsi}
                   onChange={(e) => setForm((p) => ({ ...p, deskripsi: e.target.value }))}
@@ -309,7 +329,7 @@ export const RoleManagementPanel: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-[11px] font-semibold text-[#b4d6f4]">Hak Akses Modul</label>
+                <p className="mb-1.5 block text-[11px] font-semibold text-[#b4d6f4]">Hak Akses Modul</p>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {ALL_PERMISSIONS.map((perm) => {
                     const checked = form.permissions.includes(perm.key);
