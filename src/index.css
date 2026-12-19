@@ -21,9 +21,14 @@
   select:focus-visible,
   input:focus-visible,
   textarea:focus-visible,
-  [tabindex]:focus-visible {
+  [tabindex]:not(.leaflet-interactive):focus-visible {
     outline: 2px solid #f7ca17;
     outline-offset: 2px;
+  }
+
+  .command-osm-map path.leaflet-interactive:focus,
+  .command-osm-map path.leaflet-interactive:focus-visible {
+    outline: none !important;
   }
 }
 

@@ -1229,7 +1229,9 @@ export const PetaFullModule: React.FC = () => {
     >
       <style>{`
         .command-osm-map.leaflet-container { background: #041531; }
-        .command-osm-map .leaflet-interactive:focus-visible { outline: 2px solid #f7ca17; outline-offset: 2px; }
+        .command-osm-map path.leaflet-interactive:focus,
+        .command-osm-map path.leaflet-interactive:focus-visible { outline: none; }
+        .command-osm-map .leaflet-marker-icon.leaflet-interactive:focus-visible { outline: 2px solid #f7ca17; outline-offset: 2px; }
         .command-osm-map .leaflet-control-attribution { font-size: 10px; background: rgba(4, 20, 40, 0.72); color: #d7e9ff; }
         .command-osm-map .leaflet-control-attribution a { color: #7af0ff; }
         .command-risk-tip { font-weight: 700; }
