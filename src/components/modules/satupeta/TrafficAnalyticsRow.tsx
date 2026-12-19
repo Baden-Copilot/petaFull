@@ -982,13 +982,19 @@ export const TrafficAnalyticsRow: React.FC<{
                       <p className="text-[10.5px] text-[#9dd4ff]">Total Arus</p>
                       <p className="text-sm font-bold tabular-nums text-[#f4f8ff]">{fmtNum(modalVehicleData.total)}</p>
                     </div>
-                    <div className="rounded-[10px] border border-[#22c55e]/50 bg-[#063d28]/70 px-2.5 py-1">
-                      <p className="text-[10.5px] text-[#bbf7d0]">Masuk (IN)</p>
-                      <p className="text-sm font-bold tabular-nums text-[#4ade80]">{fmtNum(modalSeriesTotals.inSum)}</p>
+                    <div className="flex items-center gap-2 rounded-[10px] border border-[#22c55e]/50 bg-[#063d28]/70 px-2.5 py-1">
+                      <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-6 shrink-0 rounded object-contain" />
+                      <div className="min-w-0">
+                        <p className="truncate text-[10.5px] text-[#bbf7d0]">Masuk (IN)</p>
+                        <p className="text-sm font-bold tabular-nums text-[#4ade80]">{fmtNum(modalSeriesTotals.inSum)}</p>
+                      </div>
                     </div>
-                    <div className="rounded-[10px] border border-[#ef4444]/50 bg-[#3d1018]/70 px-2.5 py-1">
-                      <p className="text-[10.5px] text-[#fecaca]">Keluar (OUT)</p>
-                      <p className="text-sm font-bold tabular-nums text-[#ff6b64]">{fmtNum(modalSeriesTotals.outSum)}</p>
+                    <div className="flex items-center gap-2 rounded-[10px] border border-[#ef4444]/50 bg-[#3d1018]/70 px-2.5 py-1">
+                      <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-6 shrink-0 rounded object-contain" />
+                      <div className="min-w-0">
+                        <p className="truncate text-[10.5px] text-[#fecaca]">Keluar (OUT)</p>
+                        <p className="text-sm font-bold tabular-nums text-[#ff6b64]">{fmtNum(modalSeriesTotals.outSum)}</p>
+                      </div>
                     </div>
                   </div>
 
@@ -1208,7 +1214,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                   {showInLine ? (
                                     <div className="flex items-center justify-between gap-3">
                                       <span className="flex items-center gap-1.5 text-[#bbf7d0]">
-                                        <span className="size-2 rounded-full bg-[#22c55e] shadow-[0_0_6px_rgba(34,197,94,0.8)]" />
+                                        <img src="/figma-tmc/icon-in.png" alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
                                         Masuk (IN)
                                       </span>
                                       <span className="font-bold tabular-nums text-[#4ade80]">
@@ -1219,7 +1225,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                   {showOutLine ? (
                                     <div className="flex items-center justify-between gap-3">
                                       <span className="flex items-center gap-1.5 text-[#fecaca]">
-                                        <span className="size-2 rounded-full bg-[#ef4444] shadow-[0_0_6px_rgba(239,68,68,0.8)]" />
+                                        <img src="/figma-tmc/icon-out.png" alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
                                         Keluar (OUT)
                                       </span>
                                       <span className="font-bold tabular-nums text-[#ff6b64]">
@@ -1308,6 +1314,7 @@ export const TrafficAnalyticsRow: React.FC<{
                           >
                             ✓
                           </span>
+                          <img src="/figma-tmc/icon-in.png" alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
                           <span>Arus Masuk (IN)</span>
                         </button>
                         <button
@@ -1324,6 +1331,7 @@ export const TrafficAnalyticsRow: React.FC<{
                           >
                             ✓
                           </span>
+                          <img src="/figma-tmc/icon-out.png" alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
                           <span>Arus Keluar (OUT)</span>
                         </button>
                       </div>
