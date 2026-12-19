@@ -9,23 +9,15 @@ import {
 } from '../../../utils/poiCategory';
 import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from '../petaFull/CommandOsmMap';
 
-export type TimeWindowId = '1h' | '6h' | '12h' | '24h' | 'daily' | 'monthly' | 'yearly';
+export type TimeWindowId = 'daily' | 'monthly' | 'yearly';
 
 export const TIME_WINDOWS: Array<{ id: TimeWindowId; label: string }> = [
-  { id: '1h', label: '1 Jam' },
-  { id: '6h', label: '6 Jam' },
-  { id: '12h', label: '12 Jam' },
-  { id: '24h', label: '24 Jam' },
   { id: 'daily', label: 'Hari' },
   { id: 'monthly', label: 'Bulanan' },
   { id: 'yearly', label: 'Tahunan' },
 ];
 
 export function timeWindowMinutes(window: TimeWindowId): number {
-  if (window === '1h') return 60;
-  if (window === '6h') return 360;
-  if (window === '12h') return 720;
-  if (window === '24h') return 1440;
   if (window === 'daily') return 1440 * 7;
   if (window === 'monthly') return 1440 * 30;
   return 1440 * 365;
@@ -34,9 +26,6 @@ export function timeWindowMinutes(window: TimeWindowId): number {
 export function timeWindowDateSpan(window: TimeWindowId, start: string, end: string): { from: string; to: string } {
   const from = start && end && end < start ? end : start;
   const to = start && end && end < start ? start : (end || start);
-  if (window !== 'daily' && window !== 'monthly' && window !== 'yearly') {
-    return { from, to };
-  }
   if (from && to && from !== to) return { from, to };
   const base = to ? new Date(`${to}T00:00:00`) : new Date();
   if (Number.isNaN(base.getTime())) return { from, to };
@@ -76,27 +65,7 @@ type SeriesPoint = {
   endMs: number;
 };
 
-const WINDOW_SLOTS: Record<'1h' | '6h' | '12h' | '24h', { durationMin: number; stepMin: number; labelEvery: number }> = {
-  '1h': { durationMin: 60, stepMin: 1, labelEvery: 10 },
-  '6h': { durationMin: 360, stepMin: 60, labelEvery: 1 },
-  '12h': { durationMin: 720, stepMin: 120, labelEvery: 1 },
-  '24h': { durationMin: 1440, stepMin: 240, labelEvery: 1 },
-};
-
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function fmtHm(date: Date): string {
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-}
-
-function floorToStep(date: Date, stepMin: number): Date {
-  const ms = stepMin * 60 * 1000;
-  return new Date(Math.floor(date.getTime() / ms) * ms);
-}
 
 function buildTimeSlots(window: TimeWindowId, now = new Date()): SeriesPoint[] {
   if (window === 'daily' || window === 'monthly') {
@@ -113,31 +82,16 @@ function buildTimeSlots(window: TimeWindowId, now = new Date()): SeriesPoint[] {
       };
     });
   }
-  if (window === 'yearly') {
-    return Array.from({ length: 12 }, (_, i) => {
-      const offset = 11 - i;
-      const start = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-      const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
-      return {
-        label: `${SHORT_MONTHS[start.getMonth()] || ''} ${String(start.getFullYear()).slice(-2)}`,
-        inVal: 0,
-        outVal: 0,
-        startMs: start.getTime(),
-        endMs: end.getTime(),
-      };
-    });
-  }
-  const { durationMin, stepMin } = WINDOW_SLOTS[window];
-  const end = floorToStep(now, stepMin);
-  const count = Math.max(1, Math.round(durationMin / stepMin));
-  return Array.from({ length: count }, (_, i) => {
-    const start = new Date(end.getTime() - (count - 1 - i) * stepMin * 60 * 1000);
+  return Array.from({ length: 12 }, (_, i) => {
+    const offset = 11 - i;
+    const start = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
     return {
-      label: fmtHm(start),
+      label: `${SHORT_MONTHS[start.getMonth()] || ''} ${String(start.getFullYear()).slice(-2)}`,
       inVal: 0,
       outVal: 0,
       startMs: start.getTime(),
-      endMs: start.getTime() + stepMin * 60 * 1000,
+      endMs: end.getTime(),
     };
   });
 }
@@ -361,50 +315,6 @@ export const TrafficAnalyticsRow: React.FC<{
     }
 
     if (Array.isArray(trendPoints) && trendPoints.length > 0) {
-      if (timeWindow === '1h') {
-        const populated: number[] = [];
-        for (const pt of trendPoints) {
-          const label = String(pt.label || '').trim();
-          const bIdx = buckets.findIndex((slot) => slot.label === label);
-          if (bIdx >= 0) {
-            buckets[bIdx].inVal += Number(pt.inVal || 0);
-            buckets[bIdx].outVal += Number(pt.outVal || 0);
-            populated.push(bIdx);
-          }
-        }
-        if (populated.length === 0) {
-          const totalPts = trendPoints.length;
-          trendPoints.forEach((pt, idx) => {
-            const targetIdx =
-              totalPts === 1
-                ? buckets.length - 1
-                : Math.round((idx / (totalPts - 1)) * (buckets.length - 1));
-            buckets[targetIdx].inVal += Number(pt.inVal || 0);
-            buckets[targetIdx].outVal += Number(pt.outVal || 0);
-            populated.push(targetIdx);
-          });
-        }
-        // Haluskan celah kosong antar titik agar grafik tidak berbentuk paku tajam
-        const uniq = Array.from(new Set(populated)).sort((a, b) => a - b);
-        if (uniq.length >= 2 && uniq.length < buckets.length / 2) {
-          for (let k = 0; k < uniq.length - 1; k++) {
-            const start = uniq[k];
-            const end = uniq[k + 1];
-            const span = end - start;
-            if (span <= 1) continue;
-            const aIn = buckets[start].inVal;
-            const bIn = buckets[end].inVal;
-            const aOut = buckets[start].outVal;
-            const bOut = buckets[end].outVal;
-            for (let j = start + 1; j < end; j++) {
-              const t = (j - start) / span;
-              buckets[j].inVal = aIn + (bIn - aIn) * t;
-              buckets[j].outVal = aOut + (bOut - aOut) * t;
-            }
-          }
-        }
-        return buckets;
-      }
       return trendPoints.map((pt, idx) => ({
         label: String(pt.label || ''),
         inVal: Number(pt.inVal || 0),
@@ -691,30 +601,6 @@ export const TrafficAnalyticsRow: React.FC<{
     if (!selectedTrafficPin) return buckets;
     const apiTrend = selectedCctvTraffic?.trend;
     if (Array.isArray(apiTrend) && apiTrend.length > 0) {
-      if (timeWindow === '1h') {
-        const populated: number[] = [];
-        for (const pt of apiTrend) {
-          const label = String(pt.label || '').trim();
-          const bIdx = buckets.findIndex((slot) => slot.label === label);
-          if (bIdx >= 0) {
-            buckets[bIdx].inVal += Number(pt.inVal || 0);
-            buckets[bIdx].outVal += Number(pt.outVal || 0);
-            populated.push(bIdx);
-          }
-        }
-        if (populated.length === 0) {
-          const totalPts = apiTrend.length;
-          apiTrend.forEach((pt, idx) => {
-            const targetIdx =
-              totalPts === 1
-                ? buckets.length - 1
-                : Math.round((idx / (totalPts - 1)) * (buckets.length - 1));
-            buckets[targetIdx].inVal += Number(pt.inVal || 0);
-            buckets[targetIdx].outVal += Number(pt.outVal || 0);
-          });
-        }
-        return buckets;
-      }
       return apiTrend.map((pt, idx) => ({
         label: String(pt.label || ''),
         inVal: Number(pt.inVal || 0),
@@ -854,24 +740,22 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#1594e6]/35 bg-[#04183a]/85 p-1">
-                  {TIME_WINDOWS.map((win) => {
-                    const active = win.id === timeWindow;
-                    return (
-                      <button
-                        key={win.id}
-                        type="button"
-                        onClick={() => onChangeTimeWindow(win.id)}
-                        className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2 text-[11px] font-bold transition sm:px-2.5 sm:text-[11.5px] ${
-                          active
-                            ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
-                            : 'text-[#d7e9ff] hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
+                <div className="relative">
+                  <select
+                    value={timeWindow}
+                    onChange={(e) => onChangeTimeWindow(e.target.value as TimeWindowId)}
+                    aria-label="Filter periode waktu"
+                    className="h-[32px] cursor-pointer appearance-none rounded-full border border-[#1594e6]/50 bg-[#04183a] pl-3.5 pr-8 text-[12px] font-bold text-[#ffe270] outline-none transition hover:border-[#38bdf8] focus:border-[#ffc61b]"
+                  >
+                    {TIME_WINDOWS.map((win) => (
+                      <option key={win.id} value={win.id} className="bg-[#04183a] text-[#f4f8ff]">
                         {win.label}
-                      </button>
-                    );
-                  })}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[#9dd4ff]">
+                    ▾
+                  </span>
                 </div>
                 <button
                   type="button"
