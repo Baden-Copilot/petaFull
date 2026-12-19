@@ -1618,20 +1618,6 @@ export const TrafficAnalyticsRow: React.FC<{
             <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">
               Peta CCTV
             </h3>
-            {comparisonBadges?.traffic ? (
-              <span
-                title={`${comparisonBadges.label || 'vs Periode Sebelumnya'} (Sebelumnya: ${fmtNum(Number(comparisonBadges.traffic.previous || 0))})`}
-                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                  comparisonBadges.traffic.pct === 0
-                    ? 'bg-[#64748b]/25 text-[#cbd5e1]'
-                    : comparisonBadges.traffic.up
-                      ? 'bg-[#10b981]/20 text-[#34d399]'
-                      : 'bg-[#ef4444]/20 text-[#f87171]'
-                }`}
-              >
-                {comparisonBadges.traffic.text}
-              </span>
-            ) : null}
           </div>
           <button
             type="button"
@@ -1675,8 +1661,8 @@ export const TrafficAnalyticsRow: React.FC<{
               <div key={row.label} className="flex items-center gap-1.5 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:gap-2 2xl:text-[12.5px]">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.color }} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
-                  {fmtNum(row.count)} ({row.pct}%)
+                <span className="shrink-0 font-bold tabular-nums text-[#e6f1ff]">
+                  {fmtNum(row.count)}
                 </span>
               </div>
             ))}
@@ -2085,26 +2071,6 @@ export const TrafficAnalyticsRow: React.FC<{
               <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
                 <img src={card.icon} alt="" className="size-[18px] shrink-0 2xl:size-[22px]" />
                 <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">{card.title}</h3>
-                {(() => {
-                  const badge = comparisonBadges?.[card.id];
-                  if (!badge) return null;
-                  const isGangguan = card.id === 'gangguan';
-                  const positiveTone = isGangguan ? !badge.up : badge.up;
-                  return (
-                    <span
-                      title={`${comparisonBadges?.label || 'vs Periode Sebelumnya'} (Sebelumnya: ${fmtNum(Number(badge.previous || 0))})`}
-                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                        badge.pct === 0
-                          ? 'bg-[#64748b]/25 text-[#cbd5e1]'
-                          : positiveTone
-                            ? 'bg-[#10b981]/20 text-[#34d399]'
-                            : 'bg-[#ef4444]/20 text-[#f87171]'
-                      }`}
-                    >
-                      {badge.text}
-                    </span>
-                  );
-                })()}
               </div>
               <button
                 type="button"
