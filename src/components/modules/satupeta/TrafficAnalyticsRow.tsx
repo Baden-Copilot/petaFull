@@ -17,6 +17,28 @@ export const TIME_WINDOWS: Array<{ id: TimeWindowId; label: string }> = [
   { id: '24h', label: '24 Jam' },
 ];
 
+const TRAFFIC_MODAL_LAYERS: Record<string, boolean> = {
+  streaming: true,
+  traffic: true,
+  poi: false,
+  laka: false,
+  langgar: false,
+  perlambatan: false,
+  pidana: false,
+  blackspot: false,
+  troublespot: false,
+};
+
+const CATEGORY_MODAL_LAYERS: Record<string, boolean> = {
+  poi: true,
+  laka: true,
+  langgar: true,
+  perlambatan: true,
+  pidana: true,
+  blackspot: true,
+  troublespot: true,
+};
+
 type SeriesPoint = {
   label: string;
   inVal: number;
@@ -553,7 +575,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   polresId={mapPolresId}
                   riskByProvince={riskByProvince || emptyRiskMap}
                   pins={trafficPins}
-                  layers={{ streaming: true, traffic: true, poi: false, laka: false, langgar: false, perlambatan: false, pidana: false, blackspot: false, troublespot: false }}
+                  layers={TRAFFIC_MODAL_LAYERS}
                   showBoundaryFill={true}
                   basemap={mapBasemap}
                 />
@@ -1181,7 +1203,7 @@ export const TrafficAnalyticsRow: React.FC<{
                       polresId={mapPolresId}
                       riskByProvince={riskByProvince || emptyRiskMap}
                       pins={modalCategoryPins}
-                      layers={{ poi: true, laka: true, langgar: true, perlambatan: true, pidana: true, blackspot: true, troublespot: true }}
+                      layers={CATEGORY_MODAL_LAYERS}
                       showBoundaryFill={true}
                       basemap={mapBasemap}
                     />

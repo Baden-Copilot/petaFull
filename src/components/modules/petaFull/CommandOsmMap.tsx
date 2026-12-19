@@ -100,6 +100,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   const markersRef = useRef<Array<{ marker: import('leaflet').Marker; moduleKey: string; moduleLabel: string }>>([]);
   const placeClustersRef = useRef<(L: typeof import('leaflet'), map: import('leaflet').Map) => void>(() => {});
   const homeRef = useRef<import('leaflet').LatLngBounds | null>(null);
+  const lastFittedScopeRef = useRef<string | null>(null);
   const riskRef = useRef(riskByProvince);
   const pinsRef = useRef(pins);
   const layersRef = useRef(layers);
@@ -174,6 +175,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       layerRef.current = null;
       pinGroupRef.current = null;
       markersRef.current = [];
+      lastFittedScopeRef.current = null;
     };
   }, []);
 
@@ -216,9 +218,12 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
     };
     const tone = (id: string, selected: boolean) => paint(riskLevel(scoreFor(id)), selected, showBoundaryFill);
 
+    const scopeKey = `${provinceBps}|${regencyBps}`;
     const fit = (bounds: import('leaflet').LatLngBounds, maxZoom: number) => {
       if (!bounds.isValid()) return;
       homeRef.current = bounds;
+      if (lastFittedScopeRef.current === scopeKey) return;
+      lastFittedScopeRef.current = scopeKey;
       window.setTimeout(() => {
         if (!map.getContainer()?.isConnected) return;
         map.invalidateSize();

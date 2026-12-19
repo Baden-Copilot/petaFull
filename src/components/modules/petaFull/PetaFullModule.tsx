@@ -631,6 +631,11 @@ export const PetaFullModule: React.FC = () => {
     [weatherMode, mapPins, weatherPins],
   );
 
+  const trafficCctvPins = useMemo(
+    () => mapPins.filter((p) => p.kind === 'cctv'),
+    [mapPins],
+  );
+
   const categoryItems = useMemo<Record<AnalyticsCategoryId, CategoryLocationItem[]>>(() => {
     const out: Record<AnalyticsCategoryId, CategoryLocationItem[]> = {
       obvit: [],
@@ -1644,8 +1649,8 @@ export const PetaFullModule: React.FC = () => {
           <TrafficAnalyticsRow
             timeWindow={timeWindow}
             onChangeTimeWindow={setTimeWindow}
-            activeCctvCount={mapPins.filter((p) => p.kind === 'cctv').length}
-            trafficPins={mapPins.filter((p) => p.kind === 'cctv')}
+            activeCctvCount={trafficCctvPins.length}
+            trafficPins={trafficCctvPins}
             countingRows={effectiveCountingRows}
             countingTicks={countingTicks}
             trendPoints={smTraffic?.trend}
