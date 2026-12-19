@@ -315,6 +315,21 @@ function renderFormattedLine(line: string, key: string) {
   );
 }
 
+function normalizeInlinePoints(raw: string): string {
+  // Pecah poin bernomor/bullet yang tertumpuk dalam 1 baris (kecuali di dalam baris tabel pipe)
+  return raw
+    .split('\n')
+    .map((line) => {
+      const t = line.trim();
+      if (!t || t.includes('|')) return line;
+      return t
+        .replace(/([.:;!?\)])\s+(\d{1,2}\.\s+)/g, '$1\n$2')
+        .replace(/\s+(?=(?:\d{1,2}\.\s+\*\*))/g, '\n')
+        .replace(/([.:;!?\)])\s+(-\s+\*\*)/g, '$1\n$2');
+    })
+    .join('\n');
+}
+
 function FormattedTextBlock({
   text,
   onActionClick,
@@ -322,7 +337,7 @@ function FormattedTextBlock({
   text: string;
   onActionClick?: (prompt: string) => void;
 }) {
-  const rawLines = text.split('\n');
+  const rawLines = normalizeInlinePoints(text).split('\n');
   const blocks: React.ReactNode[] = [];
   const actions: Array<{ label: string; prompt: string }> = [];
   let i = 0;
