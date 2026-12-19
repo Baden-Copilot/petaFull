@@ -145,24 +145,46 @@ export const TrafficAnalyticsRow: React.FC<{
 
     if (Array.isArray(trendPoints) && trendPoints.length > 0) {
       if (timeWindow === '1h') {
-        let matched = false;
+        const populated: number[] = [];
         for (const pt of trendPoints) {
           const label = String(pt.label || '').trim();
-          const bucket = buckets.find((slot) => slot.label === label);
-          if (bucket) {
-            bucket.inVal += Number(pt.inVal || 0);
-            bucket.outVal += Number(pt.outVal || 0);
-            matched = true;
+          const bIdx = buckets.findIndex((slot) => slot.label === label);
+          if (bIdx >= 0) {
+            buckets[bIdx].inVal += Number(pt.inVal || 0);
+            buckets[bIdx].outVal += Number(pt.outVal || 0);
+            populated.push(bIdx);
           }
         }
-        if (!matched) {
+        if (populated.length === 0) {
           const totalPts = trendPoints.length;
-          const step = Math.max(1, Math.floor(buckets.length / totalPts));
           trendPoints.forEach((pt, idx) => {
-            const targetIdx = Math.min(buckets.length - 1, idx * step);
+            const targetIdx =
+              totalPts === 1
+                ? buckets.length - 1
+                : Math.round((idx / (totalPts - 1)) * (buckets.length - 1));
             buckets[targetIdx].inVal += Number(pt.inVal || 0);
             buckets[targetIdx].outVal += Number(pt.outVal || 0);
+            populated.push(targetIdx);
           });
+        }
+        // Haluskan celah kosong antar titik agar grafik tidak berbentuk paku tajam
+        const uniq = Array.from(new Set(populated)).sort((a, b) => a - b);
+        if (uniq.length >= 2 && uniq.length < buckets.length / 2) {
+          for (let k = 0; k < uniq.length - 1; k++) {
+            const start = uniq[k];
+            const end = uniq[k + 1];
+            const span = end - start;
+            if (span <= 1) continue;
+            const aIn = buckets[start].inVal;
+            const bIn = buckets[end].inVal;
+            const aOut = buckets[start].outVal;
+            const bOut = buckets[end].outVal;
+            for (let j = start + 1; j < end; j++) {
+              const t = (j - start) / span;
+              buckets[j].inVal = aIn + (bIn - aIn) * t;
+              buckets[j].outVal = aOut + (bOut - aOut) * t;
+            }
+          }
         }
         return buckets;
       }
@@ -350,18 +372,25 @@ export const TrafficAnalyticsRow: React.FC<{
       className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5"
       data-node-id="2:6"
     >
-      {/* Modal Layar Penuh Trend Arus Kendaraan */}
+      {/* Modal Layar Penuh Rincian Data Traffic (Trend + Klasifikasi Kendaraan) */}
       {chartFull ? (
         <div
-          className="fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl"
+          className="fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl sm:p-5"
           data-node-id="2:232"
         >
-          <div className="flex flex-wrap items-center justify-between gap-1.5" data-node-id="2:233">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[20px] shrink-0" />
-              <h3 className="truncate text-[17px] font-bold text-[#f4f8ff]">
-                Trend Arus Kendaraan
-              </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-3" data-node-id="2:233">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[24px] shrink-0" />
+              <div className="min-w-0">
+                <h3 className="truncate text-[18px] font-bold text-[#f4f8ff]">
+                  Rincian Data Traffic &amp; Trend Arus Kendaraan
+                </h3>
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <span className="text-[#9dd4ff]">Total: <strong className="text-[#f4f8ff]">{fmtNum(vehicleData.total)}</strong></span>
+                  <span className="font-bold text-[#0ce772]">● IN: {fmtNum(seriesTotals.inSum)}</span>
+                  <span className="font-bold text-[#ff6b64]">● OUT: {fmtNum(seriesTotals.outSum)}</span>
+                </div>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
@@ -372,7 +401,7 @@ export const TrafficAnalyticsRow: React.FC<{
                       key={win.id}
                       type="button"
                       onClick={() => onChangeTimeWindow(win.id)}
-                      className={`h-[24px] whitespace-nowrap rounded-[12px] px-2 text-[11.5px] transition ${
+                      className={`h-[26px] whitespace-nowrap rounded-[12px] px-2.5 text-[12px] transition ${
                         active
                           ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
                           : 'font-medium text-[#f4f8ff] hover:bg-white/10'
@@ -388,99 +417,175 @@ export const TrafficAnalyticsRow: React.FC<{
                 onClick={() => setChartFull(false)}
                 title="Tutup layar penuh"
                 aria-pressed={true}
-                className="flex h-[28px] shrink-0 items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-2.5 text-[11.5px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
+                className="flex h-[30px] shrink-0 items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-3 text-[12px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
               >
                 ✕ Tutup
               </button>
             </div>
           </div>
 
-          {countingRows.length === 0 && countingTicks.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
-            <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
-              Belum ada data arus kendaraan.
-            </div>
-          ) : (
-            <div className="relative mt-2 min-h-0 flex-1 select-none" data-node-id="2:247">
-              {[
-                { label: fmtCompact(maxY), top: '10%' },
-                { label: fmtCompact(maxY * 0.75), top: '31%' },
-                { label: fmtCompact(maxY * 0.5), top: '52%' },
-                { label: fmtCompact(maxY * 0.25), top: '73%' },
-                { label: '0', top: '91%', axis: true },
-              ].map((g) => (
-                <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
-                  <span className="w-8 text-right text-[12px] font-medium text-[#e4efff]">{g.label}</span>
-                  <div className={`ml-2.5 h-px flex-1 ${g.axis ? 'bg-[#6385c8]' : 'bg-[#13346b]'}`} />
+          <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.55fr_1fr]">
+            {/* Kiri: Grafik Trend Arus Kendaraan */}
+            <div className="flex min-h-[260px] flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/70 p-3.5">
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="font-bold text-[#e4efff]">Grafik Trend Arus Kendaraan</span>
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1 font-semibold text-[#0ce772]">
+                    <span className="size-2 rounded-full bg-[#0ce772]" /> Masuk (IN)
+                  </span>
+                  <span className="flex items-center gap-1 font-semibold text-[#ff6b64]">
+                    <span className="size-2 rounded-full bg-[#ff4d4f]" /> Keluar (OUT)
+                  </span>
                 </div>
-              ))}
+              </div>
 
-              <div className="absolute bottom-[20px] left-[42px] right-3 top-[12%]">
-                <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
-                  <defs>
-                    <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0ce772" stopOpacity="0.38" />
-                      <stop offset="100%" stopColor="#0ce772" stopOpacity="0.02" />
-                    </linearGradient>
-                    <linearGradient id="outFillGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.34" />
-                      <stop offset="100%" stopColor="#ff4d4f" stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
+              {countingRows.length === 0 && countingTicks.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
+                <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
+                  Belum ada data arus kendaraan.
+                </div>
+              ) : (
+                <div className="relative mt-2 min-h-[200px] flex-1 select-none" data-node-id="2:247">
+                  {[
+                    { label: fmtCompact(maxY), top: '10%' },
+                    { label: fmtCompact(maxY * 0.75), top: '31%' },
+                    { label: fmtCompact(maxY * 0.5), top: '52%' },
+                    { label: fmtCompact(maxY * 0.25), top: '73%' },
+                    { label: '0', top: '90%', axis: true },
+                  ].map((g) => (
+                    <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
+                      <span className="w-9 text-right text-[12px] font-medium text-[#e4efff]">{g.label}</span>
+                      <div className={`ml-2.5 h-px flex-1 ${g.axis ? 'bg-[#6385c8]' : 'bg-[#13346b]'}`} />
+                    </div>
+                  ))}
 
-                  <polygon points={inAreaPoints} fill="url(#inFillGrad)" />
-                  <polygon points={outAreaPoints} fill="url(#outFillGrad)" />
+                  <div className="absolute bottom-[24px] left-[48px] right-4 top-[12%]">
+                    <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+                      <defs>
+                        <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#0ce772" stopOpacity="0.38" />
+                          <stop offset="100%" stopColor="#0ce772" stopOpacity="0.02" />
+                        </linearGradient>
+                        <linearGradient id="outFillGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.34" />
+                          <stop offset="100%" stopColor="#ff4d4f" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
 
-                  <polyline fill="none" stroke="#0ce772" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={inLinePoints} />
-                  <polyline fill="none" stroke="#ff4d4f" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" points={outLinePoints} />
+                      <polygon points={inAreaPoints} fill="url(#inFillGrad)" />
+                      <polygon points={outAreaPoints} fill="url(#outFillGrad)" />
 
-                  <line x1={activePoint.x} y1={0} x2={activePoint.x} y2={chartH} stroke="#f4f8ff" strokeOpacity="0.45" strokeDasharray="4 3" />
-                  <circle cx={activePoint.x} cy={activePoint.yIn} r="5" fill="#0ce772" stroke="#ffffff" strokeWidth="2" />
-                  <circle cx={activePoint.x} cy={activePoint.yOut} r="5" fill="#ff4d4f" stroke="#ffffff" strokeWidth="2" />
-                </svg>
+                      <polyline fill="none" stroke="#0ce772" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={inLinePoints} />
+                      <polyline fill="none" stroke="#ff4d4f" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" points={outLinePoints} />
 
-                {coords.map((pt, idx) => {
-                  const leftPct = (pt.x / chartW) * 100;
-                  const showLabel = idx === 0 || idx === coords.length - 1 || idx % labelEvery === 0;
-                  return (
-                    <button
-                      key={`${pt.startMs}-${pt.label}`}
-                      type="button"
-                      onClick={() => setSelectedSlot(idx)}
-                      className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer"
-                      style={{ left: `${leftPct}%`, width: timeWindow === '1h' ? 8 : undefined, paddingInline: timeWindow === '1h' ? 0 : 12 }}
-                      title={`Fokus waktu ${pt.label}`}
-                    >
-                      <span className={`block h-full w-px ${showLabel ? 'bg-[#12366b]/80' : 'bg-transparent'} group-hover:bg-[#38bdf8]`} />
-                      {showLabel ? (
-                        <span
-                          className={`absolute -bottom-[19px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
-                            activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
-                          }`}
+                      <line x1={activePoint.x} y1={0} x2={activePoint.x} y2={chartH} stroke="#f4f8ff" strokeOpacity="0.45" strokeDasharray="4 3" />
+                      <circle cx={activePoint.x} cy={activePoint.yIn} r="5" fill="#0ce772" stroke="#ffffff" strokeWidth="2" />
+                      <circle cx={activePoint.x} cy={activePoint.yOut} r="5" fill="#ff4d4f" stroke="#ffffff" strokeWidth="2" />
+                    </svg>
+
+                    {coords.map((pt, idx) => {
+                      const leftPct = (pt.x / chartW) * 100;
+                      const showLabel = idx === 0 || idx === coords.length - 1 || idx % labelEvery === 0;
+                      return (
+                        <button
+                          key={`${pt.startMs}-${pt.label}`}
+                          type="button"
+                          onClick={() => setSelectedSlot(idx)}
+                          className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer"
+                          style={{ left: `${leftPct}%`, width: timeWindow === '1h' ? 8 : undefined, paddingInline: timeWindow === '1h' ? 0 : 12 }}
+                          title={`Fokus waktu ${pt.label}`}
                         >
-                          {pt.label}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+                          <span className={`block h-full w-px ${showLabel ? 'bg-[#12366b]/80' : 'bg-transparent'} group-hover:bg-[#38bdf8]`} />
+                          {showLabel ? (
+                            <span
+                              className={`absolute -bottom-[20px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
+                                activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
+                              }`}
+                            >
+                              {pt.label}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
 
-                <div
-                  className="pointer-events-none absolute top-0 flex flex-col gap-0.5 rounded-[8px] border border-[#a77a20] bg-[#07172e]/95 px-2.5 py-1 shadow-lg"
-                  style={{ left: `min(calc(${(activePoint.x / chartW) * 100}% + 10px), calc(100% - 122px))` }}
-                >
-                  <span className="text-[13px] font-bold text-[#f4f8ff]">{activePoint.label}</span>
-                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#0ce772]">
-                    <span className="size-2.5 rounded-full bg-[#0ce772]" />
-                    <span>IN : {fmtNum(activePoint.inVal)}</span>
+                    <div
+                      className="pointer-events-none absolute top-0 flex flex-col gap-0.5 rounded-[8px] border border-[#a77a20] bg-[#07172e]/95 px-2.5 py-1 shadow-lg"
+                      style={{ left: `min(calc(${(activePoint.x / chartW) * 100}% + 10px), calc(100% - 122px))` }}
+                    >
+                      <span className="text-[13px] font-bold text-[#f4f8ff]">{activePoint.label}</span>
+                      <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#0ce772]">
+                        <span className="size-2.5 rounded-full bg-[#0ce772]" />
+                        <span>IN : {fmtNum(activePoint.inVal)}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#ff6b64]">
+                        <span className="size-2.5 rounded-full bg-[#ff4d4f]" />
+                        <span>OUT : {fmtNum(activePoint.outVal)}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#ff6b64]">
-                    <span className="size-2.5 rounded-full bg-[#ff4d4f]" />
-                    <span>OUT : {fmtNum(activePoint.outVal)}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Kanan: Klasifikasi Kendaraan */}
+            <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/70 p-4">
+              <div className="flex items-center gap-2">
+                <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0" />
+                <h4 className="text-base font-bold text-[#f4f8ff]">Klasifikasi Kendaraan</h4>
+              </div>
+
+              <div className="flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                <div className="relative size-[152px] shrink-0">
+                  <svg viewBox="0 0 140 140" className="size-full -rotate-90">
+                    <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
+                    {donutSegments.map((seg) => (
+                      <circle
+                        key={seg.label}
+                        cx="70"
+                        cy="70"
+                        r={seg.radius}
+                        fill="none"
+                        stroke={seg.color}
+                        strokeWidth="18"
+                        strokeDasharray={seg.dasharray}
+                        strokeDashoffset={seg.dashoffset}
+                      />
+                    ))}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                    <span className="text-2xl font-bold tabular-nums">{fmtCompact(vehicleData.total)}</span>
+                    <span className="text-xs text-[#cfe4ff]">Total</span>
                   </div>
+                </div>
+
+                <div className="grid w-full flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                  {vehicleData.items.map((row) => (
+                    <div
+                      key={row.label}
+                      className="flex flex-col gap-1 rounded-[10px] border border-[#1594e6]/30 bg-[#07214d]/80 px-3 py-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-[#f4f8ff]">
+                          <img src={row.icon} alt="" className="size-[14px] shrink-0" />
+                          <span>{row.label}</span>
+                        </div>
+                        <span className="font-bold tabular-nums text-[#ffc61b]">{row.pct}%</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#102b54]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${Math.max(row.count > 0 ? 4 : 0, row.pct)}%`, backgroundColor: row.color }}
+                          />
+                        </div>
+                        <span className="text-sm font-bold tabular-nums text-[#e6f1ff]">{fmtNum(row.count)}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       ) : null}
 
