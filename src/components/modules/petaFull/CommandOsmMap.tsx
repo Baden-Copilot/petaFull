@@ -49,6 +49,35 @@ export type CommandMapHandle = {
   resize: () => void;
 };
 
+const CLUSTER_CATEGORY_META: Record<string, { label: string; color: string; defaultIcon: string }> = {
+  streaming: { label: 'CCTV Streaming', color: '#0284c7', defaultIcon: '/map-pins/cctv.png' },
+  traffic: { label: 'CCTV Traffic', color: '#0891b2', defaultIcon: '/map-pins/cctv.png' },
+  laka: { label: 'Rawan Kecelakaan', color: '#dc2626', defaultIcon: '/map-pins/gangguan/laka.png' },
+  langgar: { label: 'Rawan Pelanggaran', color: '#ea580c', defaultIcon: '/map-pins/gangguan/langgar.png' },
+  perlambatan: { label: 'Rawan Perlambatan', color: '#ca8a04', defaultIcon: '/map-pins/gangguan/perlambatan.png' },
+  pidana: { label: 'Rawan T.Pidana', color: '#7c3aed', defaultIcon: '/map-pins/gangguan/pidana.png' },
+  blackspot: { label: 'Black Spot', color: '#1f2937', defaultIcon: '/map-pins/gangguan/blackspot.png' },
+  troublespot: { label: 'Trouble Spot', color: '#db2777', defaultIcon: '/map-pins/gangguan/troublespot.png' },
+  bencana: { label: 'Rawan Bencana', color: '#0d9488', defaultIcon: '/map-pins/gangguan/bencana.png' },
+  obvit: { label: 'Peta Obvit', color: '#4f46e5', defaultIcon: '/map-pins/poi/pemerintahan.png' },
+  ibadah: { label: 'Tempat Ibadah', color: '#16a34a', defaultIcon: '/map-pins/poi/masjid.png' },
+  wisata: { label: 'Tempat Wisata', color: '#c026d3', defaultIcon: '/map-pins/poi/pantai.png' },
+  poi: { label: 'Lokasi POI', color: '#2563eb', defaultIcon: '/map-pins/rutin.png' },
+  patroli: { label: 'Patroli', color: '#1d4ed8', defaultIcon: '/map-pins/patroli.png' },
+  rutin: { label: 'Giat Rutin', color: '#65a30d', defaultIcon: '/map-pins/rutin.png' },
+  contingency: { label: 'Gangguan', color: '#b91c1c', defaultIcon: '/map-pins/kejadian.png' },
+};
+
+function resolveClusterCategoryKey(pin: MapPin): string {
+  if (pin.kind === 'cuaca') return 'cuaca';
+  if (pin.layer && pin.layer in CLUSTER_CATEGORY_META) return pin.layer;
+  if (pin.kind === 'cctv') return 'streaming';
+  if (pin.kind === 'poi') return 'poi';
+  if (pin.asset === 'patroli') return 'patroli';
+  if (pin.asset === 'rutin') return 'rutin';
+  return 'contingency';
+}
+
 const DEFAULT_PAD = {
   topLeft: [20, 16] as [number, number],
   bottomRight: [56, 56] as [number, number],
@@ -102,7 +131,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   const basemapRef = useRef(basemap);
   const layerRef = useRef<import('leaflet').LayerGroup | null>(null);
   const pinGroupRef = useRef<import('leaflet').LayerGroup | null>(null);
-  const markersRef = useRef<Array<{ marker: import('leaflet').Marker; pin: MapPin; moduleKey: string; moduleLabel: string }>>([]);
+  const markersRef = useRef<Array<{ marker: import('leaflet').Marker; pin: MapPin; moduleKey: string; moduleLabel: string; iconUrl: string }>>([]);
   const placeClustersRef = useRef<(L: typeof import('leaflet'), map: import('leaflet').Map) => void>(() => {});
   const homeRef = useRef<import('leaflet').LatLngBounds | null>(null);
   const lastFittedScopeRef = useRef<string | null>(null);
@@ -317,7 +346,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-    const markers: Array<{ marker: import('leaflet').Marker; pin: MapPin; moduleKey: string; moduleLabel: string }> = [];
+    const markers: Array<{ marker: import('leaflet').Marker; pin: MapPin; moduleKey: string; moduleLabel: string; iconUrl: string }> = [];
     pinsRef.current.forEach((pin) => {
       if (pin.layer) {
         if (show[pin.layer] === false) return;
@@ -327,16 +356,11 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         return;
       }
       const isWeather = pin.kind === 'cuaca';
-      const moduleKey = isWeather
-        ? 'cuaca'
-        : pin.kind === 'poi'
-          ? 'poi'
-          : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'perlambatan' || pin.layer === 'pidana' || pin.layer === 'blackspot' || pin.layer === 'troublespot' || pin.layer === 'bencana' || pin.asset === 'kejadian'
-            ? 'contingency'
-            : pin.asset === 'rutin' ? 'rutin' : 'cctv';
-      const moduleLabel = isWeather ? 'Cuaca' : moduleKey === 'poi' ? 'Lokasi POI' : moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
+      const moduleKey = resolveClusterCategoryKey(pin);
+      const categoryMeta = CLUSTER_CATEGORY_META[moduleKey];
+      const moduleLabel = isWeather ? 'Cuaca' : (categoryMeta?.label || 'Lokasi');
       const editable = pin.kind === 'cctv' && Boolean(moveRef.current);
-      const pinImgSrc = pin.iconUrl || `/map-pins/${pin.asset}.png`;
+      const pinImgSrc = pin.iconUrl || categoryMeta?.defaultIcon || `/map-pins/${pin.asset}.png`;
       const marker = L.marker([pin.lat, pin.lng], {
         draggable: editable,
         zIndexOffset: isWeather ? 500 : 0,
@@ -564,7 +588,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           }, 40);
         });
       }
-      markers.push({ marker, pin, moduleKey, moduleLabel });
+      markers.push({ marker, pin, moduleKey, moduleLabel, iconUrl: pinImgSrc });
     });
     markersRef.current = markers;
     placeClusters(L, map);
@@ -593,12 +617,11 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       if (bucket) bucket.push(item);
       else buckets.set(key, [item]);
     });
-    const clusterColor: Record<string, string> = {
-      cctv: '#0284c7',
-      rutin: '#059669',
-      contingency: '#ea580c',
-      poi: '#2563eb',
-    };
+    const esc = (value: string) => value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
     buckets.forEach((list) => {
       if (list.length === 1) {
         pinGroup.addLayer(list[0].marker);
@@ -613,13 +636,17 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       });
       lat /= list.length;
       lng /= list.length;
-      const label = list[0].moduleLabel;
+      const first = list[0];
+      const meta = CLUSTER_CATEGORY_META[first.moduleKey];
+      const label = first.moduleLabel;
+      const bg = meta?.color || '#1d4ed8';
+      const clusterIconUrl = meta?.defaultIcon || first.iconUrl;
       const cluster = L.marker([lat, lng], {
         icon: L.divIcon({
           className: 'gis-cluster-icon',
-          html: `<span class="gis-cluster" style="background:${clusterColor[list[0].moduleKey] || '#1d4ed8'}">${list.length}</span>`,
-          iconSize: [42, 42],
-          iconAnchor: [21, 21],
+          html: `<span class="gis-cluster" style="background:${bg}"><img class="gis-cluster-img" src="${esc(clusterIconUrl)}" alt="" /><span class="gis-cluster-count">${list.length}</span></span>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
         }),
         zIndexOffset: 900,
       });
