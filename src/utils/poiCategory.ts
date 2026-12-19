@@ -66,10 +66,12 @@ export const ANALYTICS_CATEGORIES: CategoryGroupDef[] = [
     title: 'Data Gangguan',
     icon: '/figma-tmc/8bb01fc757a09692.svg',
     subs: [
-      { id: 'laka', label: 'Laka Lantas', color: '#ff423a', defaultIcon: '/map-pins/kejadian.png' },
-      { id: 'langgar', label: 'Pelanggaran', color: '#ffaa12', defaultIcon: '/map-pins/kejadian.png' },
-      { id: 'pidana', label: 'Tindak Pidana', color: '#a855f7', defaultIcon: '/map-pins/kejadian.png' },
-      { id: 'bencana', label: 'Bencana', color: '#38bdf8', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'laka', label: 'Rawan Kecelakaan', color: '#ff423a', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'langgar', label: 'Rawan Pelanggaran', color: '#ffaa12', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'perlambatan', label: 'Rawan Perlambatan', color: '#eab308', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'pidana', label: 'Rawan T.Pidana', color: '#a855f7', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'blackspot', label: 'Black Spot', color: '#ef4444', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'troublespot', label: 'Trouble Spot', color: '#38bdf8', defaultIcon: '/map-pins/kejadian.png' },
     ],
   },
 ];

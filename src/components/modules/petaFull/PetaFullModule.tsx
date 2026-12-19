@@ -179,8 +179,10 @@ export const PetaFullModule: React.FC = () => {
     traffic: true,
     laka: true,
     langgar: true,
+    perlambatan: true,
     pidana: true,
-    bencana: true,
+    blackspot: true,
+    troublespot: true,
   });
   const [showLayers, setShowLayers] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -1037,11 +1039,10 @@ export const PetaFullModule: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`h-full whitespace-nowrap rounded-full px-3 text-[13px] transition sm:px-3.5 sm:text-[13.5px] ${
-                      active
-                        ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
-                        : 'font-medium text-[#e8f2ff] hover:bg-white/10'
-                    }`}
+                    className={`h-full whitespace-nowrap rounded-full px-3 text-[13px] transition sm:px-3.5 sm:text-[13.5px] ${active
+                      ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
+                      : 'font-medium text-[#e8f2ff] hover:bg-white/10'
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -1059,17 +1060,17 @@ export const PetaFullModule: React.FC = () => {
               lockProvince
                 ? [{ id_daerah: activePoldaId, namadaerah: provinsiName }]
                 : provinsiOptions.map((row) => ({
-                    id_daerah: row.id_polda,
-                    namadaerah: row.provinsi || row.nama_polda,
-                  }))
+                  id_daerah: row.id_polda,
+                  namadaerah: row.provinsi || row.nama_polda,
+                }))
             }
             polresOptions={
               lockRegency
                 ? [{ id_wilayah: activePolresId, namawilayah: kabName }]
                 : kabOptions.map((row) => ({
-                    id_wilayah: row.id_polres,
-                    namawilayah: row.kabupaten_kota || row.nama_polres,
-                  }))
+                  id_wilayah: row.id_polres,
+                  namawilayah: row.kabupaten_kota || row.nama_polres,
+                }))
             }
             onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
             onPolda={(id) => {
@@ -1100,11 +1101,10 @@ export const PetaFullModule: React.FC = () => {
                 ? `Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C) — Klik untuk mode prediksi cuaca BMKG`
                 : 'Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG'
             }
-            className={`flex h-[40px] shrink-0 items-center gap-2 rounded-full border px-3 text-[12.5px] transition ${
-              weatherMode
-                ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white shadow-[0_0_12px_rgba(56,189,248,0.45)]'
-                : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#38bdf8]'
-            }`}
+            className={`flex h-[40px] shrink-0 items-center gap-2 rounded-full border px-3 text-[12.5px] transition ${weatherMode
+              ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white shadow-[0_0_12px_rgba(56,189,248,0.45)]'
+              : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#38bdf8]'
+              }`}
           >
             <span className="text-[16px] leading-none">{weather ? weatherMeta(weather.code).icon : '🌦️'}</span>
             <div className="leading-tight text-left">
@@ -1137,11 +1137,10 @@ export const PetaFullModule: React.FC = () => {
                   setProfileMenuOpen(false);
                 }}
                 title="Pengaturan Header & Logo (SuperAdmin)"
-                className={`flex h-[40px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold transition ${
-                  fontMenuOpen
-                    ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
-                    : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
-                }`}
+                className={`flex h-[40px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold transition ${fontMenuOpen
+                  ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
+                  : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
+                  }`}
               >
                 <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="3" />
@@ -1178,11 +1177,10 @@ export const PetaFullModule: React.FC = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => setFontScale(opt.id)}
-                      className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${
-                        fontScale === opt.id
-                          ? 'bg-[#1594e6] text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                      }`}
+                      className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${fontScale === opt.id
+                        ? 'bg-[#1594e6] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
                     >
                       {opt.label}
                     </button>
@@ -1203,11 +1201,10 @@ export const PetaFullModule: React.FC = () => {
                       type="button"
                       onClick={() => setFontFamily(f.value)}
                       style={{ fontFamily: f.value }}
-                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition ${
-                        fontFamily === f.value
-                          ? 'bg-[#1594e6] font-bold text-white'
-                          : 'text-slate-700 hover:bg-slate-100'
-                      }`}
+                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition ${fontFamily === f.value
+                        ? 'bg-[#1594e6] font-bold text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                        }`}
                     >
                       <span>{f.label}</span>
                       {fontFamily === f.value ? <span>✓</span> : null}
@@ -1471,11 +1468,10 @@ export const PetaFullModule: React.FC = () => {
                       key={win.id}
                       type="button"
                       onClick={() => setTimeWindow(win.id)}
-                      className={`h-[34px] whitespace-nowrap rounded-[17px] px-2.5 text-[13px] transition sm:px-3 sm:text-[14px] ${
-                        active
-                          ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
-                          : 'bg-gradient-to-b from-[#153d77] to-[#0b2856] font-medium text-[#f5f8ff] hover:brightness-110'
-                      }`}
+                      className={`h-[34px] whitespace-nowrap rounded-[17px] px-2.5 text-[13px] transition sm:px-3 sm:text-[14px] ${active
+                        ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
+                        : 'bg-gradient-to-b from-[#153d77] to-[#0b2856] font-medium text-[#f5f8ff] hover:brightness-110'
+                        }`}
                     >
                       {win.label}
                     </button>
@@ -1527,19 +1523,17 @@ export const PetaFullModule: React.FC = () => {
 
               {/* Toolbar Peta (Batas Wilayah & Basemap) */}
               <div
-                className={`pointer-events-auto absolute left-[66px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${
-                  mapFull ? 'pr-[155px]' : ''
-                }`}
+                className={`pointer-events-auto absolute left-[66px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${mapFull ? 'pr-[155px]' : ''
+                  }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowBoundaryFill((v) => !v)}
-                    className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] border shadow-lg backdrop-blur-sm transition ${
-                      showBoundaryFill
-                        ? 'border-[#198cda] bg-[#0b3a70]/95 text-[#0ce772]'
-                        : 'border-[#0b70b9] bg-[#041531]/95 text-[#9dd4ff] hover:border-[#198cda]'
-                    }`}
+                    className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] border shadow-lg backdrop-blur-sm transition ${showBoundaryFill
+                      ? 'border-[#198cda] bg-[#0b3a70]/95 text-[#0ce772]'
+                      : 'border-[#0b70b9] bg-[#041531]/95 text-[#9dd4ff] hover:border-[#198cda]'
+                      }`}
                     title={showBoundaryFill ? 'Sembunyikan warna batas wilayah' : 'Tampilkan warna batas wilayah'}
                     aria-label={showBoundaryFill ? 'Sembunyikan warna batas wilayah' : 'Tampilkan warna batas wilayah'}
                   >
@@ -1557,13 +1551,11 @@ export const PetaFullModule: React.FC = () => {
                       key={m.id}
                       type="button"
                       onClick={() => setMapBasemap(m.id)}
-                      className={`px-2.5 py-1.5 text-[12px] font-bold transition ${
-                        idx ? 'border-l border-[#0b70b9]/50' : ''
-                      } ${
-                        mapBasemap === m.id
+                      className={`px-2.5 py-1.5 text-[12px] font-bold transition ${idx ? 'border-l border-[#0b70b9]/50' : ''
+                        } ${mapBasemap === m.id
                           ? 'bg-[#ffc61b] text-[#09182a]'
                           : 'text-[#d7e9ff] hover:bg-white/10'
-                      }`}
+                        }`}
                     >
                       {m.label}
                     </button>
@@ -1584,9 +1576,8 @@ export const PetaFullModule: React.FC = () => {
                     type="button"
                     title={btn.label}
                     onClick={btn.onClick}
-                    className={`flex size-[44px] items-center justify-center rounded-[11px] border border-[#0b70b9] transition ${
-                      btn.active ? 'bg-[#0c3f7a]' : 'bg-[#041531]/95 hover:bg-[#082450]'
-                    }`}
+                    className={`flex size-[44px] items-center justify-center rounded-[11px] border border-[#0b70b9] transition ${btn.active ? 'bg-[#0c3f7a]' : 'bg-[#041531]/95 hover:bg-[#082450]'
+                      }`}
                   >
                     <img src={btn.icon} alt="" className="size-[24px]" />
                   </button>
@@ -1630,7 +1621,15 @@ export const PetaFullModule: React.FC = () => {
                       mixed={gangguanPicked > 0 && gangguanPicked < GANGGUAN_LAYERS.length}
                       onClick={() => {
                         const next = gangguanPicked !== GANGGUAN_LAYERS.length;
-                        setLayers((prev) => ({ ...prev, laka: next, langgar: next, pidana: next, bencana: next }));
+                        setLayers((prev) => ({
+                          ...prev,
+                          laka: next,
+                          langgar: next,
+                          perlambatan: next,
+                          pidana: next,
+                          blackspot: next,
+                          troublespot: next,
+                        }));
                       }}
                     />
                     {GANGGUAN_LAYERS.map((layer) => (
@@ -1673,11 +1672,10 @@ export const PetaFullModule: React.FC = () => {
                           type="button"
                           onClick={() => setWeatherPlaying((v) => !v)}
                           title={weatherPlaying ? 'Jeda animasi prakiraan' : 'Putar animasi prakiraan'}
-                          className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] font-bold transition ${
-                            weatherPlaying
-                              ? 'border-[#0ce772] bg-[#0ce772]/20 text-[#0ce772] hover:bg-[#0ce772]/30'
-                              : 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b] hover:bg-[#ffc61b]/30'
-                          }`}
+                          className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] font-bold transition ${weatherPlaying
+                            ? 'border-[#0ce772] bg-[#0ce772]/20 text-[#0ce772] hover:bg-[#0ce772]/30'
+                            : 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b] hover:bg-[#ffc61b]/30'
+                            }`}
                         >
                           {weatherPlaying ? '⏸' : '▶'}
                         </button>
@@ -1748,11 +1746,10 @@ export const PetaFullModule: React.FC = () => {
                                 setWeatherPlaying(false);
                                 setWeatherOffsetIdx(idx);
                               }}
-                              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold transition ${
-                                active
-                                  ? 'bg-[#ffc61b] text-[#09182a] shadow-sm'
-                                  : 'bg-white/10 text-[#d7e9ff] hover:bg-white/20'
-                              }`}
+                              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold transition ${active
+                                ? 'bg-[#ffc61b] text-[#09182a] shadow-sm'
+                                : 'bg-white/10 text-[#d7e9ff] hover:bg-white/20'
+                                }`}
                             >
                               {off === 0 ? 'Saat Ini' : `+${off}j`}
                             </button>
@@ -1807,8 +1804,10 @@ export const PetaFullModule: React.FC = () => {
             gangguanCounts={{
               laka: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
               langgar: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,
+              perlambatan: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'perlambatan').length,
               pidana: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'pidana').length,
-              bencana: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'bencana').length,
+              blackspot: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'blackspot').length,
+              troublespot: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'troublespot').length,
             }}
           />
         </div>
@@ -1843,13 +1842,12 @@ export const PetaFullModule: React.FC = () => {
           <div className="flex items-center gap-2">
             <img src="/figma-tmc/9fdabdce3cfd6365.svg" alt="" className="size-[24px]" />
             <span
-              className={`text-[14px] sm:text-[15.5px] ${
-                networkStatus === 'terputus'
-                  ? 'text-[#ff8a8a]'
-                  : networkStatus === 'lambat'
-                    ? 'text-[#ffd875]'
-                    : 'text-[#f5f8ff]'
-              }`}
+              className={`text-[14px] sm:text-[15.5px] ${networkStatus === 'terputus'
+                ? 'text-[#ff8a8a]'
+                : networkStatus === 'lambat'
+                  ? 'text-[#ffd875]'
+                  : 'text-[#f5f8ff]'
+                }`}
             >
               {networkStatus === 'terputus'
                 ? 'Jaringan Terputus'
@@ -1918,11 +1916,11 @@ function FilterBar({
           ) : null}
           {provinceOpen
             ? daerahList.map((row) => (
-                <FilterOption key={row.id_daerah} label={row.namadaerah} onClick={() => onPolda(row.id_daerah)} />
-              ))
+              <FilterOption key={row.id_daerah} label={row.namadaerah} onClick={() => onPolda(row.id_daerah)} />
+            ))
             : polresOptions.map((row) => (
-                <FilterOption key={row.id_wilayah} label={row.namawilayah} onClick={() => onPolres(row.id_wilayah)} />
-              ))}
+              <FilterOption key={row.id_wilayah} label={row.namawilayah} onClick={() => onPolres(row.id_wilayah)} />
+            ))}
         </div>
       ) : null}
     </div>
@@ -2085,13 +2083,12 @@ function DateRangeControl({
                   key={iso}
                   type="button"
                   onClick={() => pick(iso)}
-                  className={`h-8 rounded-lg text-xs font-semibold ${
-                    edge
-                      ? 'bg-[#1594e6] font-bold text-white'
-                      : inside
-                        ? 'bg-[#e0f2fe] text-[#0369a1]'
-                        : 'text-slate-700 hover:bg-slate-100'
-                  }`}
+                  className={`h-8 rounded-lg text-xs font-semibold ${edge
+                    ? 'bg-[#1594e6] font-bold text-white'
+                    : inside
+                      ? 'bg-[#e0f2fe] text-[#0369a1]'
+                      : 'text-slate-700 hover:bg-slate-100'
+                    }`}
                 >
                   {day}
                 </button>

@@ -22,7 +22,7 @@ type Score = { total: number; ops: number };
 export type MapPin = {
   id: string;
   kind: 'cctv' | 'opsdal' | 'cuaca' | 'poi';
-  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'pidana' | 'bencana' | 'poi';
+  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'perlambatan' | 'pidana' | 'blackspot' | 'troublespot' | 'poi';
   asset: 'cctv' | 'cctv-offline' | 'rutin' | 'kejadian' | 'patroli';
   iconUrl?: string;
   lat: number;
@@ -317,7 +317,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         ? 'cuaca'
         : pin.kind === 'poi'
           ? 'poi'
-          : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'pidana' || pin.layer === 'bencana' || pin.asset === 'kejadian'
+          : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'perlambatan' || pin.layer === 'pidana' || pin.layer === 'blackspot' || pin.layer === 'troublespot' || pin.asset === 'kejadian'
             ? 'contingency'
             : pin.asset === 'rutin' ? 'rutin' : 'cctv';
       const moduleLabel = isWeather ? 'Cuaca' : moduleKey === 'poi' ? 'Lokasi POI' : moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';

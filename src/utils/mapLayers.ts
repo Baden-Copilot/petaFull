@@ -1,8 +1,10 @@
 export const GANGGUAN_LAYERS = [
-  { id: 'laka', label: 'Rawan Laka' },
-  { id: 'langgar', label: 'Langgar' },
-  { id: 'pidana', label: 'T.Pdana' },
-  { id: 'bencana', label: 'Bencana' },
+  { id: 'laka', label: 'Rawan Kecelakaan' },
+  { id: 'langgar', label: 'Rawan Pelanggaran' },
+  { id: 'perlambatan', label: 'Rawan Perlambatan' },
+  { id: 'pidana', label: 'Rawan T.Pidana' },
+  { id: 'blackspot', label: 'Black Spot' },
+  { id: 'troublespot', label: 'Trouble Spot' },
 ] as const;
 
 export type GangguanLayerId = (typeof GANGGUAN_LAYERS)[number]['id'];
@@ -14,8 +16,10 @@ export function cctvMapLayer(fungsi?: string): 'streaming' | 'traffic' {
 
 export function gangguanMapLayer(text: string): GangguanLayerId | null {
   const value = text.toLowerCase();
-  if (/bencana|banjir|longsor|gempa|pohon tumbang|genangan|puting beliung|angin kencang/.test(value)) return 'bencana';
-  if (/pidana|pdana|kriminal|curanmor|pencurian|begal|penodongan/.test(value)) return 'pidana';
+  if (/black\s*spot|titik\s*rawan\s*laka/.test(value)) return 'blackspot';
+  if (/trouble\s*spot|trubble\s*spot|titik\s*masalah/.test(value)) return 'troublespot';
+  if (/perlambatan|perlabatan|macet|kemacetan|padat|antrian/.test(value)) return 'perlambatan';
+  if (/pidana|pdana|t\.?\s*pidana|kriminal|curanmor|pencurian|begal|penodongan/.test(value)) return 'pidana';
   if (/langgar|pelanggar|etle|tilang/.test(value)) return 'langgar';
   if (/laka|kecelakaan|tabrak/.test(value)) return 'laka';
   return null;

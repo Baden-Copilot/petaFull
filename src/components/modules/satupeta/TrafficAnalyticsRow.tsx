@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { rowInOut, type CountingTick } from '../../../utils/countingFlow';
 import {
   ANALYTICS_CATEGORIES,
@@ -6,7 +6,7 @@ import {
   type AnalyticsCategoryId,
   type CategoryLocationItem,
 } from '../../../utils/poiCategory';
-import { CommandOsmMap, type MapBasemap, type MapPin } from '../petaFull/CommandOsmMap';
+import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from '../petaFull/CommandOsmMap';
 
 export type TimeWindowId = '1h' | '6h' | '12h' | '24h';
 
@@ -102,8 +102,10 @@ function fmtCompact(n: number): string {
 export type GangguanBreakdown = {
   laka: number;
   langgar: number;
+  perlambatan: number;
   pidana: number;
-  bencana: number;
+  blackspot: number;
+  troublespot: number;
 };
 
 export const TrafficAnalyticsRow: React.FC<{
@@ -125,7 +127,7 @@ export const TrafficAnalyticsRow: React.FC<{
   countingRows = [],
   countingTicks = [],
   trendPoints,
-  gangguanCounts = { laka: 0, langgar: 0, pidana: 0, bencana: 0 },
+  gangguanCounts = { laka: 0, langgar: 0, perlambatan: 0, pidana: 0, blackspot: 0, troublespot: 0 },
   categoryItems,
   mapPoldaId = '',
   mapPolresId = '',
@@ -137,6 +139,7 @@ export const TrafficAnalyticsRow: React.FC<{
   const [fullCardId, setFullCardId] = useState<AnalyticsCategoryId | null>(null);
   const [fullSubFilter, setFullSubFilter] = useState<string>('all');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const modalMapRef = useRef<CommandMapHandle>(null);
   const labelEvery = WINDOW_SLOTS[timeWindow].labelEvery;
 
   useEffect(() => {
@@ -385,54 +388,69 @@ export const TrafficAnalyticsRow: React.FC<{
           className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
           data-node-id="2:232"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-3" data-node-id="2:233">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[24px] shrink-0" />
+          <div className="flex items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3" data-node-id="2:233">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
+                <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[24px]" />
+              </div>
               <div className="min-w-0">
-                <h3 className="truncate text-[18px] font-bold text-[#f4f8ff]">
+                <h3 className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
                   Rincian Data Traffic &amp; Trend Arus Kendaraan
                 </h3>
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <span className="text-[#9dd4ff]">Total: <strong className="text-[#f4f8ff]">{fmtNum(vehicleData.total)}</strong></span>
-                  <span className="font-bold text-[#0ce772]">● IN: {fmtNum(seriesTotals.inSum)}</span>
-                  <span className="font-bold text-[#ff6b64]">● OUT: {fmtNum(seriesTotals.outSum)}</span>
-                </div>
+                <p className="truncate text-xs text-[#9dd4ff]">
+                  Grafik arus kendaraan real-time &amp; klasifikasi ({fmtNum(vehicleData.total)} kendaraan)
+                </p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <div className="flex shrink-0 items-center rounded-full border border-[#1594e6]/40 bg-[#092653] p-0.5">
-                {TIME_WINDOWS.map((win) => {
-                  const active = win.id === timeWindow;
-                  return (
-                    <button
-                      key={win.id}
-                      type="button"
-                      onClick={() => onChangeTimeWindow(win.id)}
-                      className={`h-[28px] whitespace-nowrap rounded-full px-3 text-[12px] transition ${
-                        active
-                          ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a] shadow-sm'
-                          : 'font-medium text-[#d7e9ff] hover:bg-white/10'
-                      }`}
-                    >
-                      {win.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() => setChartFull(false)}
-                title="Tutup layar penuh"
-                aria-pressed={true}
-                className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
-              >
-                <span>✕</span>
-                <span>Tutup</span>
-              </button>
+            <button
+              type="button"
+              onClick={() => setChartFull(false)}
+              title="Tutup layar penuh"
+              aria-pressed={true}
+              className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
+            >
+              <span>✕</span>
+              <span>Tutup</span>
+            </button>
+          </div>
+
+          {/* Bar Filter Rentang Waktu (seragam dengan bar filter di modal kategori) */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#1594e6]/30 bg-[#04183a]/75 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9dd4ff]">
+                Rentang:
+              </span>
+              {TIME_WINDOWS.map((win) => {
+                const active = win.id === timeWindow;
+                return (
+                  <button
+                    key={win.id}
+                    type="button"
+                    onClick={() => onChangeTimeWindow(win.id)}
+                    className={`inline-flex h-[28px] items-center whitespace-nowrap rounded-full border px-3 text-[12px] font-bold transition ${
+                      active
+                        ? 'border-[#ffc61b] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
+                        : 'border-[#1594e6]/40 bg-[#07214d] text-[#d7e9ff] hover:border-[#38bdf8] hover:text-white'
+                    }`}
+                  >
+                    {win.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#0ce772]">
+                <span className="size-2 rounded-full bg-[#0ce772]" />
+                IN: {fmtNum(seriesTotals.inSum)}
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#ff6b64]">
+                <span className="size-2 rounded-full bg-[#ff4d4f]" />
+                OUT: {fmtNum(seriesTotals.outSum)}
+              </span>
             </div>
           </div>
 
-          <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.55fr_1fr]">
+          <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.45fr_1fr]">
             {/* Kiri: Grafik Trend Arus Kendaraan */}
             <div className="flex min-h-[280px] flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/70 p-3.5">
               {/* 3 Ringkasan Cepat Total / IN / OUT */}
@@ -735,73 +753,127 @@ export const TrafficAnalyticsRow: React.FC<{
                 onClick={(e) => e.stopPropagation()}
                 className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
                       <img src={activeFullCard.icon} alt="" className="size-[24px]" />
                     </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-[#f4f8ff]">Rincian {activeFullCard.title}</h3>
-                      <p className="text-xs text-[#9dd4ff]">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">Rincian {activeFullCard.title}</h3>
+                      <p className="truncate text-xs text-[#9dd4ff]">
                         Sebaran peta marker &amp; jumlah data mutlak ({fmtNum(activeFullCard.total)} titik)
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#1594e6]/40 bg-[#092653] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFullCardId(null);
+                      setFullSubFilter('all');
+                    }}
+                    className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
+                  >
+                    <span>✕</span>
+                    <span>Tutup</span>
+                  </button>
+                </div>
+
+                {/* Bar Filter Subkategori (seragam di semua card: Obvit, Ibadah, Wisata, Gangguan) */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-[12px] border border-[#1594e6]/30 bg-[#04183a]/75 px-3 py-2">
+                  <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9dd4ff]">
+                    Filter:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFullSubFilter('all')}
+                    className={`inline-flex h-[28px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] font-bold transition ${
+                      fullSubFilter === 'all'
+                        ? 'border-[#ffc61b] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
+                        : 'border-[#1594e6]/40 bg-[#07214d] text-[#d7e9ff] hover:border-[#38bdf8] hover:text-white'
+                    }`}
+                  >
+                    <span>Semua</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none tabular-nums ${
+                        fullSubFilter === 'all' ? 'bg-[#09182a]/15 text-[#09182a]' : 'bg-white/10 text-[#9dd4ff]'
+                      }`}
+                    >
+                      {fmtNum(activeFullCard.total)}
+                    </span>
+                  </button>
+                  {segs.map((seg) => {
+                    const active = fullSubFilter === seg.id;
+                    return (
                       <button
+                        key={seg.id}
                         type="button"
-                        onClick={() => setFullSubFilter('all')}
-                        className={`h-[26px] rounded-full px-2.5 text-[11.5px] font-bold transition ${
-                          fullSubFilter === 'all'
-                            ? 'bg-[#ffc61b] text-[#09182a]'
-                            : 'text-[#d7e9ff] hover:bg-white/10'
+                        onClick={() => setFullSubFilter(seg.id)}
+                        className={`inline-flex h-[28px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] font-bold transition ${
+                          active
+                            ? 'border-[#ffc61b] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
+                            : 'border-[#1594e6]/40 bg-[#07214d] text-[#d7e9ff] hover:border-[#38bdf8] hover:text-white'
                         }`}
                       >
-                        Semua ({fmtNum(activeFullCard.total)})
-                      </button>
-                      {segs.map((seg) => (
-                        <button
-                          key={seg.id}
-                          type="button"
-                          onClick={() => setFullSubFilter(seg.id)}
-                          className={`h-[26px] rounded-full px-2.5 text-[11.5px] font-bold transition ${
-                            fullSubFilter === seg.id
-                              ? 'bg-[#ffc61b] text-[#09182a]'
-                              : 'text-[#d7e9ff] hover:bg-white/10'
+                        <span
+                          className="size-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: active ? '#09182a' : seg.color }}
+                        />
+                        <span>{seg.label}</span>
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none tabular-nums ${
+                            active ? 'bg-[#09182a]/15 text-[#09182a]' : 'bg-white/10 text-[#9dd4ff]'
                           }`}
                         >
-                          {seg.label} ({fmtNum(seg.count)})
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFullCardId(null);
-                        setFullSubFilter('all');
-                      }}
-                      className="flex h-[32px] items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
-                    >
-                      <span>✕</span>
-                      <span>Tutup</span>
-                    </button>
-                  </div>
+                          {fmtNum(seg.count)}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.45fr_1fr]">
                   {/* Kiri: Peta & Marker sesuai data */}
                   <div className="relative flex min-h-[300px] flex-col overflow-hidden rounded-[14px] border border-[#1594e6]/40 bg-[#041531]">
                     <CommandOsmMap
+                      ref={modalMapRef}
                       poldaId={mapPoldaId}
                       polresId={mapPolresId}
                       riskByProvince={riskByProvince || emptyRiskMap}
                       pins={modalCategoryPins}
-                      layers={{ poi: true, laka: true, langgar: true, pidana: true, bencana: true }}
+                      layers={{ poi: true, laka: true, langgar: true, perlambatan: true, pidana: true, blackspot: true, troublespot: true }}
                       showBoundaryFill={true}
                       basemap={mapBasemap}
                     />
-                    <div className="pointer-events-none absolute left-3 top-3 z-[640] rounded-full border border-[#1594e6]/60 bg-[#041531]/90 px-3 py-1 text-[11.5px] font-bold text-[#f4f8ff] shadow-lg backdrop-blur-sm">
+                    <div className="pointer-events-auto absolute left-3 top-3 z-[640] flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => modalMapRef.current?.zoomIn()}
+                        title="Perbesar (Zoom In)"
+                        aria-label="Perbesar peta"
+                        className="flex size-9 items-center justify-center rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 text-lg font-bold text-[#f4f8ff] shadow-lg transition hover:border-[#38bdf8] hover:bg-[#082450]"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => modalMapRef.current?.zoomOut()}
+                        title="Perkecil (Zoom Out)"
+                        aria-label="Perkecil peta"
+                        className="flex size-9 items-center justify-center rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 text-lg font-bold text-[#f4f8ff] shadow-lg transition hover:border-[#38bdf8] hover:bg-[#082450]"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => modalMapRef.current?.reset()}
+                        title="Pusatkan peta"
+                        aria-label="Pusatkan peta"
+                        className="flex size-9 items-center justify-center rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 text-sm font-bold text-[#7dd3fc] shadow-lg transition hover:border-[#38bdf8] hover:bg-[#082450]"
+                      >
+                        ⌖
+                      </button>
+                    </div>
+                    <div className="pointer-events-none absolute right-3 top-3 z-[640] rounded-full border border-[#1594e6]/60 bg-[#041531]/90 px-3 py-1 text-[11.5px] font-bold text-[#f4f8ff] shadow-lg backdrop-blur-sm">
                       {fmtNum(modalCategoryPins.length)} marker tampil di peta
                     </div>
                   </div>
@@ -833,7 +905,7 @@ export const TrafficAnalyticsRow: React.FC<{
                         </div>
                       </div>
 
-                      <div className="grid w-full flex-1 grid-cols-1 gap-2">
+                      <div className={`grid w-full flex-1 gap-2 ${segs.length >= 4 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                         {segs.map((seg) => (
                           <button
                             key={seg.id}
@@ -977,9 +1049,9 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className={`min-w-0 flex-1 ${segs.length >= 5 ? 'grid grid-cols-1 gap-x-2 gap-y-1 sm:grid-cols-2' : 'flex flex-col gap-1'}`}>
                 {segs.map((seg) => (
-                  <div key={seg.id} className="flex items-center gap-1.5 text-[12px] text-[#f4f8ff] sm:text-[12.5px]">
+                  <div key={seg.id} className="flex items-center gap-1 text-[11.5px] text-[#f4f8ff] sm:text-[12px]">
                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
                     <span className="shrink-0 font-bold tabular-nums text-[#e6f1ff]">
