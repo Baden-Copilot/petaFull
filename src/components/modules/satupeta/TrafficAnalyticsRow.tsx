@@ -523,6 +523,7 @@ export const TrafficAnalyticsRow: React.FC<{
           label: sub.label,
           count,
           color: sub.color,
+          icon: sub.defaultIcon,
         };
       });
       const total = segments.reduce((sum, s) => sum + s.count, 0);
@@ -1601,10 +1602,14 @@ export const TrafficAnalyticsRow: React.FC<{
                                       }`}
                                     >
                                       <span className="flex min-w-0 items-center gap-2">
-                                        <span
-                                          className="size-2.5 shrink-0 rounded-full"
-                                          style={{ backgroundColor: selected ? '#09182a' : seg.color }}
-                                        />
+                                        {seg.icon ? (
+                                          <img src={seg.icon} alt="" className="size-4 shrink-0 object-contain" />
+                                        ) : (
+                                          <span
+                                            className="size-2.5 shrink-0 rounded-full"
+                                            style={{ backgroundColor: selected ? '#09182a' : seg.color }}
+                                          />
+                                        )}
                                         <span className="truncate">{seg.label}</span>
                                       </span>
                                       <span className="shrink-0 tabular-nums">{fmtNum(seg.count)}</span>
@@ -1729,7 +1734,12 @@ export const TrafficAnalyticsRow: React.FC<{
                             style={{ borderLeftWidth: 4, borderLeftColor: seg.color }}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="truncate text-xs font-bold text-[#f4f8ff]">{seg.label}</span>
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                {seg.icon ? (
+                                  <img src={seg.icon} alt="" className="size-4 shrink-0 object-contain" />
+                                ) : null}
+                                <span className="truncate text-xs font-bold text-[#f4f8ff]">{seg.label}</span>
+                              </span>
                               <span className="shrink-0 text-sm font-bold tabular-nums text-[#ffc61b]">
                                 {fmtNum(seg.count)}
                               </span>
@@ -1874,6 +1884,9 @@ export const TrafficAnalyticsRow: React.FC<{
                 {segs.map((seg) => (
                   <div key={seg.id} className="flex items-center gap-1 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:text-[12px]">
                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                    {seg.icon ? (
+                      <img src={seg.icon} alt="" className="size-3.5 shrink-0 object-contain 2xl:size-4" />
+                    ) : null}
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
                     <span className="shrink-0 font-bold tabular-nums text-[#e6f1ff]">
                       {fmtNum(seg.count)}
