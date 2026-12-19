@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CctvItem } from '../../../types';
 
 type CameraZone = 'semua' | 'dalam_kota' | 'batas_kota' | 'obvit' | 'tol' | 'batas_provinsi';
@@ -111,7 +111,27 @@ export const TrafficMonitorSidePanel: React.FC<{
   const [searchQuery, setSearchQuery] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [topVolumeOpen, setTopVolumeOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [pickedIdx, setPickedIdx] = useState(0);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [dropdownOpen]);
   const activeFilterCount =
     (zone !== 'semua' ? 1 : 0)
     + (direction !== 'semua' ? 1 : 0)
@@ -428,33 +448,77 @@ export const TrafficMonitorSidePanel: React.FC<{
           </div>
         ) : null}
 
-        <div className="w-full min-w-0 overflow-hidden">
-          <select
-            value={activeCamera?.id_datacctv || ''}
-            onChange={(e) => {
-              const idx = filteredCameras.findIndex((c) => c.id_datacctv === e.target.value);
-              if (idx >= 0) {
-                setPickedIdx(idx);
-                if (onSelectCctv) onSelectCctv(filteredCameras[idx]);
-              }
-            }}
-            title={activeCamera ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}` : 'Pilih CCTV'}
-            className="block h-[30px] w-0 min-w-full max-w-full truncate rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2 text-[12.5px] font-medium text-[#e8f3ff] focus:border-[#ffcc32] focus:outline-none"
+        <div ref={dropdownRef} className="relative w-full min-w-0">
+          <button
+            type="button"
+            onClick={() => setDropdownOpen((v) => !v)}
+            aria-expanded={dropdownOpen}
+            aria-haspopup="listbox"
             aria-label="Pilih CCTV"
+            title={
+              activeCamera
+                ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}`
+                : 'Pilih CCTV'
+            }
+            className="flex h-[30px] w-full min-w-0 items-center justify-between gap-2 rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2.5 text-[12.5px] font-medium text-[#e8f3ff] transition hover:border-[#38bdf8] focus:border-[#ffcc32] focus:outline-none"
           >
-            {filteredCameras.length === 0 ? (
-              <option value="">Tidak ada CCTV di kategori ini</option>
-            ) : (
-              filteredCameras.map((cam) => {
-                const label = `${cam.status_cctv ? `[${cam.status_cctv}] ` : ''}${cam.nama_titik || cam.id_datacctv}`;
-                return (
-                  <option key={cam.id_datacctv} value={cam.id_datacctv} title={label}>
-                    {label}
-                  </option>
-                );
-              })
-            )}
-          </select>
+            <span className="min-w-0 flex-1 truncate text-left">
+              {filteredCameras.length === 0
+                ? 'Tidak ada CCTV di kategori ini'
+                : activeCamera
+                  ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}`
+                  : 'Pilih CCTV'}
+            </span>
+            <svg
+              viewBox="0 0 24 24"
+              className={`size-3.5 shrink-0 text-[#9ec5e8] transition-transform ${dropdownOpen ? 'rotate-180' : ''}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          {dropdownOpen ? (
+            <div
+              role="listbox"
+              aria-label="Daftar CCTV"
+              className="absolute inset-x-0 top-[calc(100%+4px)] z-30 max-h-[240px] overflow-y-auto rounded-[8px] border border-[#184b80] bg-[#071f42] p-1 shadow-2xl"
+            >
+              {filteredCameras.length === 0 ? (
+                <div className="px-2 py-1.5 text-[12px] text-[#8ab4e8]">Tidak ada CCTV di kategori ini</div>
+              ) : (
+                filteredCameras.map((cam, idx) => {
+                  const label = `${cam.status_cctv ? `[${cam.status_cctv}] ` : ''}${cam.nama_titik || cam.id_datacctv}`;
+                  const isSelected = activeCamera?.id_datacctv === cam.id_datacctv;
+                  return (
+                    <button
+                      key={cam.id_datacctv}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      title={label}
+                      onClick={() => {
+                        setPickedIdx(idx);
+                        if (onSelectCctv) onSelectCctv(cam);
+                        setDropdownOpen(false);
+                      }}
+                      className={`block w-full truncate rounded-[6px] px-2 py-1.5 text-left text-[12px] transition ${
+                        isSelected
+                          ? 'bg-[#133b72] font-semibold text-[#ffcc32]'
+                          : 'text-[#e8f3ff] hover:bg-[#0e2d5a]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          ) : null}
         </div>
 
         <div
