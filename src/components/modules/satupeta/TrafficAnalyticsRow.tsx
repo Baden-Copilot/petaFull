@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../../api/client';
+import { AleshaSatuPetaWidget, type SatuPetaSelectedPoint } from './AleshaSatuPetaWidget';
 import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
 import { rowInOut, type CountingTick } from '../../../utils/countingFlow';
 import {
@@ -253,6 +254,21 @@ export const TrafficAnalyticsRow: React.FC<{
   mapBasemap?: MapBasemap;
   rangeStart?: string;
   rangeEnd?: string;
+  aleshaUser?: {
+    id?: string | number;
+    name?: string;
+    role?: string;
+    level?: string;
+    polda?: string;
+    polres?: string;
+  };
+  aleshaFilters?: {
+    provinsi: string;
+    kab_kota: string;
+    time_window: string;
+    start_date: string;
+    end_date: string;
+  };
 }> = ({
   timeWindow,
   onChangeTimeWindow,
@@ -270,9 +286,12 @@ export const TrafficAnalyticsRow: React.FC<{
   mapBasemap = 'satelit',
   rangeStart = '',
   rangeEnd = '',
+  aleshaUser,
+  aleshaFilters,
 }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(-1);
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
+  const [selectedCategoryPin, setSelectedCategoryPin] = useState<MapPin | null>(null);
   const [showInLine, setShowInLine] = useState(true);
   const [showOutLine, setShowOutLine] = useState(true);
   const [chartFull, setChartFull] = useState(false);
@@ -840,7 +859,7 @@ export const TrafficAnalyticsRow: React.FC<{
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
+            className="relative flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
             data-node-id="2:232"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5" data-node-id="2:233">
@@ -1443,6 +1462,66 @@ export const TrafficAnalyticsRow: React.FC<{
                 )}
               </div>
             </div>
+            {/* Alesha Chat Only di Modal Rincian Peta Traffic */}
+            <AleshaSatuPetaWidget
+              mode="chat-only"
+              viewMode="rincian_traffic"
+              selectedPoint={
+                selectedTrafficPin
+                  ? ({
+                      id: selectedTrafficPin.id,
+                      name: selectedTrafficPin.title,
+                      category: 'traffic_cctv',
+                      subLabel: selectedTrafficPin.kicker || 'CCTV Traffic',
+                      road: selectedTrafficPin.place || selectedTrafficPin.title,
+                      area: selectedTrafficPin.place || '',
+                      lat: selectedTrafficPin.lat,
+                      lng: selectedTrafficPin.lng,
+                      status: selectedTrafficPin.status || 'Online',
+                      detail: selectedTrafficPin.detail || '',
+                      traffic_summary: selectedCctvTraffic?.summary
+                        ? {
+                            total: Number(selectedCctvTraffic.summary.total || 0),
+                            in_total: Number(selectedCctvTraffic.summary.in_total || 0),
+                            out_total: Number(selectedCctvTraffic.summary.out_total || 0),
+                            motor: Number(selectedCctvTraffic.classification?.motor || 0),
+                            mobil: Number(selectedCctvTraffic.classification?.mobil || selectedCctvTraffic.classification?.minibus || 0),
+                            truk: Number(selectedCctvTraffic.classification?.truk || selectedCctvTraffic.classification?.truck || 0),
+                            bus: Number(selectedCctvTraffic.classification?.bus || 0),
+                          }
+                        : undefined,
+                    } as SatuPetaSelectedPoint)
+                  : null
+              }
+              categoryItems={categoryItems || { obvit: [], ibadah: [], wisata: [], gangguan: [] }}
+              cctvPoints={trafficPins.map((p) => ({
+                id: p.id,
+                name: p.title,
+                lat: p.lat,
+                lng: p.lng,
+                area: p.place,
+                status: p.status,
+              }))}
+              filters={
+                aleshaFilters || {
+                  provinsi: mapPoldaId || 'Nasional',
+                  kab_kota: mapPolresId || 'Semua',
+                  time_window: timeWindow,
+                  start_date: rangeStart,
+                  end_date: rangeEnd,
+                }
+              }
+              dashboardTotals={{
+                traffic_total: Number(smSummary?.total || 0),
+                traffic_in: Number(smSummary?.in_total || 0),
+                traffic_out: Number(smSummary?.out_total || 0),
+                obvit: categoryItems?.obvit?.length || 0,
+                ibadah: categoryItems?.ibadah?.length || 0,
+                wisata: categoryItems?.wisata?.length || 0,
+                gangguan: categoryItems?.gangguan?.length || 0,
+              }}
+              user={aleshaUser || {}}
+            />
           </div>
         </div>
       ) : null}
@@ -1541,6 +1620,7 @@ export const TrafficAnalyticsRow: React.FC<{
                 setFullCardId(null);
                 setFullSubFilter('all');
                 setFullFilterOpen(false);
+                setSelectedCategoryPin(null);
               }}
               className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/80 p-2.5 sm:p-4"
             >
@@ -1549,7 +1629,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   e.stopPropagation();
                   if (fullFilterOpen) setFullFilterOpen(false);
                 }}
-                className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
+                className="relative flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -1681,6 +1761,7 @@ export const TrafficAnalyticsRow: React.FC<{
                       layers={CATEGORY_MODAL_LAYERS}
                       showBoundaryFill={true}
                       basemap={mapBasemap}
+                      onSelectPin={(pin) => setSelectedCategoryPin(pin)}
                     />
                     <div className="pointer-events-auto absolute left-3 top-3 z-[640] flex flex-col gap-1.5">
                       <button
@@ -1828,6 +1909,56 @@ export const TrafficAnalyticsRow: React.FC<{
                     </div>
                   </div>
                 </div>
+                {/* Alesha Chat Only di Modal Rincian Kategori (Obvit / Ibadah / Wisata / Gangguan) */}
+                <AleshaSatuPetaWidget
+                  mode="chat-only"
+                  viewMode={`rincian_${activeFullCard.id}` as 'rincian_obvit' | 'rincian_ibadah' | 'rincian_wisata' | 'rincian_gangguan'}
+                  selectedPoint={
+                    selectedCategoryPin
+                      ? ({
+                          id: selectedCategoryPin.id,
+                          name: selectedCategoryPin.title,
+                          category: activeFullCard.id,
+                          subLabel: selectedCategoryPin.kicker || activeFullCard.title,
+                          road: selectedCategoryPin.place || selectedCategoryPin.title,
+                          area: selectedCategoryPin.place || '',
+                          lat: selectedCategoryPin.lat,
+                          lng: selectedCategoryPin.lng,
+                          status: selectedCategoryPin.status || 'Aktif',
+                          detail: selectedCategoryPin.detail || '',
+                          metaLines: selectedCategoryPin.metaLines,
+                        } as SatuPetaSelectedPoint)
+                      : null
+                  }
+                  categoryItems={categoryItems || { obvit: [], ibadah: [], wisata: [], gangguan: [] }}
+                  cctvPoints={trafficPins.map((p) => ({
+                    id: p.id,
+                    name: p.title,
+                    lat: p.lat,
+                    lng: p.lng,
+                    area: p.place,
+                    status: p.status,
+                  }))}
+                  filters={
+                    aleshaFilters || {
+                      provinsi: mapPoldaId || 'Nasional',
+                      kab_kota: mapPolresId || 'Semua',
+                      time_window: timeWindow,
+                      start_date: rangeStart,
+                      end_date: rangeEnd,
+                    }
+                  }
+                  dashboardTotals={{
+                    traffic_total: Number(smSummary?.total || 0),
+                    traffic_in: Number(smSummary?.in_total || 0),
+                    traffic_out: Number(smSummary?.out_total || 0),
+                    obvit: categoryItems?.obvit?.length || 0,
+                    ibadah: categoryItems?.ibadah?.length || 0,
+                    wisata: categoryItems?.wisata?.length || 0,
+                    gangguan: categoryItems?.gangguan?.length || 0,
+                  }}
+                  user={aleshaUser || {}}
+                />
               </div>
             </div>
           );

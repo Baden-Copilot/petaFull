@@ -40,6 +40,7 @@ import {
   type TimeWindowId,
 } from '../satupeta/TrafficAnalyticsRow';
 import { TrafficMonitorSidePanel } from '../satupeta/TrafficMonitorSidePanel';
+import { AleshaSatuPetaWidget } from '../satupeta/AleshaSatuPetaWidget';
 import { UserManagementPanel } from '../satupeta/UserManagementPanel';
 import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from './CommandOsmMap';
 
@@ -2044,6 +2045,21 @@ export const PetaFullModule: React.FC = () => {
             mapBasemap={mapBasemap}
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
+            aleshaUser={{
+              id: currentUser.id,
+              name: currentUser.name,
+              role: currentUser.role,
+              level: lockRegency ? 'Polres' : lockProvince ? 'Polda' : 'Nasional',
+              polda: matchedPolda?.provinsi || matchedPolda?.nama_polda || (apiProvinsiParam || ''),
+              polres: matchedPolres?.kabupaten_kota || matchedPolres?.nama_polres || (apiKabKotaParam || ''),
+            }}
+            aleshaFilters={{
+              provinsi: matchedPolda?.provinsi || matchedPolda?.nama_polda || 'Nasional',
+              kab_kota: matchedPolres?.kabupaten_kota || matchedPolres?.nama_polres || 'Semua',
+              time_window: timeWindow,
+              start_date: rangeStart,
+              end_date: rangeEnd,
+            }}
             gangguanCounts={{
               laka: smGangguan?.breakdown?.laka ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
               langgar: smGangguan?.breakdown?.langgar ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,
@@ -2057,6 +2073,80 @@ export const PetaFullModule: React.FC = () => {
         </div>
       )}
       </main>
+
+      {/* Alesha Dual Mode (Chat & Kiosk) di Pojok Kanan Bawah Peta Utama */}
+      {activeTab === 'peta' && (
+        <AleshaSatuPetaWidget
+          mode="dual"
+          viewMode="main_map"
+          selectedPoint={
+            selectedMapCctvName
+              ? (() => {
+                  const pin = trafficCctvPins.find(
+                    (p) => p.title.toLowerCase() === selectedMapCctvName.toLowerCase(),
+                  );
+                  if (!pin) return null;
+                  return {
+                    id: pin.id,
+                    name: pin.title,
+                    category: 'traffic_cctv',
+                    subLabel: pin.kicker || 'CCTV Traffic',
+                    road: pin.place || pin.title,
+                    area: pin.place || '',
+                    lat: pin.lat,
+                    lng: pin.lng,
+                    status: pin.status || 'Online',
+                    detail: pin.detail || '',
+                    traffic_summary: smTraffic?.summary
+                      ? {
+                          total: Number(smTraffic.summary.total || 0),
+                          in_total: Number(smTraffic.summary.in_total || 0),
+                          out_total: Number(smTraffic.summary.out_total || 0),
+                          motor: Number(smTraffic.classification?.motor || 0),
+                          mobil: Number(smTraffic.classification?.mobil || smTraffic.classification?.minibus || 0),
+                          truk: Number(smTraffic.classification?.truk || smTraffic.classification?.truck || 0),
+                          bus: Number(smTraffic.classification?.bus || 0),
+                        }
+                      : undefined,
+                  };
+                })()
+              : null
+          }
+          categoryItems={categoryItems}
+          cctvPoints={trafficCctvPins.map((p) => ({
+            id: p.id,
+            name: p.title,
+            lat: p.lat,
+            lng: p.lng,
+            area: p.place,
+            status: p.status,
+          }))}
+          filters={{
+            provinsi: matchedPolda?.provinsi || matchedPolda?.nama_polda || 'Nasional',
+            kab_kota: matchedPolres?.kabupaten_kota || matchedPolres?.nama_polres || 'Semua',
+            time_window: timeWindow,
+            start_date: rangeStart,
+            end_date: rangeEnd,
+          }}
+          dashboardTotals={{
+            traffic_total: Number(smTraffic?.summary?.total || 0),
+            traffic_in: Number(smTraffic?.summary?.in_total || 0),
+            traffic_out: Number(smTraffic?.summary?.out_total || 0),
+            obvit: categoryItems.obvit.length,
+            ibadah: categoryItems.ibadah.length,
+            wisata: categoryItems.wisata.length,
+            gangguan: categoryItems.gangguan.length,
+          }}
+          user={{
+            id: currentUser.id,
+            name: currentUser.name,
+            role: currentUser.role,
+            level: lockRegency ? 'Polres' : lockProvince ? 'Polda' : 'Nasional',
+            polda: matchedPolda?.provinsi || matchedPolda?.nama_polda || (apiProvinsiParam || ''),
+            polres: matchedPolres?.kabupaten_kota || matchedPolres?.nama_polres || (apiKabKotaParam || ''),
+          }}
+        />
+      )}
 
       {/* Footer — status jaringan & moto pelayanan (2:7) */}
       <footer
