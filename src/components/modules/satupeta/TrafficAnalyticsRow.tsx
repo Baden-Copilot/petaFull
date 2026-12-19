@@ -1306,7 +1306,7 @@ export const TrafficAnalyticsRow: React.FC<{
             type="button"
             onClick={() => setChartFull(true)}
             title="Buka rincian & grafik Trend Arus Kendaraan"
-            className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2 text-[10.5px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
+            className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] px-2 text-[10.5px] font-bold text-white shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition hover:brightness-110 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
           >
             <span>Rincian</span>
             <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -1697,7 +1697,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   setFullCardId(card.id);
                 }}
                 title={`Lihat rincian ${card.title}`}
-                className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2 text-[10.5px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
+                className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] px-2 text-[10.5px] font-bold text-white shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition hover:brightness-110 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
               >
                 <span>Rincian</span>
                 <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
