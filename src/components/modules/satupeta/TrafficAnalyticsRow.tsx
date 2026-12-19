@@ -274,21 +274,12 @@ export const TrafficAnalyticsRow: React.FC<{
   }, []);
 
   useEffect(() => {
-    if (!chartFull || (!selectedTrafficPin && (!selectedTrafficCluster || selectedTrafficCluster.length === 0))) {
+    if (!chartFull || !selectedTrafficPin) {
       setSelectedCctvTraffic(null);
       setSelectedCctvLoading(false);
       return;
     }
-    const namaCctv = selectedTrafficPin
-      ? selectedTrafficPin.title.trim()
-      : Array.from(
-          new Set(
-            (selectedTrafficCluster || [])
-              .filter((p) => p.kind === 'cctv')
-              .map((p) => p.title.trim())
-              .filter(Boolean),
-          ),
-        ).join(',');
+    const namaCctv = selectedTrafficPin.title.trim();
     if (!namaCctv) return;
     let cancelled = false;
     setSelectedCctvLoading(true);
@@ -317,7 +308,7 @@ export const TrafficAnalyticsRow: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [chartFull, selectedTrafficPin, selectedTrafficCluster, timeWindow, rangeStart, rangeEnd, mapPoldaId, mapPolresId]);
+  }, [chartFull, selectedTrafficPin, timeWindow, rangeStart, rangeEnd, mapPoldaId, mapPolresId]);
 
   const handleSelectTrafficPin = useMemo(
     () => (pin: MapPin) => {
@@ -330,14 +321,10 @@ export const TrafficAnalyticsRow: React.FC<{
     [],
   );
 
+  // Klik klaster hanya zoom-in memecah marker; data baru ditampilkan saat salah satu marker CCTV diklik
   const handleSelectTrafficCluster = useMemo(
-    () => (pins: MapPin[]) => {
-      const cctvs = pins.filter((p) => p.kind === 'cctv');
-      if (cctvs.length > 0) {
-        setSelectedTrafficPin(null);
-        setSelectedTrafficCluster(cctvs);
-        setSelectedSlot(-1);
-      }
+    () => () => {
+      setSelectedTrafficCluster(null);
     },
     [],
   );
@@ -581,8 +568,8 @@ export const TrafficAnalyticsRow: React.FC<{
     [fullCardId, categoryCards],
   );
 
-  // Per-CCTV / per-klaster data for Rincian Peta Traffic & Trend Arus Kendaraan modal
-  const hasModalSelection = Boolean(selectedTrafficPin || (selectedTrafficCluster && selectedTrafficCluster.length > 0));
+  // Per-CCTV data for Rincian Peta Traffic & Trend Arus Kendaraan modal (hanya saat salah satu CCTV diklik)
+  const hasModalSelection = Boolean(selectedTrafficPin);
 
   const selectedCctvRows = useMemo(() => {
     if (!hasModalSelection) return [] as Array<Record<string, unknown>>;
@@ -802,9 +789,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   <p className="truncate text-xs text-[#9dd4ff]">
                     {selectedTrafficPin
                       ? `${selectedTrafficPin.title}${selectedTrafficPin.place ? ` · ${selectedTrafficPin.place}` : ''} (${fmtNum(modalVehicleData.total)} kendaraan)`
-                      : selectedTrafficCluster && selectedTrafficCluster.length > 0
-                        ? `Klaster ${selectedTrafficCluster.length} CCTV (${fmtNum(modalVehicleData.total)} kendaraan)`
-                        : 'Klik marker atau klaster CCTV pada peta untuk menampilkan grafik arus & klasifikasi'}
+                      : 'Klik salah satu marker CCTV pada peta untuk menampilkan grafik arus & klasifikasi'}
                   </p>
                 </div>
               </div>
@@ -909,9 +894,9 @@ export const TrafficAnalyticsRow: React.FC<{
                       <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-8" />
                     </div>
                     <div className="max-w-[300px]">
-                      <h4 className="text-base font-bold text-[#f4f8ff]">Klik Marker / Klaster CCTV di Peta</h4>
+                      <h4 className="text-base font-bold text-[#f4f8ff]">Pilih Salah Satu Marker CCTV di Peta</h4>
                       <p className="mt-1 text-xs leading-relaxed text-[#9dd4ff]">
-                        Pilih salah satu marker atau klaster CCTV pada peta di sebelah kiri untuk menampilkan grafik{' '}
+                        Klik salah satu marker CCTV pada peta di sebelah kiri untuk menampilkan grafik{' '}
                         <strong className="text-[#f4f8ff]">Trend Arus Kendaraan</strong> dan{' '}
                         <strong className="text-[#f4f8ff]">Klasifikasi Kendaraan</strong> sesuai data gateway SM Connect.
                       </p>
