@@ -483,10 +483,10 @@ export const TrafficAnalyticsRow: React.FC<{
     return {
       total: sum,
       items: [
-        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
-        { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
-        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
-        { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
+        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/vehicles/mobil.png' },
+        { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/vehicles/motor.png' },
+        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/vehicles/truk.png' },
+        { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/vehicles/bus.png' },
       ],
     };
   }, [smClassification, smSummary, countingRows]);
@@ -642,10 +642,10 @@ export const TrafficAnalyticsRow: React.FC<{
     return {
       total: sum,
       items: [
-        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
-        { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
-        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
-        { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
+        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/vehicles/mobil.png' },
+        { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/vehicles/motor.png' },
+        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/vehicles/truk.png' },
+        { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/vehicles/bus.png' },
       ],
     };
   }, [hasModalSelection, selectedCctvTraffic, selectedCctvRows, vehicleData.items]);
@@ -1157,7 +1157,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                   const clsCounts = [
                                     {
                                       label: 'Mobil',
-                                      icon: '/figma-tmc/c653d8b3463354c5.svg',
+                                      icon: '/figma-tmc/vehicles/mobil.png',
                                       color: '#38bdf8',
                                       val: hasExact
                                         ? (modalActivePoint.mobil || 0)
@@ -1165,7 +1165,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                     },
                                     {
                                       label: 'Motor',
-                                      icon: '/figma-tmc/29a4eba9adbd180c.svg',
+                                      icon: '/figma-tmc/vehicles/motor.png',
                                       color: '#ffc61b',
                                       val: hasExact
                                         ? (modalActivePoint.motor || 0)
@@ -1173,7 +1173,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                     },
                                     {
                                       label: 'Truk',
-                                      icon: '/figma-tmc/5f5694940dc5f275.svg',
+                                      icon: '/figma-tmc/vehicles/truk.png',
                                       color: '#4ade80',
                                       val: hasExact
                                         ? (modalActivePoint.truk || 0)
@@ -1181,7 +1181,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                     },
                                     {
                                       label: 'Bus',
-                                      icon: '/figma-tmc/894e4406407532fd.svg',
+                                      icon: '/figma-tmc/vehicles/bus.png',
                                       color: '#c084fc',
                                       val: hasExact
                                         ? (modalActivePoint.bus || 0)
