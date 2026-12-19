@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
 import type { CctvItem, PoldaItem, PolresItem } from '../../../types';
 import type { MapPin } from '../petaFull/CommandOsmMap';
-import type { TimeWindowId } from './TrafficAnalyticsRow';
+import { timeWindowMinutes, type TimeWindowId } from './TrafficAnalyticsRow';
 
 type SchemeIconKind =
   | 'arah'
@@ -208,7 +208,7 @@ export const ExecutiveReportPanel: React.FC<{
   polresList,
   kpi,
 }) => {
-  const minutes = timeWindow === '1h' ? 60 : timeWindow === '6h' ? 360 : timeWindow === '12h' ? 720 : 1440;
+  const minutes = timeWindowMinutes(timeWindow);
 
   const {
     regions,

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../../../api/client';
 import { rowInOut, type CountingTick } from '../../../utils/countingFlow';
 import {
   ANALYTICS_CATEGORIES,
@@ -8,14 +9,42 @@ import {
 } from '../../../utils/poiCategory';
 import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from '../petaFull/CommandOsmMap';
 
-export type TimeWindowId = '1h' | '6h' | '12h' | '24h';
+export type TimeWindowId = '1h' | '6h' | '12h' | '24h' | 'daily' | 'monthly' | 'yearly';
 
 export const TIME_WINDOWS: Array<{ id: TimeWindowId; label: string }> = [
   { id: '1h', label: '1 Jam' },
   { id: '6h', label: '6 Jam' },
   { id: '12h', label: '12 Jam' },
   { id: '24h', label: '24 Jam' },
+  { id: 'daily', label: 'Hari' },
+  { id: 'monthly', label: 'Bulanan' },
+  { id: 'yearly', label: 'Tahunan' },
 ];
+
+export function timeWindowMinutes(window: TimeWindowId): number {
+  if (window === '1h') return 60;
+  if (window === '6h') return 360;
+  if (window === '12h') return 720;
+  if (window === '24h') return 1440;
+  if (window === 'daily') return 1440 * 7;
+  if (window === 'monthly') return 1440 * 30;
+  return 1440 * 365;
+}
+
+export function timeWindowDateSpan(window: TimeWindowId, start: string, end: string): { from: string; to: string } {
+  const from = start && end && end < start ? end : start;
+  const to = start && end && end < start ? start : (end || start);
+  if (window !== 'daily' && window !== 'monthly' && window !== 'yearly') {
+    return { from, to };
+  }
+  if (from && to && from !== to) return { from, to };
+  const base = to ? new Date(`${to}T00:00:00`) : new Date();
+  if (Number.isNaN(base.getTime())) return { from, to };
+  const backDays = window === 'daily' ? 6 : window === 'monthly' ? 29 : 364;
+  const startD = new Date(base.getTime() - backDays * 24 * 60 * 60 * 1000);
+  const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { from: toIso(startD), to: toIso(base) };
+}
 
 const TRAFFIC_MODAL_LAYERS: Record<string, boolean> = {
   streaming: true,
@@ -47,12 +76,14 @@ type SeriesPoint = {
   endMs: number;
 };
 
-const WINDOW_SLOTS: Record<TimeWindowId, { durationMin: number; stepMin: number; labelEvery: number }> = {
+const WINDOW_SLOTS: Record<'1h' | '6h' | '12h' | '24h', { durationMin: number; stepMin: number; labelEvery: number }> = {
   '1h': { durationMin: 60, stepMin: 1, labelEvery: 10 },
   '6h': { durationMin: 360, stepMin: 60, labelEvery: 1 },
   '12h': { durationMin: 720, stepMin: 120, labelEvery: 1 },
   '24h': { durationMin: 1440, stepMin: 240, labelEvery: 1 },
 };
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -68,6 +99,34 @@ function floorToStep(date: Date, stepMin: number): Date {
 }
 
 function buildTimeSlots(window: TimeWindowId, now = new Date()): SeriesPoint[] {
+  if (window === 'daily' || window === 'monthly') {
+    const days = window === 'daily' ? 7 : 30;
+    const endDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Array.from({ length: days }, (_, i) => {
+      const start = new Date(endDay.getTime() - (days - 1 - i) * 24 * 60 * 60 * 1000);
+      return {
+        label: `${start.getDate()} ${SHORT_MONTHS[start.getMonth()] || ''}`,
+        inVal: 0,
+        outVal: 0,
+        startMs: start.getTime(),
+        endMs: start.getTime() + 24 * 60 * 60 * 1000,
+      };
+    });
+  }
+  if (window === 'yearly') {
+    return Array.from({ length: 12 }, (_, i) => {
+      const offset = 11 - i;
+      const start = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+      return {
+        label: `${SHORT_MONTHS[start.getMonth()] || ''} ${String(start.getFullYear()).slice(-2)}`,
+        inVal: 0,
+        outVal: 0,
+        startMs: start.getTime(),
+        endMs: end.getTime(),
+      };
+    });
+  }
   const { durationMin, stepMin } = WINDOW_SLOTS[window];
   const end = floorToStep(now, stepMin);
   const count = Math.max(1, Math.round(durationMin / stepMin));
@@ -200,6 +259,8 @@ export const TrafficAnalyticsRow: React.FC<{
   mapPolresId?: string;
   riskByProvince?: Map<string, { total: number; ops: number }>;
   mapBasemap?: MapBasemap;
+  rangeStart?: string;
+  rangeEnd?: string;
 }> = ({
   timeWindow,
   onChangeTimeWindow,
@@ -213,11 +274,16 @@ export const TrafficAnalyticsRow: React.FC<{
   mapPolresId = '',
   riskByProvince,
   mapBasemap = 'satelit',
+  rangeStart = '',
+  rangeEnd = '',
 }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(-1);
   const [showInLine, setShowInLine] = useState(true);
   const [showOutLine, setShowOutLine] = useState(true);
   const [chartFull, setChartFull] = useState(false);
+  const [selectedTrafficPin, setSelectedTrafficPin] = useState<MapPin | null>(null);
+  const [selectedCctvTraffic, setSelectedCctvTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
+  const [selectedCctvLoading, setSelectedCctvLoading] = useState(false);
   const [fullCardId, setFullCardId] = useState<AnalyticsCategoryId | null>(null);
   const [fullSubFilter, setFullSubFilter] = useState<string>('all');
   const [fullFilterOpen, setFullFilterOpen] = useState(false);
@@ -229,6 +295,53 @@ export const TrafficAnalyticsRow: React.FC<{
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!chartFull || !selectedTrafficPin) {
+      setSelectedCctvTraffic(null);
+      setSelectedCctvLoading(false);
+      return;
+    }
+    const cameraId = selectedTrafficPin.id.startsWith('cctv-')
+      ? selectedTrafficPin.id.slice(5)
+      : selectedTrafficPin.id;
+    if (!cameraId) return;
+    let cancelled = false;
+    setSelectedCctvLoading(true);
+    const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
+    void api
+      .smConnectTraffic({
+        stream_id: cameraId,
+        time_window: timeWindow,
+        start_date: from || undefined,
+        end_date: to || undefined,
+      })
+      .then((res) => {
+        if (!cancelled) {
+          setSelectedCctvTraffic(res);
+          setSelectedCctvLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSelectedCctvTraffic(null);
+          setSelectedCctvLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [chartFull, selectedTrafficPin, timeWindow, rangeStart, rangeEnd]);
+
+  const handleSelectTrafficPin = useMemo(
+    () => (pin: MapPin) => {
+      if (pin.kind === 'cctv') {
+        setSelectedTrafficPin(pin);
+        setSelectedSlot(-1);
+      }
+    },
+    [],
+  );
 
   const series = useMemo(() => {
     const now = new Date(nowMs);
@@ -503,15 +616,220 @@ export const TrafficAnalyticsRow: React.FC<{
     [fullCardId, categoryCards],
   );
 
+  // Per-CCTV data for Rincian Peta Traffic & Trend Arus Kendaraan modal
+  const selectedCctvRows = useMemo(() => {
+    if (!selectedTrafficPin) return [] as Array<Record<string, unknown>>;
+    if (Array.isArray(selectedCctvTraffic?.counting_rows) && selectedCctvTraffic.counting_rows.length > 0) {
+      return selectedCctvTraffic.counting_rows;
+    }
+    const camId = (selectedTrafficPin.id.startsWith('cctv-') ? selectedTrafficPin.id.slice(5) : selectedTrafficPin.id).trim().toLowerCase();
+    const camTitle = selectedTrafficPin.title.trim().toLowerCase();
+    return countingRows.filter((row) => {
+      const rId = String(row.id_datacctv || row.streamId || row.stream_id || '').trim().toLowerCase();
+      const rName = String(row.nama_cctv || row.namaCctv || row.nama_titik || '').trim().toLowerCase();
+      return (camId && rId && rId === camId) || (camTitle && rName && (rName === camTitle || rName.includes(camTitle) || camTitle.includes(rName)));
+    });
+  }, [selectedTrafficPin, selectedCctvTraffic, countingRows]);
+
+  const modalVehicleData = useMemo(() => {
+    if (!selectedTrafficPin) {
+      return { total: 0, items: vehicleData.items.map((it) => ({ ...it, count: 0, pct: 0 })) };
+    }
+    const cls = selectedCctvTraffic?.classification;
+    let mobil = 0;
+    let motor = 0;
+    let truk = 0;
+    let bus = 0;
+    if (cls && (Number(cls.total || 0) > 0 || Number(cls.motor || 0) + Number(cls.minibus || cls.mobil || 0) + Number(cls.truck || cls.truk || 0) + Number(cls.bus || 0) > 0)) {
+      mobil = Number(cls.minibus || cls.mobil || 0) || 0;
+      motor = Number(cls.motor || 0) || 0;
+      truk = Number(cls.truck || cls.truk || 0) || 0;
+      bus = Number(cls.bus || 0) || 0;
+    } else {
+      for (const row of selectedCctvRows) {
+        mobil += Number(row.minibus || row.mobil || 0) || 0;
+        motor += Number(row.motor || 0) || 0;
+        truk += Number(row.truck || row.truk || 0) || 0;
+        bus += Number(row.bus || 0) || 0;
+      }
+    }
+    const sum = mobil + motor + truk + bus;
+    const total = Math.max(1, sum);
+    return {
+      total: sum,
+      items: [
+        { label: 'Mobil', count: mobil, pct: sum > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
+        { label: 'Motor', count: motor, pct: sum > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
+        { label: 'Truk', count: truk, pct: sum > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
+        { label: 'Bus', count: bus, pct: sum > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
+      ],
+    };
+  }, [selectedTrafficPin, selectedCctvTraffic, selectedCctvRows, vehicleData.items]);
+
+  const modalDonutSegments = useMemo(() => {
+    const radius = 54;
+    const circumference = 2 * Math.PI * radius;
+    let offset = 0;
+    const denom = Math.max(1, modalVehicleData.total);
+    return modalVehicleData.items.map((item) => {
+      const length = modalVehicleData.total > 0 ? (item.count / denom) * circumference : 0;
+      const seg = {
+        ...item,
+        radius,
+        circumference,
+        dasharray: `${length} ${circumference - length}`,
+        dashoffset: -offset,
+      };
+      offset += length;
+      return seg;
+    });
+  }, [modalVehicleData]);
+
+  const modalSeries = useMemo(() => {
+    const now = new Date(nowMs);
+    const buckets = buildTimeSlots(timeWindow, now);
+    if (!selectedTrafficPin) return buckets;
+    const apiTrend = selectedCctvTraffic?.trend;
+    if (Array.isArray(apiTrend) && apiTrend.length > 0) {
+      if (timeWindow === '1h') {
+        const populated: number[] = [];
+        for (const pt of apiTrend) {
+          const label = String(pt.label || '').trim();
+          const bIdx = buckets.findIndex((slot) => slot.label === label);
+          if (bIdx >= 0) {
+            buckets[bIdx].inVal += Number(pt.inVal || 0);
+            buckets[bIdx].outVal += Number(pt.outVal || 0);
+            populated.push(bIdx);
+          }
+        }
+        if (populated.length === 0) {
+          const totalPts = apiTrend.length;
+          apiTrend.forEach((pt, idx) => {
+            const targetIdx =
+              totalPts === 1
+                ? buckets.length - 1
+                : Math.round((idx / (totalPts - 1)) * (buckets.length - 1));
+            buckets[targetIdx].inVal += Number(pt.inVal || 0);
+            buckets[targetIdx].outVal += Number(pt.outVal || 0);
+          });
+        }
+        return buckets;
+      }
+      return apiTrend.map((pt, idx) => ({
+        label: String(pt.label || ''),
+        inVal: Number(pt.inVal || 0),
+        outVal: Number(pt.outVal || 0),
+        startMs: idx,
+        endMs: idx + 1,
+      }));
+    }
+    const windowStart = buckets[0]?.startMs ?? now.getTime();
+    const windowEnd = buckets[buckets.length - 1]?.endMs ?? now.getTime();
+    const last = buckets[buckets.length - 1];
+    for (const row of selectedCctvRows) {
+      const { inVal, outVal } = rowInOut(row);
+      const ts = parseCountingTime(row, now.getTime());
+      let bucket = last;
+      if (ts != null) {
+        if (ts < windowStart || ts >= windowEnd) continue;
+        bucket = buckets.find((slot) => ts >= slot.startMs && ts < slot.endMs) || last;
+      }
+      bucket.inVal += inVal;
+      bucket.outVal += outVal;
+    }
+    return buckets;
+  }, [selectedTrafficPin, selectedCctvTraffic, selectedCctvRows, timeWindow, nowMs]);
+
+  const modalMaxY = useMemo(() => {
+    const peak = Math.max(0, ...modalSeries.flatMap((p) => [p.inVal, p.outVal]));
+    if (peak <= 0) return 100;
+    return Math.ceil((peak * 1.15) / 4) * 4;
+  }, [modalSeries]);
+
+  const modalCoords = useMemo(() => {
+    const step = chartW / Math.max(1, modalSeries.length - 1);
+    return modalSeries.map((pt, idx) => {
+      const x = idx * step;
+      const yIn = chartH - Math.min(1, pt.inVal / modalMaxY) * chartH;
+      const yOut = chartH - Math.min(1, pt.outVal / modalMaxY) * chartH;
+      return { ...pt, x, yIn, yOut };
+    });
+  }, [modalSeries, modalMaxY]);
+
+  const modalInLinePath = useMemo(
+    () => buildSmoothPath(modalCoords.map((c) => ({ x: c.x, y: c.yIn })), 0, chartH),
+    [modalCoords, chartH],
+  );
+  const modalInAreaPath = useMemo(() => {
+    if (!modalInLinePath || modalCoords.length === 0) return '';
+    return `${modalInLinePath} L ${modalCoords[modalCoords.length - 1].x.toFixed(2)},${chartH} L ${modalCoords[0].x.toFixed(2)},${chartH} Z`;
+  }, [modalInLinePath, modalCoords, chartH]);
+
+  const modalOutLinePath = useMemo(
+    () => buildSmoothPath(modalCoords.map((c) => ({ x: c.x, y: c.yOut })), 0, chartH),
+    [modalCoords, chartH],
+  );
+  const modalOutAreaPath = useMemo(() => {
+    if (!modalOutLinePath || modalCoords.length === 0) return '';
+    return `${modalOutLinePath} L ${modalCoords[modalCoords.length - 1].x.toFixed(2)},${chartH} L ${modalCoords[0].x.toFixed(2)},${chartH} Z`;
+  }, [modalOutLinePath, modalCoords, chartH]);
+
+  const modalXTickIndices = useMemo(() => {
+    const n = modalCoords.length;
+    if (n <= 1) return new Set([0]);
+    const maxLabels = 6;
+    const step = Math.max(1, Math.ceil((n - 1) / (maxLabels - 1)));
+    const indices: number[] = [];
+    for (let i = 0; i < n; i += step) {
+      indices.push(i);
+    }
+    const last = n - 1;
+    const prev = indices[indices.length - 1];
+    if (prev !== last) {
+      if (last - prev < Math.max(1, step * 0.6) && indices.length > 1) {
+        indices[indices.length - 1] = last;
+      } else {
+        indices.push(last);
+      }
+    }
+    return new Set(indices);
+  }, [modalCoords.length]);
+
+  const modalActiveIdx = selectedSlot < 0 ? Math.max(0, modalCoords.length - 1) : Math.min(selectedSlot, modalCoords.length - 1);
+  const modalActivePoint = modalCoords[modalActiveIdx] || modalCoords[0];
+
+  const modalSeriesTotals = useMemo(() => {
+    if (selectedCctvTraffic?.summary) {
+      return {
+        inSum: Number(selectedCctvTraffic.summary.in_total || 0),
+        outSum: Number(selectedCctvTraffic.summary.out_total || 0),
+      };
+    }
+    let inSum = 0;
+    let outSum = 0;
+    for (const pt of modalSeries) {
+      inSum += pt.inVal;
+      outSum += pt.outVal;
+    }
+    if (inSum === 0 && outSum === 0 && modalVehicleData.total > 0) {
+      inSum = Math.round(modalVehicleData.total * 0.51);
+      outSum = Math.max(0, modalVehicleData.total - inSum);
+    }
+    return { inSum, outSum };
+  }, [selectedCctvTraffic, modalSeries, modalVehicleData.total]);
+
   return (
     <div
       className="grid shrink-0 grid-cols-1 gap-2 px-3 pb-1.5 pt-0.5 font-['Roboto_Condensed',Roboto,sans-serif] sm:grid-cols-2 lg:grid-cols-5 2xl:gap-2.5 2xl:pb-2 2xl:pt-1"
       data-node-id="2:6"
     >
-      {/* Modal Layar Penuh Rincian Data Traffic (Peta + Trend + Klasifikasi Kendaraan) */}
+      {/* Modal Layar Penuh Rincian Peta Traffic (Peta + Trend + Klasifikasi per CCTV) */}
       {chartFull ? (
         <div
-          onClick={() => setChartFull(false)}
+          onClick={() => {
+            setChartFull(false);
+            setSelectedTrafficPin(null);
+          }}
           className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-2.5 backdrop-blur-sm sm:p-4"
         >
           <div
@@ -529,12 +847,14 @@ export const TrafficAnalyticsRow: React.FC<{
                     Rincian Peta Traffic &amp; Trend Arus Kendaraan
                   </h3>
                   <p className="truncate text-xs text-[#9dd4ff]">
-                    Grafik arus kendaraan real-time &amp; klasifikasi ({fmtNum(vehicleData.total)} kendaraan)
+                    {selectedTrafficPin
+                      ? `${selectedTrafficPin.title}${selectedTrafficPin.place ? ` · ${selectedTrafficPin.place}` : ''} (${fmtNum(modalVehicleData.total)} kendaraan)`
+                      : 'Klik marker CCTV pada peta untuk menampilkan grafik arus & klasifikasi per CCTV'}
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 rounded-full border border-[#1594e6]/35 bg-[#04183a]/85 p-1">
+                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#1594e6]/35 bg-[#04183a]/85 p-1">
                   {TIME_WINDOWS.map((win) => {
                     const active = win.id === timeWindow;
                     return (
@@ -542,7 +862,7 @@ export const TrafficAnalyticsRow: React.FC<{
                         key={win.id}
                         type="button"
                         onClick={() => onChangeTimeWindow(win.id)}
-                        className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-bold transition ${
+                        className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2 text-[11px] font-bold transition sm:px-2.5 sm:text-[11.5px] ${
                           active
                             ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
                             : 'text-[#d7e9ff] hover:bg-white/10 hover:text-white'
@@ -555,7 +875,10 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
                 <button
                   type="button"
-                  onClick={() => setChartFull(false)}
+                  onClick={() => {
+                    setChartFull(false);
+                    setSelectedTrafficPin(null);
+                  }}
                   title="Tutup layar penuh"
                   aria-pressed={true}
                   className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
@@ -577,6 +900,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   pins={trafficPins}
                   layers={TRAFFIC_MODAL_LAYERS}
                   showBoundaryFill={true}
+                  onSelectPin={handleSelectTrafficPin}
                   basemap={mapBasemap}
                 />
                 <div className="pointer-events-auto absolute left-3 top-3 z-[640] flex flex-col gap-1.5">
@@ -613,49 +937,79 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
 
-              {/* Kanan: Trend Arus Kendaraan + Klasifikasi Kendaraan */}
+              {/* Kanan: Trend Arus Kendaraan + Klasifikasi Kendaraan (per CCTV ketika marker diklik) */}
               <div className="flex min-h-0 flex-col gap-2.5 lg:h-full lg:overflow-hidden">
+                {!selectedTrafficPin ? (
+                  <div className="flex min-h-[260px] flex-1 flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#1594e6]/50 bg-[#04183a]/75 p-6 text-center">
+                    <div className="flex size-14 items-center justify-center rounded-2xl border border-[#38bdf8]/40 bg-[#082c61] shadow-lg">
+                      <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-8" />
+                    </div>
+                    <div className="max-w-[300px]">
+                      <h4 className="text-base font-bold text-[#f4f8ff]">Klik Marker CCTV di Peta</h4>
+                      <p className="mt-1 text-xs leading-relaxed text-[#9dd4ff]">
+                        Pilih salah satu marker CCTV pada peta di sebelah kiri untuk menampilkan grafik{' '}
+                        <strong className="text-[#f4f8ff]">Trend Arus Kendaraan</strong> dan{' '}
+                        <strong className="text-[#f4f8ff]">Klasifikasi Kendaraan</strong> khusus CCTV tersebut.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 {/* Panel Trend Arus Kendaraan */}
                 <div className="flex min-h-[220px] flex-1 flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-2.5 lg:min-h-0 xl:p-3">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-1.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[18px] shrink-0" />
-                      <h4 className="text-sm font-bold text-[#f4f8ff]">Trend Arus Kendaraan</h4>
+                      <div className="min-w-0 leading-tight">
+                        <h4 className="truncate text-sm font-bold text-[#f4f8ff]">Trend Arus Kendaraan</h4>
+                        <p className="truncate text-[10.5px] font-semibold text-[#ffd86b]">{selectedTrafficPin.title}</p>
+                      </div>
                     </div>
-                    <span className="text-[11px] font-medium text-[#9dd4ff]">
-                      Klik titik untuk detail waktu
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {selectedCctvLoading ? (
+                        <span className="rounded-full bg-[#0b3a70] px-2 py-0.5 text-[10px] font-semibold text-[#7dd3fc]">
+                          Memuat...
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTrafficPin(null)}
+                        className="rounded-full border border-[#38bdf8]/40 bg-[#07214d] px-2 py-0.5 text-[10.5px] font-semibold text-[#bae6fd] hover:border-[#38bdf8] hover:text-white"
+                      >
+                        ✕ Reset
+                      </button>
+                    </div>
                   </div>
 
                   {/* 3 Ringkasan Cepat Total / IN (Hijau) / OUT (Merah) */}
                   <div className="mb-2 grid grid-cols-3 gap-2">
                     <div className="rounded-[10px] border border-[#1594e6]/35 bg-[#07214d]/75 px-2.5 py-1">
                       <p className="text-[10.5px] text-[#9dd4ff]">Total Arus</p>
-                      <p className="text-sm font-bold tabular-nums text-[#f4f8ff]">{fmtNum(vehicleData.total)}</p>
+                      <p className="text-sm font-bold tabular-nums text-[#f4f8ff]">{fmtNum(modalVehicleData.total)}</p>
                     </div>
                     <div className="rounded-[10px] border border-[#22c55e]/50 bg-[#063d28]/70 px-2.5 py-1">
                       <p className="text-[10.5px] text-[#bbf7d0]">Masuk (IN)</p>
-                      <p className="text-sm font-bold tabular-nums text-[#4ade80]">{fmtNum(seriesTotals.inSum)}</p>
+                      <p className="text-sm font-bold tabular-nums text-[#4ade80]">{fmtNum(modalSeriesTotals.inSum)}</p>
                     </div>
                     <div className="rounded-[10px] border border-[#ef4444]/50 bg-[#3d1018]/70 px-2.5 py-1">
                       <p className="text-[10.5px] text-[#fecaca]">Keluar (OUT)</p>
-                      <p className="text-sm font-bold tabular-nums text-[#ff6b64]">{fmtNum(seriesTotals.outSum)}</p>
+                      <p className="text-sm font-bold tabular-nums text-[#ff6b64]">{fmtNum(modalSeriesTotals.outSum)}</p>
                     </div>
                   </div>
 
-                  {countingRows.length === 0 && countingTicks.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
+                  {selectedCctvRows.length === 0 && !(Array.isArray(selectedCctvTraffic?.trend) && selectedCctvTraffic.trend.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
                     <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
-                      Belum ada data arus kendaraan.
+                      {selectedCctvLoading ? 'Memuat data arus CCTV...' : 'Belum ada data arus kendaraan pada CCTV ini.'}
                     </div>
                   ) : (
                     <div className="flex min-h-[115px] flex-1 flex-col select-none lg:min-h-0" data-node-id="2:247">
                       <div className="flex min-h-0 flex-1 items-stretch gap-2 pt-2">
                         {/* Sumbu Y sejajar presisi dengan area grafik */}
                         <div className="flex w-9 shrink-0 flex-col justify-between py-[2px] text-right text-[10.5px] font-medium tabular-nums text-[#9dd4ff]">
-                          <span>{fmtCompact(maxY)}</span>
-                          <span>{fmtCompact(maxY * 0.75)}</span>
-                          <span>{fmtCompact(maxY * 0.5)}</span>
-                          <span>{fmtCompact(maxY * 0.25)}</span>
+                          <span>{fmtCompact(modalMaxY)}</span>
+                          <span>{fmtCompact(modalMaxY * 0.75)}</span>
+                          <span>{fmtCompact(modalMaxY * 0.5)}</span>
+                          <span>{fmtCompact(modalMaxY * 0.25)}</span>
                           <span>0</span>
                         </div>
 
@@ -671,8 +1025,8 @@ export const TrafficAnalyticsRow: React.FC<{
                             ))}
                           </div>
                           <div className="pointer-events-none absolute inset-0">
-                            {coords.map((pt, idx) =>
-                              xTickIndices.has(idx) ? (
+                            {modalCoords.map((pt, idx) =>
+                              modalXTickIndices.has(idx) ? (
                                 <div
                                   key={`vg-${idx}`}
                                   className="absolute inset-y-0 w-px bg-[#13346b]/35"
@@ -708,9 +1062,9 @@ export const TrafficAnalyticsRow: React.FC<{
 
                             {showInLine ? (
                               <>
-                                <path d={inAreaPath} fill="url(#inFillGrad)" />
+                                <path d={modalInAreaPath} fill="url(#inFillGrad)" />
                                 <path
-                                  d={inLinePath}
+                                  d={modalInLinePath}
                                   fill="none"
                                   stroke="url(#inStrokeGrad)"
                                   strokeWidth="2.6"
@@ -723,9 +1077,9 @@ export const TrafficAnalyticsRow: React.FC<{
 
                             {showOutLine ? (
                               <>
-                                <path d={outAreaPath} fill="url(#outFillGrad)" />
+                                <path d={modalOutAreaPath} fill="url(#outFillGrad)" />
                                 <path
-                                  d={outLinePath}
+                                  d={modalOutLinePath}
                                   fill="none"
                                   stroke="url(#outStrokeGrad)"
                                   strokeWidth="2.4"
@@ -736,11 +1090,11 @@ export const TrafficAnalyticsRow: React.FC<{
                               </>
                             ) : null}
 
-                            {activePoint ? (
+                            {modalActivePoint ? (
                               <line
-                                x1={activePoint.x}
+                                x1={modalActivePoint.x}
                                 y1={0}
-                                x2={activePoint.x}
+                                x2={modalActivePoint.x}
                                 y2={chartH}
                                 stroke={showInLine ? '#22c55e' : '#ef4444'}
                                 strokeOpacity="0.55"
@@ -751,14 +1105,14 @@ export const TrafficAnalyticsRow: React.FC<{
                           </svg>
 
                           {/* Titik Fokus Bulat Presisi dengan Halo */}
-                          {activePoint ? (
+                          {modalActivePoint ? (
                             <>
                               {showInLine ? (
                                 <span
                                   className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#22c55e] shadow-[0_0_0_5px_rgba(34,197,94,0.28)]"
                                   style={{
-                                    left: `${(activePoint.x / chartW) * 100}%`,
-                                    top: `${(activePoint.yIn / chartH) * 100}%`,
+                                    left: `${(modalActivePoint.x / chartW) * 100}%`,
+                                    top: `${(modalActivePoint.yIn / chartH) * 100}%`,
                                   }}
                                 />
                               ) : null}
@@ -766,42 +1120,42 @@ export const TrafficAnalyticsRow: React.FC<{
                                 <span
                                   className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#ef4444] shadow-[0_0_0_5px_rgba(239,68,68,0.28)]"
                                   style={{
-                                    left: `${(activePoint.x / chartW) * 100}%`,
-                                    top: `${(activePoint.yOut / chartH) * 100}%`,
+                                    left: `${(modalActivePoint.x / chartW) * 100}%`,
+                                    top: `${(modalActivePoint.yOut / chartH) * 100}%`,
                                   }}
                                 />
                               ) : null}
 
-                              {/* Callout Tooltip Mengambang (seperti desain referensi) */}
+                              {/* Callout Tooltip Mengambang */}
                               <div
                                 className="pointer-events-none absolute top-1 z-40 rounded-[10px] border border-[#38bdf8]/40 bg-[#051a3d]/95 px-2.5 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
                                 style={
-                                  activePoint.x / chartW < 0.22
+                                  modalActivePoint.x / chartW < 0.22
                                     ? { left: '4px' }
-                                    : activePoint.x / chartW > 0.78
+                                    : modalActivePoint.x / chartW > 0.78
                                       ? { right: '4px' }
-                                      : { left: `${(activePoint.x / chartW) * 100}%`, transform: 'translateX(-50%)' }
+                                      : { left: `${(modalActivePoint.x / chartW) * 100}%`, transform: 'translateX(-50%)' }
                                 }
                               >
                                 <div className="flex items-baseline gap-2">
                                   {showInLine ? (
                                     <span className="text-[13px] font-bold tabular-nums text-[#4ade80]">
-                                      {fmtNum(activePoint.inVal)} <span className="text-[10px] font-medium text-[#bbf7d0]">IN</span>
+                                      {fmtNum(modalActivePoint.inVal)} <span className="text-[10px] font-medium text-[#bbf7d0]">IN</span>
                                     </span>
                                   ) : null}
                                   {showOutLine ? (
                                     <span className="text-[13px] font-bold tabular-nums text-[#ff6b64]">
-                                      {fmtNum(activePoint.outVal)} <span className="text-[10px] font-medium text-[#fecaca]">OUT</span>
+                                      {fmtNum(modalActivePoint.outVal)} <span className="text-[10px] font-medium text-[#fecaca]">OUT</span>
                                     </span>
                                   ) : null}
                                 </div>
-                                <div className="text-[10px] font-medium text-[#9dd4ff]">Pukul {activePoint.label}</div>
+                                <div className="text-[10px] font-medium text-[#9dd4ff]">{modalActivePoint.label}</div>
                               </div>
                             </>
                           ) : null}
 
                           {/* Layer Klik Interaktif per Slot Waktu */}
-                          {coords.map((pt, idx) => {
+                          {modalCoords.map((pt, idx) => {
                             const leftPct = (pt.x / chartW) * 100;
                             return (
                               <button
@@ -811,9 +1165,9 @@ export const TrafficAnalyticsRow: React.FC<{
                                 className="group absolute inset-y-0 z-30 -translate-x-1/2 cursor-pointer"
                                 style={{
                                   left: `${leftPct}%`,
-                                  width: coords.length > 20 ? '10px' : '22px',
+                                  width: modalCoords.length > 20 ? '10px' : '22px',
                                 }}
-                                title={`Fokus waktu ${pt.label} • IN ${fmtNum(pt.inVal)} • OUT ${fmtNum(pt.outVal)}`}
+                                title={`Fokus ${pt.label} • IN ${fmtNum(pt.inVal)} • OUT ${fmtNum(pt.outVal)}`}
                               >
                                 <span className="mx-auto block h-full w-px bg-transparent transition group-hover:bg-[#38bdf8]/50" />
                               </button>
@@ -824,13 +1178,13 @@ export const TrafficAnalyticsRow: React.FC<{
 
                       {/* Sumbu X Rapi (maksimal 6 label merata, tanpa tumpang tindih) */}
                       <div className="relative mt-1.5 ml-11 h-4">
-                        {coords.map((pt, idx) => {
-                          if (!xTickIndices.has(idx)) return null;
+                        {modalCoords.map((pt, idx) => {
+                          if (!modalXTickIndices.has(idx)) return null;
                           const leftPct = (pt.x / chartW) * 100;
                           const alignClass =
                             idx === 0
                               ? 'translate-x-0'
-                              : idx === coords.length - 1
+                              : idx === modalCoords.length - 1
                                 ? '-translate-x-full'
                                 : '-translate-x-1/2';
                           return (
@@ -839,7 +1193,7 @@ export const TrafficAnalyticsRow: React.FC<{
                               type="button"
                               onClick={() => setSelectedSlot(idx)}
                               className={`absolute top-0 whitespace-nowrap text-[10.5px] tabular-nums transition ${alignClass} ${
-                                activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#b9d7f7] hover:text-white'
+                                modalActiveIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#b9d7f7] hover:text-white'
                               }`}
                               style={{ left: `${leftPct}%` }}
                             >
@@ -896,7 +1250,7 @@ export const TrafficAnalyticsRow: React.FC<{
                       <h4 className="text-sm font-bold text-[#f4f8ff]">Klasifikasi Kendaraan</h4>
                     </div>
                     {(() => {
-                      const top = vehicleData.items.slice().sort((a, b) => b.count - a.count)[0];
+                      const top = modalVehicleData.items.slice().sort((a, b) => b.count - a.count)[0];
                       return top && top.count > 0 ? (
                         <span className="rounded-full border border-[#ffc61b]/40 bg-[#ffc61b]/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#ffd86b]">
                           Dominan: {top.label} ({top.pct}%)
@@ -910,7 +1264,7 @@ export const TrafficAnalyticsRow: React.FC<{
                       <svg viewBox="0 0 148 148" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
                         <circle cx="74" cy="74" r="54" fill="none" stroke="#102b54" strokeWidth="16" />
                         <circle cx="74" cy="74" r="41" fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
-                        {donutSegments.map((seg) => (
+                        {modalDonutSegments.map((seg) => (
                           <circle
                             key={seg.label}
                             cx="74"
@@ -925,13 +1279,13 @@ export const TrafficAnalyticsRow: React.FC<{
                         ))}
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
-                        <span className="max-w-full truncate text-base font-bold tabular-nums xl:text-lg 2xl:text-xl">{fmtCompact(vehicleData.total)}</span>
+                        <span className="max-w-full truncate text-base font-bold tabular-nums xl:text-lg 2xl:text-xl">{fmtCompact(modalVehicleData.total)}</span>
                         <span className="text-[9px] font-medium uppercase tracking-wider text-[#9dd4ff] xl:text-[10px]">Kendaraan</span>
                       </div>
                     </div>
 
                     <div className="grid w-full flex-1 grid-cols-2 gap-1.5">
-                      {vehicleData.items.map((row) => (
+                      {modalVehicleData.items.map((row) => (
                         <div
                           key={row.label}
                           className="flex flex-col gap-0.5 rounded-[10px] border border-[#1594e6]/30 bg-[#07214d]/85 px-2.5 py-1.5"
@@ -961,6 +1315,8 @@ export const TrafficAnalyticsRow: React.FC<{
                     </div>
                   </div>
                 </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

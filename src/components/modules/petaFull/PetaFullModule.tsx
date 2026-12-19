@@ -31,7 +31,13 @@ import { CctvCrudPanel } from '../satupeta/CctvCrudPanel';
 import { ExecutiveReportPanel } from '../satupeta/ExecutiveReportPanel';
 import { RoleManagementPanel } from '../satupeta/RoleManagementPanel';
 import { SsoLoginScreen } from '../satupeta/SsoLoginScreen';
-import { TIME_WINDOWS, TrafficAnalyticsRow, type TimeWindowId } from '../satupeta/TrafficAnalyticsRow';
+import {
+  TIME_WINDOWS,
+  TrafficAnalyticsRow,
+  timeWindowDateSpan,
+  timeWindowMinutes,
+  type TimeWindowId,
+} from '../satupeta/TrafficAnalyticsRow';
 import { TrafficMonitorSidePanel } from '../satupeta/TrafficMonitorSidePanel';
 import { UserManagementPanel } from '../satupeta/UserManagementPanel';
 import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from './CommandOsmMap';
@@ -291,7 +297,7 @@ export const PetaFullModule: React.FC = () => {
       if (inFlight) return;
       inFlight = true;
       try {
-        const { from, to } = orderedSpan(rangeStart, rangeEnd);
+        const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
         const requestTs = Date.now();
         const data = await api.smConnectTraffic({
           start_date: from,
@@ -874,7 +880,7 @@ export const PetaFullModule: React.FC = () => {
   const gangguanPicked = GANGGUAN_LAYERS.filter((item) => layers[item.id]).length;
   const kpi = useMemo(() => {
     const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.round(n));
-    const minutes = timeWindow === '1h' ? 60 : timeWindow === '6h' ? 360 : timeWindow === '12h' ? 720 : 1440;
+    const minutes = timeWindowMinutes(timeWindow);
     if (smTraffic && smTraffic.summary) {
       const s = smTraffic.summary;
       const pc = s.pct_change || {};
@@ -1445,7 +1451,7 @@ export const PetaFullModule: React.FC = () => {
                       key={win.id}
                       type="button"
                       onClick={() => setTimeWindow(win.id)}
-                      className={`h-[28px] whitespace-nowrap rounded-[14px] px-2 text-[11.5px] transition xl:px-2.5 xl:text-[12px] 2xl:h-[34px] 2xl:rounded-[17px] 2xl:px-3 2xl:text-[14px] ${active
+                      className={`h-[28px] whitespace-nowrap rounded-[14px] px-1.5 text-[11px] transition xl:px-2 xl:text-[11.5px] 2xl:h-[32px] 2xl:rounded-[16px] 2xl:px-2.5 2xl:text-[12.5px] ${active
                         ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
                         : 'bg-gradient-to-b from-[#153d77] to-[#0b2856] font-medium text-[#f5f8ff] hover:brightness-110'
                         }`}
@@ -1659,6 +1665,8 @@ export const PetaFullModule: React.FC = () => {
             mapPolresId={activePolresId === 'semua' ? '' : activePolresId}
             riskByProvince={riskByProvince}
             mapBasemap={mapBasemap}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
             gangguanCounts={{
               laka: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
               langgar: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,

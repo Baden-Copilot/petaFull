@@ -86,10 +86,11 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   layers: Record<string, boolean>;
   showBoundaryFill?: boolean;
   onMoveCctv?: (id: string, lat: number, lng: number) => Promise<boolean>;
+  onSelectPin?: (pin: MapPin) => void;
   fitPadding?: { topLeft: [number, number]; bottomRight: [number, number] };
   resetMaxZoom?: number;
   basemap?: MapBasemap;
-}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, showBoundaryFill = true, onMoveCctv, fitPadding, resetMaxZoom = 6, basemap }, ref) {
+}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, showBoundaryFill = true, onMoveCctv, onSelectPin, fitPadding, resetMaxZoom = 6, basemap }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
   const leafletRef = useRef<typeof import('leaflet') | null>(null);
@@ -107,6 +108,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   const scopeRef = useRef({ poldaId, polresId });
   const padRef = useRef(fitPadding);
   const moveRef = useRef(onMoveCctv);
+  const selectPinRef = useRef(onSelectPin);
   const resetZoomRef = useRef(resetMaxZoom);
   basemapRef.current = basemap;
   riskRef.current = riskByProvince;
@@ -115,6 +117,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   scopeRef.current = { poldaId, polresId };
   padRef.current = fitPadding;
   moveRef.current = onMoveCctv;
+  selectPinRef.current = onSelectPin;
   resetZoomRef.current = resetMaxZoom;
 
   const boundsPad = () => ({
@@ -384,6 +387,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       );
       marker.off('click');
       marker.on('click', () => {
+        selectPinRef.current?.(pin);
         if (isWeather) {
           marker.openPopup();
           return;
