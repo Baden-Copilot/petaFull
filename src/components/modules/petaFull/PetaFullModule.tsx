@@ -182,7 +182,7 @@ export const PetaFullModule: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<SatuPetaTab>('peta');
-  const [timeWindow, setTimeWindow] = useState<TimeWindowId>('1h');
+  const [timeWindow, setTimeWindow] = useState<TimeWindowId>('daily');
   const [layers, setLayers] = useState<Record<LayerId, boolean>>({
     streaming: true,
     traffic: true,
@@ -1441,25 +1441,33 @@ export const PetaFullModule: React.FC = () => {
               </span>
             </div>
 
-            {/* Rentang waktu & Layar penuh */}
+            {/* Filter Periode (Harian / Bulanan / Tahunan) & Layar penuh */}
             <div className="flex flex-wrap items-center justify-end gap-1.5 sm:col-span-2 lg:col-span-1">
-              <div className="flex min-h-[38px] flex-wrap items-center gap-1 rounded-[13px] bg-gradient-to-b from-[#062655] to-[#052048] px-1.5 py-1 2xl:min-h-[44px] 2xl:rounded-[15px] 2xl:px-2">
-                {TIME_WINDOWS.map((win) => {
-                  const active = win.id === timeWindow;
-                  return (
-                    <button
-                      key={win.id}
-                      type="button"
-                      onClick={() => setTimeWindow(win.id)}
-                      className={`h-[28px] whitespace-nowrap rounded-[14px] px-1.5 text-[11px] transition xl:px-2 xl:text-[11.5px] 2xl:h-[32px] 2xl:rounded-[16px] 2xl:px-2.5 2xl:text-[12.5px] ${active
-                        ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
-                        : 'bg-gradient-to-b from-[#153d77] to-[#0b2856] font-medium text-[#f5f8ff] hover:brightness-110'
-                        }`}
-                    >
+              <div className="relative flex items-center">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="pointer-events-none absolute left-3 size-3.5 text-[#ffd86b]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                <select
+                  value={timeWindow}
+                  onChange={(e) => setTimeWindow(e.target.value as TimeWindowId)}
+                  aria-label="Filter periode waktu"
+                  className="h-[38px] cursor-pointer appearance-none rounded-[12px] border border-[#198cda] bg-gradient-to-b from-[#072655] to-[#04183a] pl-8 pr-8 text-[12.5px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none 2xl:h-[44px] 2xl:text-[13.5px]"
+                >
+                  {TIME_WINDOWS.map((win) => (
+                    <option key={win.id} value={win.id} className="bg-[#04183a] text-[#f4f8ff]">
                       {win.label}
-                    </button>
-                  );
-                })}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute right-2.5 text-[11px] text-[#9dd4ff]">▾</span>
               </div>
               <button
                 type="button"
