@@ -499,10 +499,10 @@ export const TrafficAnalyticsRow: React.FC<{
           <button
             type="button"
             onClick={() => setChartFull(true)}
-            title="Buka grafik Trend Arus Kendaraan"
+            title="Buka rincian & grafik Trend Arus Kendaraan"
             className="flex h-[24px] shrink-0 items-center gap-1 rounded-[8px] border border-[#198cda] bg-[#051d43] px-2 text-[11px] font-bold text-[#7dd3fc] hover:bg-[#0b2c63] hover:text-white"
           >
-            <span>Trend</span>
+            <span>Rincian</span>
             <span>⛶</span>
           </button>
         </div>
