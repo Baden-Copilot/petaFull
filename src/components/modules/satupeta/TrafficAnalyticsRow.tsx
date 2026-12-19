@@ -138,6 +138,7 @@ export const TrafficAnalyticsRow: React.FC<{
   const [chartFull, setChartFull] = useState(false);
   const [fullCardId, setFullCardId] = useState<AnalyticsCategoryId | null>(null);
   const [fullSubFilter, setFullSubFilter] = useState<string>('all');
+  const [fullFilterOpen, setFullFilterOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const modalMapRef = useRef<CommandMapHandle>(null);
   const labelEvery = WINDOW_SLOTS[timeWindow].labelEvery;
@@ -746,14 +747,18 @@ export const TrafficAnalyticsRow: React.FC<{
               onClick={() => {
                 setFullCardId(null);
                 setFullSubFilter('all');
+                setFullFilterOpen(false);
               }}
               className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-3 backdrop-blur-sm sm:p-5"
             >
               <div
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (fullFilterOpen) setFullFilterOpen(false);
+                }}
                 className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
                       <img src={activeFullCard.icon} alt="" className="size-[24px]" />
@@ -765,70 +770,104 @@ export const TrafficAnalyticsRow: React.FC<{
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFullCardId(null);
-                      setFullSubFilter('all');
-                    }}
-                    className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
-                  >
-                    <span>✕</span>
-                    <span>Tutup</span>
-                  </button>
-                </div>
+                  <div className="flex items-center gap-2">
+                    {/* Popup Pilihan Filter Subkategori */}
+                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                      {(() => {
+                        const activeSeg = fullSubFilter === 'all' ? null : segs.find((s) => s.id === fullSubFilter);
+                        const activeLabel = activeSeg ? activeSeg.label : 'Semua';
+                        const activeCount = activeSeg ? activeSeg.count : activeFullCard.total;
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setFullFilterOpen((v) => !v)}
+                              aria-expanded={fullFilterOpen}
+                              className={`flex h-[32px] items-center gap-2 rounded-full border px-3 text-[12px] font-bold transition ${
+                                fullSubFilter !== 'all' || fullFilterOpen
+                                  ? 'border-[#ffc61b] bg-[#0b336b] text-[#ffc61b]'
+                                  : 'border-[#1594e6]/50 bg-[#07214d] text-[#f4f8ff] hover:border-[#38bdf8]'
+                              }`}
+                            >
+                              <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                              </svg>
+                              <span className="whitespace-nowrap">
+                                {activeLabel} ({fmtNum(activeCount)})
+                              </span>
+                              <span className={`text-[10px] transition-transform ${fullFilterOpen ? 'rotate-180' : ''}`}>▾</span>
+                            </button>
 
-                {/* Bar Filter Subkategori (seragam di semua card: Obvit, Ibadah, Wisata, Gangguan) */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-[12px] border border-[#1594e6]/30 bg-[#04183a]/75 px-3 py-2">
-                  <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#9dd4ff]">
-                    Filter:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setFullSubFilter('all')}
-                    className={`inline-flex h-[28px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] font-bold transition ${
-                      fullSubFilter === 'all'
-                        ? 'border-[#ffc61b] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
-                        : 'border-[#1594e6]/40 bg-[#07214d] text-[#d7e9ff] hover:border-[#38bdf8] hover:text-white'
-                    }`}
-                  >
-                    <span>Semua</span>
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none tabular-nums ${
-                        fullSubFilter === 'all' ? 'bg-[#09182a]/15 text-[#09182a]' : 'bg-white/10 text-[#9dd4ff]'
-                      }`}
+                            {fullFilterOpen ? (
+                              <div className="absolute right-0 top-[38px] z-[1350] w-[240px] rounded-2xl border border-[#1a9ef0]/70 bg-[#051d43] p-1.5 shadow-2xl">
+                                <div className="px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[#9dd4ff]">
+                                  Pilih Kategori
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFullSubFilter('all');
+                                    setFullFilterOpen(false);
+                                  }}
+                                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[12px] font-bold transition ${
+                                    fullSubFilter === 'all'
+                                      ? 'bg-[#ffc61b] text-[#09182a]'
+                                      : 'text-[#e8f3ff] hover:bg-white/10'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <span className="size-2.5 rounded-full bg-[#38bdf8]" />
+                                    <span>Semua</span>
+                                  </span>
+                                  <span className="tabular-nums">{fmtNum(activeFullCard.total)}</span>
+                                </button>
+                                {segs.map((seg) => {
+                                  const selected = fullSubFilter === seg.id;
+                                  return (
+                                    <button
+                                      key={seg.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setFullSubFilter(seg.id);
+                                        setFullFilterOpen(false);
+                                      }}
+                                      className={`mt-0.5 flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[12px] font-bold transition ${
+                                        selected
+                                          ? 'bg-[#ffc61b] text-[#09182a]'
+                                          : 'text-[#e8f3ff] hover:bg-white/10'
+                                      }`}
+                                    >
+                                      <span className="flex min-w-0 items-center gap-2">
+                                        <span
+                                          className="size-2.5 shrink-0 rounded-full"
+                                          style={{ backgroundColor: selected ? '#09182a' : seg.color }}
+                                        />
+                                        <span className="truncate">{seg.label}</span>
+                                      </span>
+                                      <span className="shrink-0 tabular-nums">{fmtNum(seg.count)}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFullCardId(null);
+                        setFullSubFilter('all');
+                        setFullFilterOpen(false);
+                      }}
+                      className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
                     >
-                      {fmtNum(activeFullCard.total)}
-                    </span>
-                  </button>
-                  {segs.map((seg) => {
-                    const active = fullSubFilter === seg.id;
-                    return (
-                      <button
-                        key={seg.id}
-                        type="button"
-                        onClick={() => setFullSubFilter(seg.id)}
-                        className={`inline-flex h-[28px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12px] font-bold transition ${
-                          active
-                            ? 'border-[#ffc61b] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#09182a] shadow-sm'
-                            : 'border-[#1594e6]/40 bg-[#07214d] text-[#d7e9ff] hover:border-[#38bdf8] hover:text-white'
-                        }`}
-                      >
-                        <span
-                          className="size-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: active ? '#09182a' : seg.color }}
-                        />
-                        <span>{seg.label}</span>
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none tabular-nums ${
-                            active ? 'bg-[#09182a]/15 text-[#09182a]' : 'bg-white/10 text-[#9dd4ff]'
-                          }`}
-                        >
-                          {fmtNum(seg.count)}
-                        </span>
-                      </button>
-                    );
-                  })}
+                      <span>✕</span>
+                      <span>Tutup</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.45fr_1fr]">
@@ -1013,6 +1052,7 @@ export const TrafficAnalyticsRow: React.FC<{
                 type="button"
                 onClick={() => {
                   setFullSubFilter('all');
+                  setFullFilterOpen(false);
                   setFullCardId(card.id);
                 }}
                 title={`Lihat rincian ${card.title}`}
