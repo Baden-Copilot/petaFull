@@ -573,7 +573,7 @@ export const ExecutiveReportPanel: React.FC<{
       <div className="rounded-[20px] border border-white/80 bg-white/55 p-2 shadow-[0_6px_20px_rgba(11,64,138,0.14)] backdrop-blur-sm">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           {/* KPI 1: Total Lokasi */}
-          <div className="relative flex h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
             <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
               <svg viewBox="0 0 36 36" className="size-10" fill="none">
                 <path d="M18 5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13 7.5 13s7.5-7.6 7.5-13A7.5 7.5 0 0 0 18 5Zm0 10.2a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4Z" fill="#ffffff" />
@@ -587,7 +587,7 @@ export const ExecutiveReportPanel: React.FC<{
           </div>
 
           {/* KPI 2: Kategori / Skema */}
-          <div className="relative flex h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
             <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
               <CarFrontSvg className="size-9 !text-white" />
             </div>
@@ -598,7 +598,7 @@ export const ExecutiveReportPanel: React.FC<{
           </div>
 
           {/* KPI 3: Rata-rata Arus / Menit */}
-          <div className="relative flex h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
             <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
               <svg viewBox="0 0 32 32" className="size-9" fill="#ffffff">
                 <rect x="5" y="18" width="5" height="9" rx="1" />
@@ -613,7 +613,7 @@ export const ExecutiveReportPanel: React.FC<{
           </div>
 
           {/* KPI 4: Total Arus Kendaraan */}
-          <div className="relative flex h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
             <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
               <svg viewBox="0 0 36 32" className="size-10" fill="#ffffff">
                 <path d="M5 17.5 6.5 13h9l1.5 4.5H18a1 1 0 0 1 1 1v4.5h-2v1.5h-2V23H7v1.5H5V23H3.5v-4.5a1 1 0 0 1 1-1H5Zm13-3 1.5-4.5h9L30 14.5h1a1 1 0 0 1 1 1V20h-2v1.5h-2V20h-7v1.5h-2V20h-1Z" />
@@ -626,7 +626,7 @@ export const ExecutiveReportPanel: React.FC<{
           </div>
 
           {/* KPI 5: Status Implementasi */}
-          <div className="relative flex h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] to-[#0a4da4] text-white shadow">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] to-[#0a4da4] text-white shadow">
             <div className="flex w-[74px] shrink-0 items-center justify-center">
               <svg viewBox="0 0 36 36" className="size-11" fill="none">
                 <path d="M18 4 7 8.5v8.8C7 24.4 11.7 30.6 18 32c6.3-1.4 11-7.6 11-14.7V8.5L18 4Z" fill="#ffffff" />
@@ -763,9 +763,9 @@ export const ExecutiveReportPanel: React.FC<{
       </div>
 
       {/* 4. PANEL BAWAH: GRAFIK PERBANDINGAN, REKAPITULASI, KESIMPULAN (PITA KUNING), SARAN (PITA KUNING) */}
-      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-12">
         {/* Panel 1: Perbandingan Arus Lalu Lintas */}
-        <div className="flex flex-col justify-between overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] lg:col-span-4">
+        <div className="flex flex-col justify-between overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] xl:col-span-4">
           <div className="flex items-center gap-2 bg-gradient-to-r from-[#053375] to-[#0b56b8] px-3.5 py-2 text-white">
             <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="currentColor">
               <rect x="3" y="13" width="4" height="8" rx="1" />
@@ -841,7 +841,7 @@ export const ExecutiveReportPanel: React.FC<{
         </div>
 
         {/* Panel 2: Rekapitulasi Wilayah */}
-        <div className="flex flex-col justify-between overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] lg:col-span-2">
+        <div className="flex flex-col justify-between overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] xl:col-span-2">
           <div className="flex items-center gap-2 bg-gradient-to-r from-[#053375] to-[#0b56b8] px-3 py-2 text-white">
             <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -852,7 +852,7 @@ export const ExecutiveReportPanel: React.FC<{
             </h4>
           </div>
 
-          <div className="grid flex-1 grid-cols-2 gap-2 p-2.5">
+          <div className="grid flex-1 grid-cols-2 gap-2 p-2.5 xl:grid-cols-1 2xl:grid-cols-2">
             <div className="flex flex-col items-center justify-between rounded-xl border border-[#cde3fa] bg-gradient-to-b from-[#f4f9ff] to-[#e6f2fe] px-2 py-2.5 text-center">
               <StopwatchSvg className="size-8" />
               <p className="text-[10.5px] font-extrabold leading-tight text-[#0b2548]">
@@ -871,7 +871,7 @@ export const ExecutiveReportPanel: React.FC<{
         </div>
 
         {/* Panel 3: Kesimpulan (Header Pita Kuning + Ikon Clipboard + Checklist Hijau) */}
-        <div className="flex flex-col overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] lg:col-span-3">
+        <div className="flex flex-col overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] xl:col-span-3">
           <div className="flex items-center">
             <div className="flex items-center gap-2 rounded-br-[18px] bg-gradient-to-r from-[#ffe033] to-[#f7b500] px-4 py-2 text-[#081b38] shadow-xs">
               <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -909,7 +909,7 @@ export const ExecutiveReportPanel: React.FC<{
         </div>
 
         {/* Panel 4: Saran (Header Pita Kuning + Ikon Gear + Checklist Hijau) */}
-        <div className="flex flex-col overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] lg:col-span-3">
+        <div className="flex flex-col overflow-hidden rounded-[18px] border-[1.5px] border-[#6fb6f0] bg-white shadow-[0_8px_20px_rgba(9,56,125,0.14)] xl:col-span-3">
           <div className="flex items-center">
             <div className="flex items-center gap-2 rounded-br-[18px] bg-gradient-to-r from-[#ffe033] to-[#f7b500] px-4 py-2 text-[#081b38] shadow-xs">
               <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

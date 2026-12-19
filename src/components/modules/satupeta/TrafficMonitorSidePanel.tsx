@@ -183,7 +183,7 @@ export const TrafficMonitorSidePanel: React.FC<{
 
   return (
     <div
-      className="flex min-h-0 w-full min-w-0 shrink-0 flex-col gap-2 overflow-y-auto font-['Roboto_Condensed',Roboto,sans-serif] xl:w-[320px] 2xl:w-[346px]"
+      className="flex min-h-0 w-full min-w-0 shrink-0 flex-col gap-2 font-['Roboto_Condensed',Roboto,sans-serif] md:grid md:grid-cols-2 md:items-start xl:flex xl:w-[320px] xl:flex-col 2xl:w-[346px]"
       data-node-id="2:173"
     >
       {/* CCTV Live */}
@@ -511,7 +511,7 @@ export const TrafficMonitorSidePanel: React.FC<{
               return seg;
             });
             return (
-              <div className="flex items-center gap-3 py-1">
+              <div className="flex flex-wrap items-center gap-3 py-1 sm:flex-nowrap">
                 <div className="relative size-[104px] shrink-0">
                   <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                     <circle cx="50" cy="50" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />

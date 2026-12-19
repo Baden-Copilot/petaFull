@@ -977,7 +977,7 @@ export const PetaFullModule: React.FC = () => {
   return (
     <div
       ref={rootFrameRef}
-      className="absolute inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff] lg:[zoom:0.75] 2xl:[zoom:1]"
+      className="fixed inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff]"
       style={{
         fontFamily,
         backgroundImage:
@@ -1033,7 +1033,7 @@ export const PetaFullModule: React.FC = () => {
         <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           {/* Tab Navigasi (hanya tampil bila user punya lebih dari 1 tab) */}
           {navTabs.length > 1 ? (
-            <div className="flex h-[40px] items-center overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5">
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5 sm:min-h-[40px] sm:flex-nowrap sm:rounded-full">
               {navTabs.map((tab) => {
                 const active = activeTab === tab.id;
                 return (
@@ -1041,7 +1041,7 @@ export const PetaFullModule: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`h-full whitespace-nowrap rounded-full px-3 text-[13px] transition sm:px-3.5 sm:text-[13.5px] ${active
+                    className={`h-[34px] whitespace-nowrap rounded-full px-3 text-[13px] transition sm:h-[36px] sm:px-3.5 sm:text-[13.5px] ${active
                       ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
                       : 'font-medium text-[#e8f2ff] hover:bg-white/10'
                       }`}
@@ -1163,7 +1163,7 @@ export const PetaFullModule: React.FC = () => {
               <span>Aa</span>
             </button>
             {fontMenuOpen ? (
-              <div className="absolute right-0 top-[46px] z-[1200] w-[256px] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
+              <div className="absolute right-0 top-[46px] z-[1200] max-h-[calc(100dvh-90px)] w-[min(256px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
                 <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Ukuran Font
                 </p>
@@ -1329,7 +1329,7 @@ export const PetaFullModule: React.FC = () => {
 
             {profileMenuOpen ? (
               <div
-                className="absolute right-0 top-[56px] z-50 w-[240px] rounded-xl border border-[#1594e6] p-3 shadow-2xl"
+                className="absolute right-0 top-[56px] z-50 max-h-[calc(100dvh-90px)] w-[min(240px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-[#1594e6] p-3 shadow-2xl"
                 style={{ backgroundImage: PANEL_BG }}
               >
                 <p className="text-[13px] font-bold text-white">{currentUser.nama}</p>
@@ -1410,7 +1410,7 @@ export const PetaFullModule: React.FC = () => {
       ) : activeTab === 'roles' ? (
         <RoleManagementPanel />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto xl:overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {/* Row 2: Ringkasan Kendaraan + Rentang Waktu + Layar Penuh (2:4) */}
           <div
             className="grid shrink-0 grid-cols-1 gap-2 px-3 py-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
@@ -1505,13 +1505,13 @@ export const PetaFullModule: React.FC = () => {
           </div>
 
           {/* Row 3: Peta Utama + Legenda + Panel Pantauan Langsung (2:5) */}
-          <div className="flex min-h-[380px] flex-1 flex-col gap-2.5 px-3 pb-1.5 xl:min-h-0 xl:flex-row xl:overflow-hidden" data-node-id="2:5">
+          <div className="flex shrink-0 flex-col gap-2.5 px-3 pb-1.5 xl:min-h-[430px] xl:flex-1 xl:flex-row" data-node-id="2:5">
             {/* Map Container — tetap menggunakan CommandOsmMap */}
             <div
               className={
                 mapFull
                   ? 'fixed inset-0 z-[1300] overflow-hidden bg-[#041531]'
-                  : 'relative min-h-[380px] min-w-0 flex-1 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531] sm:min-h-[420px] xl:min-h-0'
+                  : 'relative h-[380px] min-w-0 shrink-0 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531] sm:h-[440px] lg:h-[480px] xl:h-auto xl:min-h-[420px] xl:flex-1 xl:shrink'
               }
             >
               {mapFull ? (
@@ -1537,7 +1537,7 @@ export const PetaFullModule: React.FC = () => {
 
               {/* Toolbar Peta (Batas Wilayah & Basemap) */}
               <div
-                className={`pointer-events-auto absolute left-[66px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${mapFull ? 'pr-[155px]' : ''
+                className={`pointer-events-auto absolute left-[60px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 sm:left-[66px] ${mapFull ? 'pt-[48px] sm:pr-[165px] sm:pt-0' : ''
                   }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -1601,7 +1601,7 @@ export const PetaFullModule: React.FC = () => {
               {/* Floating Layer Checklist Panel */}
               {showLayers ? (
                 <div
-                  className="pointer-events-auto absolute left-[66px] top-[64px] z-[650] w-[230px] rounded-[13px] border border-[#1594e6] p-3 shadow-2xl"
+                  className="pointer-events-auto absolute left-[60px] top-[64px] z-[650] max-h-[calc(100%-76px)] w-[min(230px,calc(100%-74px))] overflow-y-auto rounded-[13px] border border-[#1594e6] p-3 shadow-2xl sm:left-[66px]"
                   style={{ backgroundImage: PANEL_BG }}
                 >
                   <div className="flex items-center justify-between">
@@ -1687,6 +1687,7 @@ export const PetaFullModule: React.FC = () => {
             timeWindow={timeWindow}
             onChangeTimeWindow={setTimeWindow}
             activeCctvCount={mapPins.filter((p) => p.kind === 'cctv').length}
+            trafficPins={mapPins.filter((p) => p.kind === 'cctv')}
             countingRows={effectiveCountingRows}
             countingTicks={countingTicks}
             trendPoints={smTraffic?.trend}
@@ -1709,7 +1710,7 @@ export const PetaFullModule: React.FC = () => {
 
       {/* Footer — status jaringan & moto pelayanan (2:7) */}
       <footer
-        className="relative flex h-[58px] shrink-0 items-center justify-between overflow-hidden bg-gradient-to-b from-[#061c4a] to-[#03102e] px-4 sm:px-6"
+        className="relative flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-b from-[#061c4a] to-[#03102e] px-3 py-2 sm:min-h-[54px] sm:px-6"
         data-node-id="2:7"
       >
         <div className="absolute inset-x-0 top-0 h-[2px] bg-[#ffbc1a]" />
@@ -1727,7 +1728,7 @@ export const PetaFullModule: React.FC = () => {
           />
         </div>
 
-        <div className="relative z-10 flex items-center gap-4 pl-6 sm:gap-6">
+        <div className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-1 pl-2 sm:gap-6 sm:pl-6">
           <div className="flex items-center gap-2">
             <img src="/figma-tmc/4fe1198797974e31.svg" alt="" className="size-[22px]" />
             <span className="text-[14px] text-[#f5f8ff] sm:text-[15.5px]">{areaShort} - Indonesia</span>
@@ -1782,7 +1783,7 @@ function FilterBar({
   const provinceOpen = openFilter === 'polda' && !lockProvince;
   const regencyOpen = openFilter === 'polres' && !lockRegency;
   return (
-    <div className="relative min-w-[210px] max-w-[330px] shrink-0">
+    <div className="relative min-w-0 max-w-full shrink-0 sm:min-w-[210px] sm:max-w-[330px]">
       <div className="flex h-[40px] items-stretch overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b]">
         <FilterChip
           icon="shield.svg"
@@ -1802,7 +1803,7 @@ function FilterBar({
       </div>
       {provinceOpen || regencyOpen ? (
         <div
-          className="absolute left-0 top-[48px] z-[1200] max-h-[260px] w-[260px] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl"
+          className="absolute right-0 top-[48px] z-[1200] max-h-[260px] w-[min(260px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl sm:left-0 sm:right-auto"
           style={{ backgroundImage: PANEL_BG }}
         >
           {(provinceOpen && !lockProvince) || (regencyOpen && !lockRegency) ? (
@@ -1935,7 +1936,7 @@ function DateRangeControl({
       </button>
       {open ? (
         <div
-          className="absolute right-0 top-[48px] z-[1200] w-[280px] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl"
+          className="absolute right-0 top-[48px] z-[1200] max-h-[calc(100dvh-90px)] w-[min(280px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl"
         >
           <p className="mb-2 text-center text-[11px] font-medium text-slate-500">
             {draft ? 'Pilih tanggal akhir' : 'Pilih tanggal awal, lalu tanggal akhir'}
