@@ -428,30 +428,34 @@ export const TrafficMonitorSidePanel: React.FC<{
           </div>
         ) : null}
 
-        <select
-          value={activeCamera?.id_datacctv || ''}
-          onChange={(e) => {
-            const idx = filteredCameras.findIndex((c) => c.id_datacctv === e.target.value);
-            if (idx >= 0) {
-              setPickedIdx(idx);
-              if (onSelectCctv) onSelectCctv(filteredCameras[idx]);
-            }
-          }}
-          title={activeCamera ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}` : 'Pilih CCTV'}
-          className="h-[30px] w-full min-w-0 max-w-full truncate rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2 text-[12.5px] font-medium text-[#e8f3ff] focus:border-[#ffcc32] focus:outline-none"
-          aria-label="Pilih CCTV"
-        >
-          {filteredCameras.length === 0 ? (
-            <option value="">Tidak ada CCTV di kategori ini</option>
-          ) : (
-            filteredCameras.map((cam) => (
-              <option key={cam.id_datacctv} value={cam.id_datacctv}>
-                {cam.status_cctv ? `[${cam.status_cctv}] ` : ''}
-                {cam.nama_titik || cam.id_datacctv}
-              </option>
-            ))
-          )}
-        </select>
+        <div className="w-full min-w-0 overflow-hidden">
+          <select
+            value={activeCamera?.id_datacctv || ''}
+            onChange={(e) => {
+              const idx = filteredCameras.findIndex((c) => c.id_datacctv === e.target.value);
+              if (idx >= 0) {
+                setPickedIdx(idx);
+                if (onSelectCctv) onSelectCctv(filteredCameras[idx]);
+              }
+            }}
+            title={activeCamera ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}` : 'Pilih CCTV'}
+            className="block h-[30px] w-0 min-w-full max-w-full truncate rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2 text-[12.5px] font-medium text-[#e8f3ff] focus:border-[#ffcc32] focus:outline-none"
+            aria-label="Pilih CCTV"
+          >
+            {filteredCameras.length === 0 ? (
+              <option value="">Tidak ada CCTV di kategori ini</option>
+            ) : (
+              filteredCameras.map((cam) => {
+                const label = `${cam.status_cctv ? `[${cam.status_cctv}] ` : ''}${cam.nama_titik || cam.id_datacctv}`;
+                return (
+                  <option key={cam.id_datacctv} value={cam.id_datacctv} title={label}>
+                    {label}
+                  </option>
+                );
+              })
+            )}
+          </select>
+        </div>
 
         <div
           onClick={() => {
