@@ -3,6 +3,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+const forecastTarget = process.env.VITE_FORECAST_API_TARGET || 'http://localhost:8000';
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
 
@@ -10,6 +12,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 3022,
     proxy: {
+      '/api/forecast': {
+        target: forecastTarget,
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:444',
         changeOrigin: true,
@@ -42,6 +48,10 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: ['satupeta.djalu.co.id'],
     proxy: {
+      '/api/forecast': {
+        target: forecastTarget,
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:444',
         changeOrigin: true,
