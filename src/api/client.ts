@@ -524,6 +524,110 @@ export const api = {
     }
   },
 
+  async smConnectObjekStrategis(params: {
+    kategori?: 'obvit' | 'ibadah' | 'wisata' | 'all';
+    sub_id?: string;
+    provinsi?: string;
+    kab_kota?: string;
+    status_pantau?: string;
+    start_date?: string;
+    end_date?: string;
+    search?: string;
+    limit?: number;
+  } = {}): Promise<{
+    success: boolean;
+    summary?: {
+      total: number;
+      with_coordinates: number;
+      with_photos: number;
+      by_category?: { obvit: number; ibadah: number; wisata: number };
+      by_status?: Record<string, number>;
+    };
+    categories?: Record<
+      'obvit' | 'ibadah' | 'wisata',
+      {
+        total: number;
+        pie_chart: Array<{ id: string; label: string; color: string; count: number; pct: number }>;
+        breakdown: Record<string, number>;
+      }
+    >;
+    items?: Array<{
+      id: number;
+      kategori: 'obvit' | 'ibadah' | 'wisata';
+      sub_id: string;
+      sub_label: string;
+      color: string;
+      nama_objek: string;
+      jenis_fasilitas: string;
+      status_pantau: string;
+      tanggal_data: string;
+      jam_operasional: string;
+      kapasitas_orang: number | null;
+      kapasitas_parkir: number | null;
+      pengelola: string;
+      kontak_pengelola: string;
+      polda: string;
+      polres: string;
+      polda_key: string;
+      kota: string;
+      id_daerah: string;
+      officer: string;
+      road: string;
+      coord: string;
+      lat: number | null;
+      lng: number | null;
+      detail: string;
+      image_url: string | null;
+      photos: Array<{ name: string; url: string }>;
+      created_at: string;
+    }>;
+    meta?: Record<string, unknown>;
+  } | null> {
+    const qs = new URLSearchParams();
+    if (params.kategori && params.kategori !== 'all') qs.set('kategori', params.kategori);
+    if (params.sub_id && params.sub_id !== 'semua' && params.sub_id !== 'all') qs.set('sub_id', params.sub_id);
+    if (params.provinsi && params.provinsi !== 'semua' && params.provinsi !== 'all') qs.set('provinsi', params.provinsi);
+    if (params.kab_kota && params.kab_kota !== 'semua' && params.kab_kota !== 'all') qs.set('kab_kota', params.kab_kota);
+    if (params.status_pantau && params.status_pantau !== 'semua' && params.status_pantau !== 'all') {
+      qs.set('status_pantau', params.status_pantau);
+    }
+    if (params.start_date) qs.set('start_date', params.start_date);
+    if (params.end_date) qs.set('end_date', params.end_date);
+    if (params.search) qs.set('search', params.search);
+    if (params.limit) qs.set('limit', String(params.limit));
+
+    const baseUrl = String(
+      (import.meta.env.VITE_SM_CONNECT_BASE_URL as string | undefined) || 'https://sm-connect.djalu.co.id',
+    ).replace(/\/+$/, '');
+    const basicCred = String(
+      (import.meta.env.VITE_SM_CONNECT_BASIC_AUTH as string | undefined) || 'satupeta:BDkg14zppbH4zN5RN1fm5rZV',
+    );
+    const headers = {
+      Authorization: `Basic ${btoa(basicCred)}`,
+      Accept: 'application/json',
+    };
+    const queryStr = qs.toString();
+    const path = `/api/gateway/open/satupeta-objek-strategis${queryStr ? `?${queryStr}` : ''}`;
+    try {
+      let res = await fetch(`/sm-connect-api${path}`, { headers });
+      if (res.status === 404 || res.status === 502 || res.status === 504) {
+        res = await fetch(`${baseUrl}${path}`, { headers });
+      }
+      if (!res.ok) return null;
+      const body = await res.json().catch(() => null);
+      return body && body.success ? body : null;
+    } catch {
+      try {
+        const res = await fetch(`${baseUrl}${path}`, { headers });
+        if (!res.ok) return null;
+        const body = await res.json().catch(() => null);
+        return body && body.success ? body : null;
+      } catch {
+        return null;
+      }
+    }
+  },
+
   async getHeaderSettings(): Promise<{ title?: string; subtitle?: string; logoUrl?: string } | null> {
     try {
       const res = await fetch('/api/settings/header');

@@ -303,6 +303,7 @@ export const PetaFullModule: React.FC = () => {
   const [selectedMapCctvName, setSelectedMapCctvName] = useState('');
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
   const [smGangguan, setSmGangguan] = useState<Awaited<ReturnType<typeof api.smConnectGangguan>>>(null);
+  const [smObjekStrategis, setSmObjekStrategis] = useState<Awaited<ReturnType<typeof api.smConnectObjekStrategis>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
   const [filterLoading, setFilterLoading] = useState(true);
 
@@ -412,6 +413,28 @@ export const PetaFullModule: React.FC = () => {
       window.clearInterval(timer);
     };
   }, [filterMode, rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam]);
+
+  // Data Objek Strategis (Obvit, Tempat Ibadah, Tempat Wisata) dari SM-Connect Gateway (ARSY v2 DB strategic_objects)
+  useEffect(() => {
+    let cancelled = false;
+    const fetchObjekStrategis = async () => {
+      const data = await api.smConnectObjekStrategis({
+        provinsi: apiProvinsiParam,
+        kab_kota: apiKabKotaParam,
+      });
+      if (!cancelled && data) {
+        setSmObjekStrategis(data);
+      }
+    };
+    void fetchObjekStrategis();
+    const timer = window.setInterval(() => {
+      void fetchObjekStrategis();
+    }, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [apiProvinsiParam, apiKabKotaParam]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {
@@ -784,8 +807,57 @@ export const PetaFullModule: React.FC = () => {
     const subLabelOf = (cat: AnalyticsCategoryId, subId: string) =>
       ANALYTICS_CATEGORIES.find((c) => c.id === cat)?.subs.find((s) => s.id === subId)?.label || subId;
 
-    // 1. Data POI dari SM-Lite (masterReferensi, objekWisata, tempatIbadah, terminal, faskes, posyan)
-    poiSourceRows.forEach((raw, idx) => {
+    // 1. Prioritas utama: Objek Strategis (Obvit, Tempat Ibadah, Tempat Wisata) dari ARSY v2 via SM-Connect
+    if (smObjekStrategis && smObjekStrategis.success && Array.isArray(smObjekStrategis.items)) {
+      smObjekStrategis.items.forEach((row) => {
+        const category = row.kategori as AnalyticsCategoryId;
+        if (category !== 'obvit' && category !== 'ibadah' && category !== 'wisata') return;
+        const name = String(row.nama_objek || '').trim();
+        if (!name) return;
+        const dedupKey = `${category}:${name.toLowerCase()}`;
+        if (seen.has(dedupKey)) return;
+        seen.add(dedupKey);
+        const subId = row.sub_id || (
+          category === 'ibadah'
+            ? classifyIbadahSub(`${name} ${row.jenis_fasilitas}`)
+            : category === 'wisata'
+              ? classifyWisataSub(`${name} ${row.jenis_fasilitas}`)
+              : classifyObvitSub(`${name} ${row.jenis_fasilitas}`)
+        );
+        const area = [row.kota || row.polres, row.polda].filter(Boolean).join(', ') || row.road || '';
+        const metaLines: Array<{ label: string; value: string }> = [];
+        if (row.jenis_fasilitas) metaLines.push({ label: 'Fasilitas', value: row.jenis_fasilitas });
+        if (row.road) metaLines.push({ label: 'Ruas / Lokasi', value: row.road });
+        if (area) metaLines.push({ label: 'Wilayah', value: area });
+        if (row.jam_operasional) metaLines.push({ label: 'Jam Operasional', value: row.jam_operasional });
+        if (row.kapasitas_orang != null) {
+          metaLines.push({ label: 'Kapasitas Orang', value: `${Number(row.kapasitas_orang).toLocaleString('id-ID')} orang` });
+        }
+        if (row.kapasitas_parkir != null) {
+          metaLines.push({ label: 'Kapasitas Parkir', value: `${Number(row.kapasitas_parkir).toLocaleString('id-ID')} kendaraan` });
+        }
+        if (row.pengelola) metaLines.push({ label: 'Pengelola', value: row.pengelola });
+        if (row.kontak_pengelola) metaLines.push({ label: 'Kontak', value: row.kontak_pengelola });
+        out[category].push({
+          id: `arsy-obj-${row.id}`,
+          category,
+          subId,
+          subLabel: row.sub_label || subLabelOf(category, subId),
+          name,
+          area,
+          status: row.status_pantau || 'Aktif Normal',
+          lat: row.lat ?? null,
+          lng: row.lng ?? null,
+          iconUrl: resolvePoiPinUrl(`${name} ${row.jenis_fasilitas} ${row.sub_label}`),
+          detail: row.detail || row.jenis_fasilitas || '',
+          imageUrl: row.image_url || null,
+          photos: Array.isArray(row.photos) ? row.photos : [],
+          metaLines,
+        });
+      });
+    } else {
+      // Fallback: Data POI dari SM-Lite (masterReferensi, objekWisata, tempatIbadah, terminal, faskes, posyan)
+      poiSourceRows.forEach((raw, idx) => {
       const daerah = String(raw.id_daerah || raw.daerah || '');
       const wilayah = String(raw.id_wilayah || raw.wilayah || '');
       if (!inside(daerah, wilayah)) return;
@@ -885,6 +957,7 @@ export const PetaFullModule: React.FC = () => {
         iconUrl: resolvePoiPinUrl(fullText),
       });
     });
+    }
 
     // 3. Data Gangguan dari mapPins opsdal (sudah terfilter wilayah dari ARSY SM-Connect / fallback)
     mapPins.forEach((pin) => {
@@ -909,7 +982,7 @@ export const PetaFullModule: React.FC = () => {
     });
 
     return out;
-  }, [poiSourceRows, cctvList, mapPins, activePoldaId, activePolresId, polresList, poldaList]);
+  }, [smObjekStrategis, poiSourceRows, cctvList, mapPins, activePoldaId, activePolresId, polresList, poldaList]);
 
   const activeWeatherTimestamp = useMemo(() => {
     const first = weatherForecasts[0];
