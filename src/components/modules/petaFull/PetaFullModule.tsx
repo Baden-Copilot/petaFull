@@ -818,13 +818,17 @@ export const PetaFullModule: React.FC = () => {
         const dedupKey = `${category}:${name.toLowerCase()}`;
         if (seen.has(dedupKey)) return;
         seen.add(dedupKey);
-        const subId = row.sub_id || (
-          category === 'ibadah'
-            ? classifyIbadahSub(`${name} ${row.jenis_fasilitas}`)
-            : category === 'wisata'
-              ? classifyWisataSub(`${name} ${row.jenis_fasilitas}`)
-              : classifyObvitSub(`${name} ${row.jenis_fasilitas}`)
-        );
+        const validSubIds = ANALYTICS_CATEGORIES.find((c) => c.id === category)?.subs.map((s) => s.id) || [];
+        const rawSubId = String(row.sub_id || '').trim();
+        const subId = (rawSubId && validSubIds.includes(rawSubId))
+          ? rawSubId
+          : (
+              category === 'ibadah'
+                ? classifyIbadahSub(`${name} ${row.jenis_fasilitas} ${rawSubId}`)
+                : category === 'wisata'
+                  ? classifyWisataSub(`${name} ${row.jenis_fasilitas} ${rawSubId}`)
+                  : classifyObvitSub(`${name} ${row.jenis_fasilitas} ${rawSubId}`)
+            );
         const area = [row.kota || row.polres, row.polda].filter(Boolean).join(', ') || row.road || '';
         const metaLines: Array<{ label: string; value: string }> = [];
         if (row.jenis_fasilitas) metaLines.push({ label: 'Fasilitas', value: row.jenis_fasilitas });
