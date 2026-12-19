@@ -1882,8 +1882,7 @@ export const TrafficAnalyticsRow: React.FC<{
 
               <div className={`min-w-0 flex-1 ${segs.length >= 5 ? 'grid grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-1 2xl:gap-y-1' : 'flex flex-col gap-0.5 2xl:gap-1'}`}>
                 {segs.map((seg) => (
-                  <div key={seg.id} className="flex items-center gap-1 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:text-[12px]">
-                    <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                  <div key={seg.id} className="flex items-center gap-1.5 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:text-[12px]">
                     {seg.icon ? (
                       <img src={seg.icon} alt="" className="size-3.5 shrink-0 object-contain 2xl:size-4" />
                     ) : null}
