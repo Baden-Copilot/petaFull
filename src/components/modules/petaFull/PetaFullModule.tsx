@@ -1264,22 +1264,61 @@ export const PetaFullModule: React.FC = () => {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
         />
 
-          <div className="relative z-10 flex min-w-0 items-center gap-2 2xl:gap-3">
-            {headerLogo ? (
-              <img
-                src={headerLogo}
-                alt="Logo"
-                className="h-[38px] w-auto max-w-[120px] shrink-0 rounded-md object-contain xl:h-[44px] 2xl:h-[52px] 2xl:max-w-[160px]"
-              />
-            ) : null}
-            <div className="min-w-0 leading-tight">
-              <h1 className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
-                {HEADER_TITLE}
-              </h1>
-              <p className="truncate text-[11px] font-medium text-[#9dd4ff] xl:text-xs 2xl:text-sm">
-                {HEADER_SUBTITLE}
-              </p>
+          <div className="relative z-10 flex min-w-0 flex-wrap items-center gap-2.5 2xl:gap-4">
+            <div className="flex min-w-0 items-center gap-2 2xl:gap-3">
+              {headerLogo ? (
+                <img
+                  src={headerLogo}
+                  alt="Logo"
+                  className="h-[38px] w-auto max-w-[120px] shrink-0 rounded-md object-contain xl:h-[44px] 2xl:h-[52px] 2xl:max-w-[160px]"
+                />
+              ) : null}
+              <div className="min-w-0 leading-tight">
+                <h1 className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
+                  {HEADER_TITLE}
+                </h1>
+                <p className="truncate text-[11px] font-medium text-[#9dd4ff] xl:text-xs 2xl:text-sm">
+                  {HEADER_SUBTITLE}
+                </p>
+              </div>
             </div>
+
+            {/* Filter Provinsi & Kab/Kota */}
+            <FilterBar
+              poldaName={provinsiName}
+              polresName={kabName}
+              openFilter={openFilter}
+              daerahList={
+                lockProvince
+                  ? [{ id_daerah: activePoldaId, namadaerah: provinsiName }]
+                  : provinsiOptions.map((row) => ({
+                    id_daerah: row.id_polda,
+                    namadaerah: row.provinsi || row.nama_polda,
+                  }))
+              }
+              polresOptions={
+                lockRegency
+                  ? [{ id_wilayah: activePolresId, namawilayah: kabName }]
+                  : kabOptions.map((row) => ({
+                    id_wilayah: row.id_polres,
+                    namawilayah: row.kabupaten_kota || row.nama_polres,
+                  }))
+              }
+              onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
+              onPolda={(id) => {
+                if (lockProvince) return;
+                setPoldaId(id);
+                setPolresId('semua');
+                setOpenFilter(null);
+              }}
+              onPolres={(id) => {
+                if (lockRegency) return;
+                setPolresId(id);
+                setOpenFilter(null);
+              }}
+              lockProvince={lockProvince}
+              lockRegency={lockRegency}
+            />
           </div>
 
         <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 2xl:gap-2">
@@ -1308,43 +1347,6 @@ export const PetaFullModule: React.FC = () => {
               })}
             </nav>
           ) : null}
-
-          {/* Filter Provinsi & Kab/Kota */}
-          <FilterBar
-            poldaName={provinsiName}
-            polresName={kabName}
-            openFilter={openFilter}
-            daerahList={
-              lockProvince
-                ? [{ id_daerah: activePoldaId, namadaerah: provinsiName }]
-                : provinsiOptions.map((row) => ({
-                  id_daerah: row.id_polda,
-                  namadaerah: row.provinsi || row.nama_polda,
-                }))
-            }
-            polresOptions={
-              lockRegency
-                ? [{ id_wilayah: activePolresId, namawilayah: kabName }]
-                : kabOptions.map((row) => ({
-                  id_wilayah: row.id_polres,
-                  namawilayah: row.kabupaten_kota || row.nama_polres,
-                }))
-            }
-            onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
-            onPolda={(id) => {
-              if (lockProvince) return;
-              setPoldaId(id);
-              setPolresId('semua');
-              setOpenFilter(null);
-            }}
-            onPolres={(id) => {
-              if (lockRegency) return;
-              setPolresId(id);
-              setOpenFilter(null);
-            }}
-            lockProvince={lockProvince}
-            lockRegency={lockRegency}
-          />
 
           {/* Cuaca Wilayah + Toggle Mode Prediksi Cuaca BMKG (tergabung 1 pill agar header ringkas) */}
           <button
@@ -2235,7 +2237,7 @@ function FilterBar({
       </div>
       {provinceOpen || regencyOpen ? (
         <div
-          className="absolute right-0 top-[48px] z-[1200] max-h-[260px] w-[min(260px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl sm:left-0 sm:right-auto"
+          className="absolute left-0 top-[48px] z-[1200] max-h-[260px] w-[min(260px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl"
           style={{ backgroundImage: PANEL_BG }}
         >
           {(provinceOpen && !lockProvince) || (regencyOpen && !lockRegency) ? (
