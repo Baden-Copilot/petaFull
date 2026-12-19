@@ -266,6 +266,7 @@ export const TrafficAnalyticsRow: React.FC<{
   rangeEnd = '',
 }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(-1);
+  const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
   const [showInLine, setShowInLine] = useState(true);
   const [showOutLine, setShowOutLine] = useState(true);
   const [chartFull, setChartFull] = useState(false);
@@ -746,7 +747,8 @@ export const TrafficAnalyticsRow: React.FC<{
     return new Set(indices);
   }, [modalCoords.length]);
 
-  const modalActiveIdx = selectedSlot < 0 ? Math.max(0, modalCoords.length - 1) : Math.min(selectedSlot, modalCoords.length - 1);
+  const effectiveSlot = hoveredSlot !== null ? hoveredSlot : selectedSlot;
+  const modalActiveIdx = effectiveSlot < 0 ? Math.max(0, modalCoords.length - 1) : Math.min(effectiveSlot, modalCoords.length - 1);
   const modalActivePoint = modalCoords[modalActiveIdx] || modalCoords[0];
 
   const modalSeriesTotals = useMemo(() => {
@@ -982,7 +984,10 @@ export const TrafficAnalyticsRow: React.FC<{
                         </div>
 
                         {/* Area Plot */}
-                        <div className="relative min-w-0 flex-1">
+                        <div
+                          className="relative min-w-0 flex-1"
+                          onMouseLeave={() => setHoveredSlot(null)}
+                        >
                           {/* Garis Grid Horizontal & Vertikal Halus */}
                           <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
                             {[0, 1, 2, 3, 4].map((idx) => (
@@ -1064,9 +1069,10 @@ export const TrafficAnalyticsRow: React.FC<{
                                 y1={0}
                                 x2={modalActivePoint.x}
                                 y2={chartH}
-                                stroke={showInLine ? '#22c55e' : '#ef4444'}
-                                strokeOpacity="0.55"
-                                strokeWidth="1.2"
+                                stroke="#38bdf8"
+                                strokeOpacity="0.65"
+                                strokeWidth="1.25"
+                                strokeDasharray="3 3"
                                 vectorEffect="non-scaling-stroke"
                               />
                             ) : null}
@@ -1077,7 +1083,7 @@ export const TrafficAnalyticsRow: React.FC<{
                             <>
                               {showInLine ? (
                                 <span
-                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#22c55e] shadow-[0_0_0_5px_rgba(34,197,94,0.28)]"
+                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#22c55e] shadow-[0_0_0_5px_rgba(34,197,94,0.28)] transition-all duration-150 ease-out"
                                   style={{
                                     left: `${(modalActivePoint.x / chartW) * 100}%`,
                                     top: `${(modalActivePoint.yIn / chartH) * 100}%`,
@@ -1086,7 +1092,7 @@ export const TrafficAnalyticsRow: React.FC<{
                               ) : null}
                               {showOutLine ? (
                                 <span
-                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#ef4444] shadow-[0_0_0_5px_rgba(239,68,68,0.28)]"
+                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#ef4444] shadow-[0_0_0_5px_rgba(239,68,68,0.28)] transition-all duration-150 ease-out"
                                   style={{
                                     left: `${(modalActivePoint.x / chartW) * 100}%`,
                                     top: `${(modalActivePoint.yOut / chartH) * 100}%`,
@@ -1094,50 +1100,79 @@ export const TrafficAnalyticsRow: React.FC<{
                                 />
                               ) : null}
 
-                              {/* Callout Tooltip Mengambang */}
+                              {/* Callout Tooltip Mengambang (Glassmorphism & Informatif) */}
                               <div
-                                className="pointer-events-none absolute top-1 z-40 rounded-[10px] border border-[#38bdf8]/40 bg-[#051a3d]/95 px-2.5 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
+                                className="pointer-events-none absolute top-1.5 z-40 min-w-[148px] rounded-[12px] border border-[#38bdf8]/55 bg-gradient-to-b from-[#072658]/95 to-[#03132e]/95 px-3 py-2 shadow-[0_14px_32px_rgba(0,0,0,0.6),0_0_0_1px_rgba(56,189,248,0.18)] backdrop-blur-md transition-all duration-150 ease-out"
                                 style={
-                                  modalActivePoint.x / chartW < 0.22
-                                    ? { left: '4px' }
-                                    : modalActivePoint.x / chartW > 0.78
-                                      ? { right: '4px' }
+                                  modalActivePoint.x / chartW < 0.24
+                                    ? { left: '6px' }
+                                    : modalActivePoint.x / chartW > 0.76
+                                      ? { right: '6px' }
                                       : { left: `${(modalActivePoint.x / chartW) * 100}%`, transform: 'translateX(-50%)' }
                                 }
                               >
-                                <div className="flex items-baseline gap-2">
+                                <div className="mb-1.5 flex items-center justify-between gap-3 border-b border-[#38bdf8]/25 pb-1">
+                                  <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#ffd86b]">
+                                    <span className="size-1.5 rounded-full bg-[#38bdf8] shadow-[0_0_6px_#38bdf8]" />
+                                    {modalActivePoint.label}
+                                  </span>
+                                  <span className="rounded bg-[#0d3570]/90 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#9dd4ff]">
+                                    {TIME_WINDOWS.find((w) => w.id === timeWindow)?.label || 'Harian'}
+                                  </span>
+                                </div>
+                                <div className="space-y-1 text-[11.5px]">
                                   {showInLine ? (
-                                    <span className="text-[13px] font-bold tabular-nums text-[#4ade80]">
-                                      {fmtNum(modalActivePoint.inVal)} <span className="text-[10px] font-medium text-[#bbf7d0]">IN</span>
-                                    </span>
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span className="flex items-center gap-1.5 text-[#bbf7d0]">
+                                        <span className="size-2 rounded-full bg-[#22c55e] shadow-[0_0_6px_rgba(34,197,94,0.8)]" />
+                                        Masuk (IN)
+                                      </span>
+                                      <span className="font-bold tabular-nums text-[#4ade80]">
+                                        {fmtNum(modalActivePoint.inVal)}
+                                      </span>
+                                    </div>
                                   ) : null}
                                   {showOutLine ? (
-                                    <span className="text-[13px] font-bold tabular-nums text-[#ff6b64]">
-                                      {fmtNum(modalActivePoint.outVal)} <span className="text-[10px] font-medium text-[#fecaca]">OUT</span>
-                                    </span>
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span className="flex items-center gap-1.5 text-[#fecaca]">
+                                        <span className="size-2 rounded-full bg-[#ef4444] shadow-[0_0_6px_rgba(239,68,68,0.8)]" />
+                                        Keluar (OUT)
+                                      </span>
+                                      <span className="font-bold tabular-nums text-[#ff6b64]">
+                                        {fmtNum(modalActivePoint.outVal)}
+                                      </span>
+                                    </div>
                                   ) : null}
+                                  <div className="mt-1 flex items-center justify-between gap-3 border-t border-white/10 pt-1 text-[11px]">
+                                    <span className="font-semibold text-[#9dd4ff]">Total Arus</span>
+                                    <span className="font-extrabold tabular-nums text-white">
+                                      {fmtNum((showInLine ? modalActivePoint.inVal : 0) + (showOutLine ? modalActivePoint.outVal : 0))}
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="text-[10px] font-medium text-[#9dd4ff]">{modalActivePoint.label}</div>
                               </div>
                             </>
                           ) : null}
 
-                          {/* Layer Klik Interaktif per Slot Waktu */}
+                          {/* Layer Hover & Klik Interaktif per Slot Waktu */}
                           {modalCoords.map((pt, idx) => {
                             const leftPct = (pt.x / chartW) * 100;
+                            const slotWidthPct = modalCoords.length > 1 ? 100 / (modalCoords.length - 1) : 100;
                             return (
                               <button
                                 key={`${pt.startMs}-${pt.label}-${idx}`}
                                 type="button"
+                                onMouseEnter={() => setHoveredSlot(idx)}
+                                onFocus={() => setHoveredSlot(idx)}
                                 onClick={() => setSelectedSlot(idx)}
-                                className="group absolute inset-y-0 z-30 -translate-x-1/2 cursor-pointer"
+                                aria-label={`Fokus ${pt.label}`}
+                                className="group absolute inset-y-0 z-30 -translate-x-1/2 cursor-pointer focus:outline-none"
                                 style={{
                                   left: `${leftPct}%`,
-                                  width: modalCoords.length > 20 ? '10px' : '22px',
+                                  width: `${Math.max(3, Math.min(18, slotWidthPct))}%`,
                                 }}
-                                title={`Fokus ${pt.label} • IN ${fmtNum(pt.inVal)} • OUT ${fmtNum(pt.outVal)}`}
                               >
-                                <span className="mx-auto block h-full w-px bg-transparent transition group-hover:bg-[#38bdf8]/50" />
+                                <span className="mx-auto block h-full w-px bg-transparent transition group-hover:bg-[#38bdf8]/40" />
                               </button>
                             );
                           })}
@@ -1156,15 +1191,17 @@ export const TrafficAnalyticsRow: React.FC<{
                                 ? '-translate-x-full'
                                 : '-translate-x-1/2';
                           return (
-                            <button
-                              key={`x-${pt.startMs}-${idx}`}
-                              type="button"
-                              onClick={() => setSelectedSlot(idx)}
-                              className={`absolute top-0 whitespace-nowrap text-[10.5px] tabular-nums transition ${alignClass} ${
-                                modalActiveIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#b9d7f7] hover:text-white'
-                              }`}
-                              style={{ left: `${leftPct}%` }}
-                            >
+                              <button
+                                key={`x-${pt.startMs}-${idx}`}
+                                type="button"
+                                onMouseEnter={() => setHoveredSlot(idx)}
+                                onMouseLeave={() => setHoveredSlot(null)}
+                                onClick={() => setSelectedSlot(idx)}
+                                className={`absolute top-0 cursor-pointer whitespace-nowrap text-[10.5px] tabular-nums transition ${alignClass} ${
+                                  modalActiveIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#b9d7f7] hover:text-white'
+                                }`}
+                                style={{ left: `${leftPct}%` }}
+                              >
                               {pt.label}
                             </button>
                           );
