@@ -823,7 +823,7 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={selectedPoint ? `Tanya tentang ${selectedPoint.name}...` : 'Tanya kondisi peta / laka / gangguan...'}
+              placeholder="..."
               disabled={busy}
               className="flex-1 rounded-xl border border-[#284c82] bg-[#061224] px-3 py-2 text-xs text-white placeholder-[#668ab8] focus:border-[#38bdf8] focus:outline-none"
             />
