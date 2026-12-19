@@ -2047,7 +2047,7 @@ export const PetaFullModule: React.FC = () => {
             rangeEnd={rangeEnd}
             aleshaUser={{
               id: currentUser.id,
-              name: currentUser.name,
+              name: currentUser.nama,
               role: currentUser.role,
               level: lockRegency ? 'Polres' : lockProvince ? 'Polda' : 'Nasional',
               polda: matchedPolda?.provinsi || matchedPolda?.nama_polda || (apiProvinsiParam || ''),
@@ -2139,7 +2139,7 @@ export const PetaFullModule: React.FC = () => {
           }}
           user={{
             id: currentUser.id,
-            name: currentUser.name,
+            name: currentUser.nama,
             role: currentUser.role,
             level: lockRegency ? 'Polres' : lockProvince ? 'Polda' : 'Nasional',
             polda: matchedPolda?.provinsi || matchedPolda?.nama_polda || (apiProvinsiParam || ''),
