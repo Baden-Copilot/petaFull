@@ -18,6 +18,15 @@ import {
 import type { CctvItem } from '../../../types';
 import { placeRecordGps } from '../../../utils/gps';
 import { GANGGUAN_LAYERS, cctvMapLayer, gangguanMapLayer } from '../../../utils/mapLayers';
+import {
+  ANALYTICS_CATEGORIES,
+  classifyIbadahSub,
+  classifyObvitSub,
+  classifyWisataSub,
+  type AnalyticsCategoryId,
+  type CategoryLocationItem,
+} from '../../../utils/poiCategory';
+import { resolvePoiPinUrl } from '../../../utils/poiPins';
 import { CctvCrudPanel } from '../satupeta/CctvCrudPanel';
 import { RoleManagementPanel } from '../satupeta/RoleManagementPanel';
 import { SsoLoginScreen } from '../satupeta/SsoLoginScreen';
@@ -29,6 +38,7 @@ import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } fr
 type SatuPetaTab = 'peta' | 'cctv' | 'users' | 'roles';
 
 const A = (file: string) => `/command-center/${file}`;
+const DEFAULT_HEADER_LOGO = '/logo-korlantas.png';
 const PANEL_BG = 'linear-gradient(180deg, rgba(6,39,87,0.92) 0%, rgba(2,20,48,0.95) 100%)';
 
 type Risk = 'tinggi' | 'sedang' | 'rendah' | 'aman';
@@ -155,6 +165,7 @@ export const PetaFullModule: React.FC = () => {
     contigencyList,
     patroliCctvList,
     gangguanJalanList,
+    poiSourceRows,
     countingRows,
     countingTicks,
     updateCctvPoint,
@@ -175,6 +186,7 @@ export const PetaFullModule: React.FC = () => {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const [headerSaved, setHeaderSaved] = useState(false);
   const [fontScale, setFontScale] = useState<'100' | '112' | '125'>(() => {
     const saved = localStorage.getItem('satupeta_font_scale');
     return saved === '112' || saved === '125' ? saved : '100';
@@ -191,7 +203,8 @@ export const PetaFullModule: React.FC = () => {
     return localStorage.getItem('satupeta_header_subtitle') ?? 'Traffic Monitoring Center';
   });
   const [headerLogo, setHeaderLogo] = useState<string>(() => {
-    return localStorage.getItem('satupeta_header_logo') ?? '';
+    const saved = localStorage.getItem('satupeta_header_logo');
+    return saved && saved.trim() ? saved : DEFAULT_HEADER_LOGO;
   });
   const mapHandle = useRef<CommandMapHandle>(null);
   const rootFrameRef = useRef<HTMLDivElement>(null);
@@ -259,6 +272,7 @@ export const PetaFullModule: React.FC = () => {
   const activePoldaId = lockProvince && derivedDaerah ? derivedDaerah : poldaId;
   const activePolresId = lockRegency && currentUser.wilayah ? currentUser.wilayah : polresId;
 
+  const isSuperAdmin = /super\s*admin/i.test(String(currentUser.role || ''));
   const canCreateCctv = hasPermission(currentUser, roleList, 'cctv:create');
   const canEditCctv = hasPermission(currentUser, roleList, 'cctv:edit');
   const canDeleteCctv = hasPermission(currentUser, roleList, 'cctv:delete');
@@ -371,7 +385,7 @@ export const PetaFullModule: React.FC = () => {
         setHeaderTitle(data.title);
       }
       if (typeof data.subtitle === 'string') setHeaderSubtitle(data.subtitle);
-      if (typeof data.logoUrl === 'string') setHeaderLogo(data.logoUrl);
+      if (typeof data.logoUrl === 'string' && data.logoUrl.trim()) setHeaderLogo(data.logoUrl);
     });
     return () => {
       cancelled = true;
@@ -421,6 +435,8 @@ export const PetaFullModule: React.FC = () => {
       setWeatherPlaying(false);
       return;
     }
+    setWeatherOffsetIdx(0);
+    setWeatherPlaying(true);
     let cancelled = false;
     const points: WeatherPointInput[] = [];
     if (activePolresId !== 'semua') {
@@ -631,6 +647,146 @@ export const PetaFullModule: React.FC = () => {
     () => (weatherMode ? [...mapPins, ...weatherPins] : mapPins),
     [weatherMode, mapPins, weatherPins],
   );
+
+  const categoryItems = useMemo<Record<AnalyticsCategoryId, CategoryLocationItem[]>>(() => {
+    const out: Record<AnalyticsCategoryId, CategoryLocationItem[]> = {
+      obvit: [],
+      ibadah: [],
+      wisata: [],
+      gangguan: [],
+    };
+    const seen = new Set<string>();
+    const inside = (daerah?: string, wilayah?: string) =>
+      inDashboardTerritory(
+        { id_daerah: daerah ? String(daerah) : '', id_wilayah: wilayah ? String(wilayah) : '' },
+        activePoldaId,
+        activePolresId,
+      );
+    const subLabelOf = (cat: AnalyticsCategoryId, subId: string) =>
+      ANALYTICS_CATEGORIES.find((c) => c.id === cat)?.subs.find((s) => s.id === subId)?.label || subId;
+
+    // 1. Data POI dari SM-Lite (masterReferensi, objekWisata, tempatIbadah, terminal, faskes, posyan)
+    poiSourceRows.forEach((raw, idx) => {
+      const daerah = String(raw.id_daerah || raw.daerah || '');
+      const wilayah = String(raw.id_wilayah || raw.wilayah || '');
+      if (!inside(daerah, wilayah)) return;
+      const source = String(raw._poi_source || '').toLowerCase();
+      const name = String(
+        raw.namaobjekwisata
+        || raw.namaterminal
+        || raw.namaposko
+        || raw.nama_lokasi
+        || raw.nama
+        || raw.label
+        || raw.kode
+        || '',
+      ).trim();
+      if (!name) return;
+      const extra = `${raw.kategori || ''} ${raw.jenis || ''} ${raw.keterangan || ''} ${raw.alamat || ''}`;
+      const combinedText = `${name} ${extra}`;
+      const gps = placeRecordGps(
+        {
+          lat: raw.lat as number | string | undefined,
+          lng: raw.lng as number | string | undefined,
+          la: raw.la as number | string | undefined,
+          lo: raw.lo as number | string | undefined,
+          koordinat: raw.koordinat as string | undefined,
+          id_daerah: daerah,
+          id_wilayah: wilayah,
+        },
+        polresList,
+        poldaList,
+      );
+      const area = String(raw.wilayah_name || raw.daerah_name || raw.alamat || raw.lokasi || '').trim();
+      let category: AnalyticsCategoryId = 'obvit';
+      let subId = 'pemerintahan';
+      if (source.includes('ibadah')) {
+        category = 'ibadah';
+        subId = classifyIbadahSub(combinedText);
+      } else if (source.includes('wisata')) {
+        category = 'wisata';
+        subId = classifyWisataSub(combinedText);
+      } else if (source.includes('terminal')) {
+        category = 'obvit';
+        subId = 'transport';
+      } else {
+        category = 'obvit';
+        subId = classifyObvitSub(combinedText);
+      }
+      const dedupKey = `${category}:${name.toLowerCase()}`;
+      if (seen.has(dedupKey)) return;
+      seen.add(dedupKey);
+      out[category].push({
+        id: String(raw.id || raw.id_objekwisata || raw.id_tempatibadah || raw.id_dataterminal || `${source}-${idx}`),
+        category,
+        subId,
+        subLabel: subLabelOf(category, subId),
+        name,
+        area,
+        status: String(raw.status || 'Aktif'),
+        lat: gps?.lat ?? null,
+        lng: gps?.lng ?? null,
+        iconUrl: resolvePoiPinUrl(combinedText),
+      });
+    });
+
+    // 2. CCTV berkategori OBVIT / Ibadah / Wisata dari cctvList
+    cctvList.forEach((row) => {
+      if (!inside(row.id_daerah, row.id_wilayah)) return;
+      const catText = String(row.category || '').toUpperCase();
+      const fullText = `${row.nama_titik || ''} ${row.penempatan || ''} ${row.fungsicctv || ''} ${catText}`;
+      const gps = placeRecordGps(row, polresList, poldaList);
+      let category: AnalyticsCategoryId | null = null;
+      let subId = '';
+      if (/masjid|gereja|katedral|pura|vihara|klenteng/.test(fullText.toLowerCase())) {
+        category = 'ibadah';
+        subId = classifyIbadahSub(fullText);
+      } else if (/pantai|candi|wisata|malioboro|taman|alun|keraton/.test(fullText.toLowerCase())) {
+        category = 'wisata';
+        subId = classifyWisataSub(fullText);
+      } else if (catText.includes('OBVIT') || /obvit|objek vital|bandara|stasiun|pelabuhan|pln|spbu|kantor|pemerintah/.test(fullText.toLowerCase())) {
+        category = 'obvit';
+        subId = classifyObvitSub(fullText);
+      }
+      if (!category) return;
+      const name = row.nama_titik || row.id_datacctv;
+      const dedupKey = `${category}:${name.toLowerCase()}`;
+      if (seen.has(dedupKey)) return;
+      seen.add(dedupKey);
+      out[category].push({
+        id: `cctv-${row.id_datacctv}`,
+        category,
+        subId,
+        subLabel: subLabelOf(category, subId),
+        name,
+        area: row.penempatan && !/^indstream$/i.test(row.penempatan.trim()) ? row.penempatan : '',
+        status: row.status_koneksi || 'Online',
+        lat: gps?.lat ?? null,
+        lng: gps?.lng ?? null,
+        iconUrl: resolvePoiPinUrl(fullText),
+      });
+    });
+
+    // 3. Data Gangguan dari mapPins opsdal (sudah terfilter tanggal & wilayah)
+    mapPins.forEach((pin) => {
+      if (pin.kind !== 'opsdal' || !pin.layer) return;
+      const subId = pin.layer;
+      out.gangguan.push({
+        id: pin.id,
+        category: 'gangguan',
+        subId,
+        subLabel: subLabelOf('gangguan', subId),
+        name: pin.title,
+        area: pin.detail || pin.place,
+        status: pin.status,
+        lat: pin.lat,
+        lng: pin.lng,
+        iconUrl: '/map-pins/kejadian.png',
+      });
+    });
+
+    return out;
+  }, [poiSourceRows, cctvList, mapPins, activePoldaId, activePolresId, polresList, poldaList]);
 
   const activeWeatherTimestamp = useMemo(() => {
     const first = weatherForecasts[0];
@@ -971,8 +1127,29 @@ export const PetaFullModule: React.FC = () => {
             }}
           />
 
-          {/* Pengaturan Font */}
-          <div className="relative z-[1150]">
+          {/* Pengaturan Font & Header (SuperAdmin) */}
+          <div className="relative z-[1150] flex items-center gap-1.5">
+            {isSuperAdmin ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setFontMenuOpen((v) => !v);
+                  setProfileMenuOpen(false);
+                }}
+                title="Pengaturan Header & Logo (SuperAdmin)"
+                className={`flex h-[40px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold transition ${
+                  fontMenuOpen
+                    ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
+                    : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
+                }`}
+              >
+                <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <span className="hidden sm:inline">Header</span>
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -980,12 +1157,12 @@ export const PetaFullModule: React.FC = () => {
                 setProfileMenuOpen(false);
               }}
               title="Pengaturan Ukuran & Jenis Font"
-              className="flex h-[42px] items-center gap-1.5 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 text-[13.5px] font-bold text-[#f5f8ff] hover:border-[#198cda]"
+              className="flex h-[40px] items-center gap-1.5 rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 text-[13px] font-bold text-[#f5f8ff] hover:border-[#198cda]"
             >
               <span>Aa</span>
             </button>
             {fontMenuOpen ? (
-              <div className="absolute right-0 top-[48px] z-[1200] w-[230px] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
+              <div className="absolute right-0 top-[46px] z-[1200] w-[256px] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
                 <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Ukuran Font
                 </p>
@@ -1037,71 +1214,89 @@ export const PetaFullModule: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                {String(currentUser.role || '').toLowerCase() === 'superadmin' ? (
+                {isSuperAdmin ? (
                   <>
                     <div className="my-2.5 h-px bg-slate-200" />
                     <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Header &amp; Logo
+                      Header &amp; Logo (SuperAdmin)
                     </p>
-                <div className="flex flex-col gap-1.5">
-                  <input
-                    type="text"
-                    value={headerTitle}
-                    onChange={(e) => setHeaderTitle(e.target.value)}
-                    placeholder="Judul Header"
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={headerSubtitle}
-                    onChange={(e) => setHeaderSubtitle(e.target.value)}
-                    placeholder="Subjudul Header"
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
-                  />
-                  <div className="flex items-center gap-1.5">
-                    <label className="flex-1 cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-center text-[11.5px] font-semibold text-slate-700 hover:bg-slate-100">
-                      Upload Logo
+                    <div className="flex flex-col gap-1.5">
                       <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (typeof reader.result === 'string') {
-                              const dataUrl = reader.result;
-                              setHeaderLogo(dataUrl);
+                        type="text"
+                        value={headerTitle}
+                        onChange={(e) => setHeaderTitle(e.target.value)}
+                        placeholder="Judul Header"
+                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={headerSubtitle}
+                        onChange={(e) => setHeaderSubtitle(e.target.value)}
+                        placeholder="Subjudul Header"
+                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[12px] text-slate-900 focus:border-[#1594e6] focus:outline-none"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <label className="flex-1 cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-center text-[11.5px] font-semibold text-slate-700 hover:bg-slate-100">
+                          Upload Logo
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                if (typeof reader.result === 'string') {
+                                  const dataUrl = reader.result;
+                                  setHeaderLogo(dataUrl);
+                                  void api.saveHeaderSettings({
+                                    title: headerTitle,
+                                    subtitle: headerSubtitle,
+                                    logo: dataUrl,
+                                  });
+                                }
+                              };
+                              reader.readAsDataURL(file);
+                            }}
+                          />
+                        </label>
+                        {headerLogo && headerLogo !== DEFAULT_HEADER_LOGO ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHeaderLogo(DEFAULT_HEADER_LOGO);
                               void api.saveHeaderSettings({
                                 title: headerTitle,
                                 subtitle: headerSubtitle,
-                                logo: dataUrl,
+                                logo: '',
                               });
-                            }
-                          };
-                          reader.readAsDataURL(file);
-                        }}
-                      />
-                    </label>
-                    {headerLogo ? (
+                            }}
+                            className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-red-600 hover:bg-red-100"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
-                          setHeaderLogo('');
-                          void api.saveHeaderSettings({
-                            title: headerTitle,
-                            subtitle: headerSubtitle,
-                            logo: '',
-                          });
+                          void api
+                            .saveHeaderSettings({
+                              title: headerTitle,
+                              subtitle: headerSubtitle,
+                              logo: headerLogo,
+                            })
+                            .then(() => {
+                              setHeaderSaved(true);
+                              window.setTimeout(() => setHeaderSaved(false), 2000);
+                            });
                         }}
-                        className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11.5px] font-semibold text-red-600 hover:bg-red-100"
+                        className="mt-0.5 w-full rounded-lg bg-[#1594e6] px-2.5 py-1.5 text-[12px] font-bold text-white transition hover:bg-[#0d7ec9]"
                       >
-                        Hapus
+                        {headerSaved ? 'Tersimpan ✓' : 'Simpan Header & Logo'}
                       </button>
-                    ) : null}
-                  </div>
-                </div>
+                    </div>
                   </>
                 ) : null}
               </div>
@@ -1464,55 +1659,53 @@ export const PetaFullModule: React.FC = () => {
                 </div>
               ) : null}
 
-              {/* Legenda Cuaca & Timeline Prakiraan ala BMKG (stacked agar tidak pernah tertumpuk) */}
+              {/* Dock Prakiraan Cuaca & Legenda ala BMKG (terpadu & langsung berjalan) */}
               {weatherMode ? (
-                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[645] flex flex-col items-start gap-2">
+                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[645] flex justify-center">
                   <div
-                    className="pointer-events-auto hidden rounded-[12px] border border-[#1594e6]/80 px-2.5 py-1.5 shadow-xl backdrop-blur-sm sm:block"
+                    className="pointer-events-auto w-full max-w-[740px] overflow-hidden rounded-[16px] border border-[#1a9ef0]/80 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
                     style={{ backgroundImage: PANEL_BG }}
                   >
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#ffc61b]">
-                      Legenda Cuaca
-                    </p>
-                    <div className="flex flex-wrap gap-x-2.5 gap-y-1">
-                      {WEATHER_LEGEND.map((item) => {
-                        const meta = bmkgWeatherMeta(item.code);
-                        return (
-                          <div key={item.label} className="flex items-center gap-1 text-[10.5px] text-[#f1f7ff]">
-                            <span
-                              className="inline-flex size-4 items-center justify-center rounded-full border text-[9.5px]"
-                              style={{ backgroundColor: meta.bg, borderColor: meta.border }}
-                            >
-                              {meta.icon}
-                            </span>
-                            <span className="whitespace-nowrap">{item.label}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div
-                    className="pointer-events-auto mx-auto w-full max-w-[660px] rounded-[14px] border border-[#1594e6] px-3 py-2 shadow-2xl backdrop-blur-md"
-                    style={{ backgroundImage: PANEL_BG }}
-                  >
-                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                    {/* Header Kontrol Prakiraan */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pt-2.5 pb-1.5">
+                      <div className="flex items-center gap-2.5">
                         <button
                           type="button"
                           onClick={() => setWeatherPlaying((v) => !v)}
                           title={weatherPlaying ? 'Jeda animasi prakiraan' : 'Putar animasi prakiraan'}
-                          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#ffc61b] bg-[#ffc61b]/20 text-[12px] font-bold text-[#ffc61b] hover:bg-[#ffc61b]/30"
+                          className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] font-bold transition ${
+                            weatherPlaying
+                              ? 'border-[#0ce772] bg-[#0ce772]/20 text-[#0ce772] hover:bg-[#0ce772]/30'
+                              : 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b] hover:bg-[#ffc61b]/30'
+                          }`}
                         >
                           {weatherPlaying ? '⏸' : '▶'}
                         </button>
                         <div className="leading-tight">
-                          <p className="text-[12px] font-bold text-[#f5f8ff]">
-                            Prakiraan Cuaca BMKG {weatherLoading ? '· Memuat...' : ''}
-                          </p>
-                          <p className="text-[10.5px] text-[#9dd4ff]">
+                          <div className="flex items-center gap-2">
+                            <p className="text-[13px] font-bold text-[#f5f8ff]">
+                              Prakiraan Cuaca BMKG
+                            </p>
+                            {weatherLoading ? (
+                              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-[#7dd3fc]">
+                                Memuat...
+                              </span>
+                            ) : weatherPlaying ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#0ce772]/15 px-2 py-0.5 text-[10px] font-bold text-[#0ce772]">
+                                <span className="size-1.5 animate-pulse rounded-full bg-[#0ce772]" />
+                                Running
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-[#ffc61b]/15 px-2 py-0.5 text-[10px] font-bold text-[#ffc61b]">
+                                Dijeda
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#9dd4ff]">
                             {activeWeatherTimestamp || 'Klik pin cuaca untuk detail'} ·{' '}
-                            {weatherOffsetHours === 0 ? 'Saat Ini' : `+${weatherOffsetHours} Jam`}
+                            <span className="font-bold text-[#ffc61b]">
+                              {weatherOffsetHours === 0 ? 'Saat Ini' : `+${weatherOffsetHours} Jam`}
+                            </span>
                           </p>
                         </div>
                       </div>
@@ -1522,43 +1715,65 @@ export const PetaFullModule: React.FC = () => {
                           setWeatherPlaying(false);
                           setWeatherMode(false);
                         }}
-                        className="shrink-0 rounded-md border border-[#1594e6]/50 px-2 py-0.5 text-[11px] font-semibold text-[#9dd4ff] hover:bg-white/10 hover:text-white"
+                        className="flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/80 px-2.5 text-[11px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
                       >
-                        Tutup
+                        <span>✕</span>
+                        <span>Tutup</span>
                       </button>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={WEATHER_OFFSETS.length - 1}
-                      step={1}
-                      value={weatherOffsetIdx}
-                      onChange={(e) => {
-                        setWeatherPlaying(false);
-                        setWeatherOffsetIdx(Number(e.target.value));
-                      }}
-                      className="mb-1.5 h-1.5 w-full cursor-pointer accent-[#ffc61b]"
-                      aria-label="Timeline prakiraan cuaca"
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      {WEATHER_OFFSETS.map((off, idx) => {
-                        const active = idx === weatherOffsetIdx;
+
+                    {/* Slider & Slot Jam */}
+                    <div className="px-3.5 pb-2">
+                      <input
+                        type="range"
+                        min={0}
+                        max={WEATHER_OFFSETS.length - 1}
+                        step={1}
+                        value={weatherOffsetIdx}
+                        onChange={(e) => {
+                          setWeatherPlaying(false);
+                          setWeatherOffsetIdx(Number(e.target.value));
+                        }}
+                        className="mb-1.5 h-1.5 w-full cursor-pointer accent-[#ffc61b]"
+                        aria-label="Timeline prakiraan cuaca"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        {WEATHER_OFFSETS.map((off, idx) => {
+                          const active = idx === weatherOffsetIdx;
+                          return (
+                            <button
+                              key={off}
+                              type="button"
+                              onClick={() => {
+                                setWeatherPlaying(false);
+                                setWeatherOffsetIdx(idx);
+                              }}
+                              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold transition ${
+                                active
+                                  ? 'bg-[#ffc61b] text-[#09182a] shadow-sm'
+                                  : 'bg-white/10 text-[#d7e9ff] hover:bg-white/20'
+                              }`}
+                            >
+                              {off === 0 ? 'Saat Ini' : `+${off}j`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Bar Legenda Cuaca Terpadu */}
+                    <div className="hidden flex-wrap items-center justify-center gap-1.5 border-t border-[#1594e6]/30 bg-[#03132c]/70 px-3 py-1.5 sm:flex">
+                      {WEATHER_LEGEND.map((item) => {
+                        const meta = bmkgWeatherMeta(item.code);
                         return (
-                          <button
-                            key={off}
-                            type="button"
-                            onClick={() => {
-                              setWeatherPlaying(false);
-                              setWeatherOffsetIdx(idx);
-                            }}
-                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold transition ${
-                              active
-                                ? 'bg-[#ffc61b] text-[#09182a]'
-                                : 'bg-white/10 text-[#d7e9ff] hover:bg-white/20'
-                            }`}
+                          <div
+                            key={item.label}
+                            className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium text-[#f1f7ff]"
+                            style={{ backgroundColor: meta.bg, borderColor: `${meta.border}99` }}
                           >
-                            {off === 0 ? 'Saat Ini' : `+${off}j`}
-                          </button>
+                            <span className="text-[11px] leading-none">{meta.icon}</span>
+                            <span className="whitespace-nowrap">{item.label}</span>
+                          </div>
                         );
                       })}
                     </div>
@@ -1584,6 +1799,11 @@ export const PetaFullModule: React.FC = () => {
             countingRows={effectiveCountingRows}
             countingTicks={countingTicks}
             trendPoints={smTraffic?.trend}
+            categoryItems={categoryItems}
+            mapPoldaId={activePoldaId === 'semua' ? '' : activePoldaId}
+            mapPolresId={activePolresId === 'semua' ? '' : activePolresId}
+            riskByProvince={riskByProvince}
+            mapBasemap={mapBasemap}
             gangguanCounts={{
               laka: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
               langgar: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,

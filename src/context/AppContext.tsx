@@ -310,6 +310,7 @@ export interface AppContextValue {
   contigencyList: ContigencyItem[];
   patroliCctvList: PatroliCctvItem[];
   gangguanJalanList: GangguanJalanItem[];
+  poiSourceRows: Array<Record<string, unknown>>;
   countingRows: Array<Record<string, unknown>>;
   countingTicks: CountingTick[];
   trafikSummary: Record<string, unknown> | null;
@@ -408,6 +409,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [contigencyList, setContigencyList] = useState<ContigencyItem[]>([]);
   const [patroliCctvList, setPatroliCctvList] = useState<PatroliCctvItem[]>([]);
   const [gangguanJalanList, setGangguanJalanList] = useState<GangguanJalanItem[]>([]);
+  const [poiSourceRows, setPoiSourceRows] = useState<Array<Record<string, unknown>>>([]);
   const [countingRows, setCountingRows] = useState<Array<Record<string, unknown>>>([]);
   const [countingTicks, setCountingTicks] = useState<CountingTick[]>([]);
   const [trafikSummary, setTrafikSummary] = useState<Record<string, unknown> | null>(null);
@@ -462,6 +464,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (Array.isArray(data.contigencyList)) setContigencyList(data.contigencyList as ContigencyItem[]);
     if (Array.isArray(data.patroliCctvList)) setPatroliCctvList(data.patroliCctvList as PatroliCctvItem[]);
     if (Array.isArray(data.gangguanJalanList)) setGangguanJalanList(data.gangguanJalanList as GangguanJalanItem[]);
+
+    // Kumpulkan sumber data POI (Obvit, Tempat Ibadah, Tempat Wisata, Terminal, Faskes, Posyan) dari SM-Lite bootstrap
+    const collectedPoi: Array<Record<string, unknown>> = [];
+    const pushRows = (sourceTag: string, list: unknown) => {
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        if (item && typeof item === 'object') {
+          collectedPoi.push({ ...(item as Record<string, unknown>), _poi_source: sourceTag });
+        }
+      }
+    };
+    pushRows('objek_wisata', data.objekWisataList);
+    pushRows('tempatibadah', data.tempatIbadahList);
+    pushRows('faskes', data.faskesList);
+    pushRows('terminal', data.terminalList);
+    pushRows('posyan', data.posyanList);
+    if (data.masterReferensi && typeof data.masterReferensi === 'object') {
+      const refMap = data.masterReferensi as Record<string, unknown>;
+      for (const key of ['objek_wisata', 'tempatibadah', 'tempat_ibadah', 'data_terminal', 'terminal', 'data_faskes', 'faskes', 'obvit', 'objek_vital']) {
+        pushRows(key, refMap[key]);
+      }
+    }
+    setPoiSourceRows(collectedPoi);
 
     if (Array.isArray(data.usmList) && data.usmList.length) {
       setUserList((data.usmList as SmLiteUserRaw[]).map(mapSmLiteUser));
@@ -737,6 +762,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       contigencyList,
       patroliCctvList,
       gangguanJalanList,
+      poiSourceRows,
       countingRows,
       countingTicks,
       trafikSummary,
@@ -766,6 +792,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       contigencyList,
       patroliCctvList,
       gangguanJalanList,
+      poiSourceRows,
       countingRows,
       countingTicks,
       trafikSummary,

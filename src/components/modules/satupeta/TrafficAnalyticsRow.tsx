@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { rowInOut, type CountingTick } from '../../../utils/countingFlow';
+import {
+  ANALYTICS_CATEGORIES,
+  toCategoryMapPin,
+  type AnalyticsCategoryId,
+  type CategoryLocationItem,
+} from '../../../utils/poiCategory';
+import { CommandOsmMap, type MapBasemap, type MapPin } from '../petaFull/CommandOsmMap';
 
 export type TimeWindowId = '1h' | '6h' | '12h' | '24h';
 
@@ -107,6 +114,11 @@ export const TrafficAnalyticsRow: React.FC<{
   countingTicks?: CountingTick[];
   trendPoints?: Array<{ label: string; inVal: number; outVal: number; total?: number }>;
   gangguanCounts?: GangguanBreakdown;
+  categoryItems?: Record<AnalyticsCategoryId, CategoryLocationItem[]>;
+  mapPoldaId?: string;
+  mapPolresId?: string;
+  riskByProvince?: Map<string, { total: number; ops: number }>;
+  mapBasemap?: MapBasemap;
 }> = ({
   timeWindow,
   onChangeTimeWindow,
@@ -114,10 +126,16 @@ export const TrafficAnalyticsRow: React.FC<{
   countingTicks = [],
   trendPoints,
   gangguanCounts = { laka: 0, langgar: 0, pidana: 0, bencana: 0 },
+  categoryItems,
+  mapPoldaId = '',
+  mapPolresId = '',
+  riskByProvince,
+  mapBasemap = 'satelit',
 }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(-1);
   const [chartFull, setChartFull] = useState(false);
-  const [fullCardId, setFullCardId] = useState<string | null>(null);
+  const [fullCardId, setFullCardId] = useState<AnalyticsCategoryId | null>(null);
+  const [fullSubFilter, setFullSubFilter] = useState<string>('all');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const labelEvery = WINDOW_SLOTS[timeWindow].labelEvery;
 
@@ -287,56 +305,40 @@ export const TrafficAnalyticsRow: React.FC<{
   }, [vehicleData]);
 
   const categoryCards = useMemo(() => {
-    const gangguanTotal =
-      gangguanCounts.laka + gangguanCounts.langgar + gangguanCounts.pidana + gangguanCounts.bencana;
-    return [
-      {
-        id: 'obvit',
-        title: 'Data Obvit',
-        icon: '/figma-tmc/5460478272bc5b54.svg',
-        total: 0,
-        segments: [
-          { label: 'Pemerintahan', count: 0, color: '#f42f31' },
-          { label: 'Energi / PLN', count: 0, color: '#ff9f1a' },
-          { label: 'Bandara / Pelabuhan', count: 0, color: '#38bdf8' },
-        ],
-      },
-      {
-        id: 'ibadah',
-        title: 'Tempat Ibadah',
-        icon: '/figma-tmc/17ace1d8a79e8400.svg',
-        total: 0,
-        segments: [
-          { label: 'Masjid', count: 0, color: '#0bd777' },
-          { label: 'Gereja', count: 0, color: '#38bdf8' },
-          { label: 'Pura / Vihara', count: 0, color: '#ffc61b' },
-        ],
-      },
-      {
-        id: 'wisata',
-        title: 'Tempat Wisata',
-        icon: '/figma-tmc/3616f97f77ee3f19.svg',
-        total: 0,
-        segments: [
-          { label: 'Pantai / Alam', count: 0, color: '#943cf4' },
-          { label: 'Budaya', count: 0, color: '#38bdf8' },
-          { label: 'Kuliner / Kota', count: 0, color: '#ffc61b' },
-        ],
-      },
-      {
-        id: 'gangguan',
-        title: 'Data Gangguan',
-        icon: '/figma-tmc/8bb01fc757a09692.svg',
-        total: gangguanTotal,
-        segments: [
-          { label: 'Laka Lantas', count: gangguanCounts.laka, color: '#ff423a' },
-          { label: 'Pelanggaran', count: gangguanCounts.langgar, color: '#ffaa12' },
-          { label: 'Tindak Pidana', count: gangguanCounts.pidana, color: '#a855f7' },
-          { label: 'Bencana', count: gangguanCounts.bencana, color: '#38bdf8' },
-        ],
-      },
-    ];
-  }, [gangguanCounts]);
+    return ANALYTICS_CATEGORIES.map((def) => {
+      const items = categoryItems?.[def.id] || [];
+      const segments = def.subs.map((sub) => {
+        let count = items.filter((it) => it.subId === sub.id).length;
+        if (def.id === 'gangguan' && items.length === 0) {
+          count = Number(gangguanCounts[sub.id as keyof GangguanBreakdown] || 0);
+        }
+        return {
+          id: sub.id,
+          label: sub.label,
+          count,
+          color: sub.color,
+        };
+      });
+      const total = segments.reduce((sum, s) => sum + s.count, 0);
+      return {
+        id: def.id,
+        title: def.title,
+        icon: def.icon,
+        total,
+        segments,
+        items,
+      };
+    });
+  }, [categoryItems, gangguanCounts]);
+
+  const emptyRiskMap = useMemo(() => new Map<string, { total: number; ops: number }>(), []);
+
+  const modalCategoryPins = useMemo<MapPin[]>(() => {
+    if (!fullCardId) return [];
+    const items = categoryItems?.[fullCardId] || [];
+    const filtered = fullSubFilter === 'all' ? items : items.filter((it) => it.subId === fullSubFilter);
+    return filtered.map(toCategoryMapPin).filter((p): p is MapPin => p !== null);
+  }, [fullCardId, fullSubFilter, categoryItems]);
 
   const sparkInPoints = useMemo(() => {
     const step = 110 / Math.max(1, series.length - 1);
@@ -699,52 +701,86 @@ export const TrafficAnalyticsRow: React.FC<{
         </button>
       </div>
 
-      {/* Modal Layar Penuh Rincian Card Kategori */}
+      {/* Modal Layar Penuh Rincian Card Kategori (ukuran sama dengan modal Trend + Peta & Marker) */}
       {activeFullCard ? (
         (() => {
-          const radius = 58;
+          const radius = 52;
           const circumference = 2 * Math.PI * radius;
           let offset = 0;
           const segs = activeFullCard.segments.map((seg) => {
-            const len = (seg.count / Math.max(1, activeFullCard.total)) * circumference;
+            const ratio = activeFullCard.total > 0 ? seg.count / activeFullCard.total : 0;
+            const len = ratio * circumference;
             const out = {
               ...seg,
-              pct: Math.round((seg.count / Math.max(1, activeFullCard.total)) * 100),
+              ratioPct: Math.round(ratio * 100),
               dasharray: `${len} ${circumference - len}`,
               dashoffset: -offset,
             };
             offset += len;
             return out;
           });
-          const topSeg = segs.slice().sort((a, b) => b.count - a.count)[0];
+          const filteredItems =
+            fullSubFilter === 'all'
+              ? activeFullCard.items
+              : activeFullCard.items.filter((it) => it.subId === fullSubFilter);
           return (
             <div
-              onClick={() => setFullCardId(null)}
+              onClick={() => {
+                setFullCardId(null);
+                setFullSubFilter('all');
+              }}
               className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-3 backdrop-blur-sm sm:p-5"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="flex max-h-[760px] w-full max-w-[960px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-6"
+                className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
                   <div className="flex items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
                       <img src={activeFullCard.icon} alt="" className="size-[24px]" />
                     </div>
                     <div>
                       <h3 className="text-xl font-bold text-[#f4f8ff]">Rincian {activeFullCard.title}</h3>
-                      <p className="text-xs text-[#9dd4ff]">Distribusi subkategori &amp; persentase real-time</p>
+                      <p className="text-xs text-[#9dd4ff]">
+                        Sebaran peta marker &amp; jumlah data mutlak ({fmtNum(activeFullCard.total)} titik)
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {topSeg && topSeg.count > 0 ? (
-                      <span className="hidden rounded-full border border-[#ffc61b]/40 bg-[#ffc61b]/15 px-3 py-1 text-xs font-bold text-[#ffd86b] sm:inline-flex">
-                        Dominan: {topSeg.label} ({topSeg.pct}%)
-                      </span>
-                    ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#1594e6]/40 bg-[#092653] p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setFullSubFilter('all')}
+                        className={`h-[26px] rounded-full px-2.5 text-[11.5px] font-bold transition ${
+                          fullSubFilter === 'all'
+                            ? 'bg-[#ffc61b] text-[#09182a]'
+                            : 'text-[#d7e9ff] hover:bg-white/10'
+                        }`}
+                      >
+                        Semua ({fmtNum(activeFullCard.total)})
+                      </button>
+                      {segs.map((seg) => (
+                        <button
+                          key={seg.id}
+                          type="button"
+                          onClick={() => setFullSubFilter(seg.id)}
+                          className={`h-[26px] rounded-full px-2.5 text-[11.5px] font-bold transition ${
+                            fullSubFilter === seg.id
+                              ? 'bg-[#ffc61b] text-[#09182a]'
+                              : 'text-[#d7e9ff] hover:bg-white/10'
+                          }`}
+                        >
+                          {seg.label} ({fmtNum(seg.count)})
+                        </button>
+                      ))}
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setFullCardId(null)}
+                      onClick={() => {
+                        setFullCardId(null);
+                        setFullSubFilter('all');
+                      }}
                       className="flex h-[32px] items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
                     >
                       <span>✕</span>
@@ -753,61 +789,120 @@ export const TrafficAnalyticsRow: React.FC<{
                   </div>
                 </div>
 
-                <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 items-center gap-6 overflow-y-auto md:grid-cols-[260px_1fr]">
-                  <div className="flex flex-col items-center justify-center rounded-[16px] border border-[#1594e6]/30 bg-[#04183a]/80 p-5">
-                    <div className="relative size-[200px] shrink-0">
-                      <svg viewBox="0 0 152 152" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
-                        <circle cx="76" cy="76" r={radius} fill="none" stroke="#102b54" strokeWidth="16" />
-                        <circle cx="76" cy="76" r={radius - 13} fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
-                        {segs.map((seg) => (
-                          <circle
-                            key={seg.label}
-                            cx="76"
-                            cy="76"
-                            r={radius}
-                            fill="none"
-                            stroke={seg.color}
-                            strokeWidth="16"
-                            strokeDasharray={seg.dasharray}
-                            strokeDashoffset={seg.dashoffset}
-                          />
-                        ))}
-                      </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                        <span className="text-4xl font-bold tabular-nums">{fmtNum(activeFullCard.total)}</span>
-                        <span className="text-xs font-medium uppercase tracking-wider text-[#9dd4ff]">Total Titik</span>
-                      </div>
+                <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.45fr_1fr]">
+                  {/* Kiri: Peta & Marker sesuai data */}
+                  <div className="relative flex min-h-[300px] flex-col overflow-hidden rounded-[14px] border border-[#1594e6]/40 bg-[#041531]">
+                    <CommandOsmMap
+                      poldaId={mapPoldaId}
+                      polresId={mapPolresId}
+                      riskByProvince={riskByProvince || emptyRiskMap}
+                      pins={modalCategoryPins}
+                      layers={{ poi: true, laka: true, langgar: true, pidana: true, bencana: true }}
+                      showBoundaryFill={true}
+                      basemap={mapBasemap}
+                    />
+                    <div className="pointer-events-none absolute left-3 top-3 z-[640] rounded-full border border-[#1594e6]/60 bg-[#041531]/90 px-3 py-1 text-[11.5px] font-bold text-[#f4f8ff] shadow-lg backdrop-blur-sm">
+                      {fmtNum(modalCategoryPins.length)} marker tampil di peta
                     </div>
                   </div>
 
-                  <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-                    {segs.map((seg) => (
-                      <div
-                        key={seg.label}
-                        className="flex flex-col gap-2 rounded-[14px] border border-[#1594e6]/35 bg-[#051d43]/85 p-4"
-                        style={{ borderLeftWidth: 4, borderLeftColor: seg.color }}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
-                            <span className="truncate text-sm font-bold text-[#f4f8ff]">{seg.label}</span>
-                          </div>
-                          <span
-                            className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums"
-                            style={{ backgroundColor: `${seg.color}22`, color: seg.color }}
-                          >
-                            {seg.pct}%
-                          </span>
-                        </div>
-                        <div className="text-3xl font-bold leading-none tabular-nums text-[#f4f8ff]">{fmtNum(seg.count)}</div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#102b54]">
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{ width: `${Math.max(seg.count > 0 ? 4 : 0, seg.pct)}%`, backgroundColor: seg.color }}
-                          />
+                  {/* Kanan: Donat + Subkategori (Data Mutlak tanpa %) + Daftar Lokasi */}
+                  <div className="flex min-h-0 flex-col gap-3 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-4">
+                    <div className="flex flex-col items-center gap-4 sm:flex-row">
+                      <div className="relative size-[148px] shrink-0">
+                        <svg viewBox="0 0 140 140" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
+                          <circle cx="70" cy="70" r={radius} fill="none" stroke="#102b54" strokeWidth="16" />
+                          <circle cx="70" cy="70" r={radius - 13} fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
+                          {segs.map((seg) => (
+                            <circle
+                              key={seg.id}
+                              cx="70"
+                              cy="70"
+                              r={radius}
+                              fill="none"
+                              stroke={seg.color}
+                              strokeWidth="16"
+                              strokeDasharray={seg.dasharray}
+                              strokeDashoffset={seg.dashoffset}
+                            />
+                          ))}
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                          <span className="text-3xl font-bold tabular-nums">{fmtNum(activeFullCard.total)}</span>
+                          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9dd4ff]">Total Titik</span>
                         </div>
                       </div>
-                    ))}
+
+                      <div className="grid w-full flex-1 grid-cols-1 gap-2">
+                        {segs.map((seg) => (
+                          <button
+                            key={seg.id}
+                            type="button"
+                            onClick={() => setFullSubFilter((cur) => (cur === seg.id ? 'all' : seg.id))}
+                            className={`flex flex-col gap-1 rounded-[10px] border px-3 py-2 text-left transition ${
+                              fullSubFilter === seg.id
+                                ? 'border-[#ffc61b] bg-[#0b336b]'
+                                : 'border-[#1594e6]/30 bg-[#07214d]/85 hover:border-[#38bdf8]'
+                            }`}
+                            style={{ borderLeftWidth: 4, borderLeftColor: seg.color }}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-xs font-bold text-[#f4f8ff]">{seg.label}</span>
+                              <span className="shrink-0 text-sm font-bold tabular-nums text-[#ffc61b]">
+                                {fmtNum(seg.count)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#102b54]">
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{ width: `${Math.max(seg.count > 0 ? 5 : 0, seg.ratioPct)}%`, backgroundColor: seg.color }}
+                              />
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex min-h-0 flex-1 flex-col border-t border-[#1594e6]/25 pt-2.5">
+                      <div className="mb-1.5 flex items-center justify-between text-xs">
+                        <span className="font-bold text-[#f4f8ff]">Daftar Lokasi</span>
+                        <span className="font-semibold text-[#9dd4ff]">{fmtNum(filteredItems.length)} data</span>
+                      </div>
+                      {filteredItems.length === 0 ? (
+                        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#1594e6]/30 bg-[#03132c]/50 p-4 text-center text-xs text-[#9dd4ff]">
+                          Belum ada data lokasi pada kategori ini untuk wilayah terpilih.
+                        </div>
+                      ) : (
+                        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
+                          {filteredItems.slice(0, 80).map((item) => {
+                            const segMeta = segs.find((s) => s.id === item.subId);
+                            return (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-2 rounded-[10px] border border-[#1594e6]/25 bg-[#07214d]/70 px-2.5 py-1.5 text-xs"
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <img src={item.iconUrl} alt="" className="size-6 shrink-0 object-contain" />
+                                  <div className="min-w-0 leading-tight">
+                                    <p className="truncate font-bold text-[#f4f8ff]">{item.name}</p>
+                                    <p className="truncate text-[11px] text-[#9dd4ff]">{item.area || 'Koordinat peta'}</p>
+                                  </div>
+                                </div>
+                                <span
+                                  className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                                  style={{
+                                    backgroundColor: `${segMeta?.color || '#38bdf8'}22`,
+                                    color: segMeta?.color || '#7dd3fc',
+                                  }}
+                                >
+                                  {item.subLabel}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -816,7 +911,7 @@ export const TrafficAnalyticsRow: React.FC<{
         })()
       ) : null}
 
-      {/* Card 2–5: Data Obvit, Tempat Ibadah, Tempat Wisata, Data Gangguan */}
+      {/* Card 2–5: Data Obvit, Tempat Ibadah, Tempat Wisata, Data Gangguan (Data Mutlak tanpa %) */}
       {categoryCards.map((card) => {
         const radius = 42;
         const circumference = 2 * Math.PI * radius;
@@ -825,7 +920,6 @@ export const TrafficAnalyticsRow: React.FC<{
           const len = (seg.count / Math.max(1, card.total)) * circumference;
           const out = {
             ...seg,
-            pct: Math.round((seg.count / Math.max(1, card.total)) * 100),
             dasharray: `${len} ${circumference - len}`,
             dashoffset: -offset,
           };
@@ -845,7 +939,10 @@ export const TrafficAnalyticsRow: React.FC<{
               </div>
               <button
                 type="button"
-                onClick={() => setFullCardId(card.id)}
+                onClick={() => {
+                  setFullSubFilter('all');
+                  setFullCardId(card.id);
+                }}
                 title={`Lihat rincian ${card.title}`}
                 className="flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2.5 text-[11px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white"
               >
@@ -862,7 +959,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   <circle cx="56" cy="56" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
                   {segs.map((seg) => (
                     <circle
-                      key={seg.label}
+                      key={seg.id}
                       cx="56"
                       cy="56"
                       r={radius}
@@ -875,18 +972,18 @@ export const TrafficAnalyticsRow: React.FC<{
                   ))}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                  <span className="text-xl font-bold">{card.total}</span>
+                  <span className="text-xl font-bold tabular-nums">{fmtNum(card.total)}</span>
                   <span className="text-xs text-[#cfe4ff]">Total</span>
                 </div>
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {segs.map((seg) => (
-                  <div key={seg.label} className="flex items-center gap-1.5 text-[12px] text-[#f4f8ff] sm:text-[12.5px]">
+                  <div key={seg.id} className="flex items-center gap-1.5 text-[12px] text-[#f4f8ff] sm:text-[12.5px]">
                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
-                    <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
-                      {seg.count} ({seg.pct}%)
+                    <span className="shrink-0 font-bold tabular-nums text-[#e6f1ff]">
+                      {fmtNum(seg.count)}
                     </span>
                   </div>
                 ))}
