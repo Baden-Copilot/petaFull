@@ -117,6 +117,7 @@ export const TrafficAnalyticsRow: React.FC<{
 }) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(-1);
   const [chartFull, setChartFull] = useState(false);
+  const [fullCardId, setFullCardId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const labelEvery = WINDOW_SLOTS[timeWindow].labelEvery;
 
@@ -325,6 +326,25 @@ export const TrafficAnalyticsRow: React.FC<{
     return series.map((pt, idx) => `${(idx * step).toFixed(1)},${(20 - Math.min(1, pt.outVal / maxY) * 18).toFixed(1)}`).join(' ');
   }, [series, maxY]);
 
+  const seriesTotals = useMemo(() => {
+    let inSum = 0;
+    let outSum = 0;
+    for (const pt of series) {
+      inSum += pt.inVal;
+      outSum += pt.outVal;
+    }
+    if (inSum === 0 && outSum === 0 && vehicleData.total > 0) {
+      inSum = Math.round(vehicleData.total * 0.51);
+      outSum = Math.max(0, vehicleData.total - inSum);
+    }
+    return { inSum, outSum };
+  }, [series, vehicleData.total]);
+
+  const activeFullCard = useMemo(
+    () => (fullCardId ? categoryCards.find((c) => c.id === fullCardId) || null : null),
+    [fullCardId, categoryCards],
+  );
+
   return (
     <div
       className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5"
@@ -530,14 +550,105 @@ export const TrafficAnalyticsRow: React.FC<{
           title="Klik untuk memperbesar Trend Arus Kendaraan"
           className="mt-0.5 flex items-center justify-between gap-2 border-t border-[#1594e6]/30 pt-1 text-left text-[11px] hover:opacity-90"
         >
-          <span className="font-bold text-[#0ce772]">● IN {fmtNum(activePoint?.inVal || 0)}</span>
+          <span className="font-bold tabular-nums text-[#0ce772]">● IN {fmtNum(seriesTotals.inSum)}</span>
           <svg viewBox="0 0 110 22" className="h-[18px] w-[96px] shrink-0">
             <polyline fill="none" stroke="#0ce772" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={sparkInPoints} />
             <polyline fill="none" stroke="#ff4d4f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={sparkOutPoints} />
           </svg>
-          <span className="font-bold text-[#ff6b64]">● OUT {fmtNum(activePoint?.outVal || 0)}</span>
+          <span className="font-bold tabular-nums text-[#ff6b64]">● OUT {fmtNum(seriesTotals.outSum)}</span>
         </button>
       </div>
+
+      {/* Modal Layar Penuh Rincian Card Kategori */}
+      {activeFullCard ? (
+        (() => {
+          const radius = 58;
+          const circumference = 2 * Math.PI * radius;
+          let offset = 0;
+          const segs = activeFullCard.segments.map((seg) => {
+            const len = (seg.count / Math.max(1, activeFullCard.total)) * circumference;
+            const out = {
+              ...seg,
+              pct: Math.round((seg.count / Math.max(1, activeFullCard.total)) * 100),
+              dasharray: `${len} ${circumference - len}`,
+              dashoffset: -offset,
+            };
+            offset += len;
+            return out;
+          });
+          return (
+            <div className="fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-5 shadow-2xl">
+              <div className="flex items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <img src={activeFullCard.icon} alt="" className="size-[26px] shrink-0" />
+                  <div>
+                    <h3 className="text-xl font-bold text-[#f4f8ff]">Rincian {activeFullCard.title}</h3>
+                    <p className="text-xs text-[#9dd4ff]">Distribusi kategori dan persentase real-time</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFullCardId(null)}
+                  className="flex h-[32px] items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-3 text-[12px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
+                >
+                  ✕ Tutup
+                </button>
+              </div>
+
+              <div className="mt-4 flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto md:flex-row md:gap-10">
+                <div className="relative size-[200px] shrink-0 sm:size-[230px]">
+                  <svg viewBox="0 0 152 152" className="size-full -rotate-90">
+                    <circle cx="76" cy="76" r={radius} fill="none" stroke="#102b54" strokeWidth="18" />
+                    {segs.map((seg) => (
+                      <circle
+                        key={seg.label}
+                        cx="76"
+                        cy="76"
+                        r={radius}
+                        fill="none"
+                        stroke={seg.color}
+                        strokeWidth="18"
+                        strokeDasharray={seg.dasharray}
+                        strokeDashoffset={seg.dashoffset}
+                      />
+                    ))}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                    <span className="text-4xl font-bold tabular-nums">{fmtNum(activeFullCard.total)}</span>
+                    <span className="text-sm text-[#cfe4ff]">Total</span>
+                  </div>
+                </div>
+
+                <div className="grid w-full max-w-[520px] grid-cols-1 gap-3 sm:grid-cols-2">
+                  {segs.map((seg) => (
+                    <div
+                      key={seg.label}
+                      className="flex flex-col gap-2 rounded-[12px] border border-[#1594e6]/40 bg-[#051d43]/80 p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                          <span className="truncate text-sm font-bold text-[#f4f8ff]">{seg.label}</span>
+                        </div>
+                        <span className="shrink-0 text-sm font-bold tabular-nums text-[#ffc61b]">
+                          {seg.pct}%
+                        </span>
+                      </div>
+                      <div className="text-2xl font-bold tabular-nums text-[#f4f8ff]">{fmtNum(seg.count)}</div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#102b54]">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{ width: `${Math.max(seg.count > 0 ? 4 : 0, seg.pct)}%`, backgroundColor: seg.color }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })()
+      ) : null}
 
       {/* Card 2–5: Data Obvit, Tempat Ibadah, Tempat Wisata, Data Gangguan */}
       {categoryCards.map((card) => {
@@ -561,13 +672,24 @@ export const TrafficAnalyticsRow: React.FC<{
             key={card.id}
             className="flex min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] 2xl:h-[206px]"
           >
-            <div className="flex items-center gap-2">
-              <img src={card.icon} alt="" className="size-[22px] shrink-0" />
-              <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg">{card.title}</h3>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <img src={card.icon} alt="" className="size-[22px] shrink-0" />
+                <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg">{card.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFullCardId(card.id)}
+                title={`Lihat rincian ${card.title}`}
+                className="flex h-[24px] shrink-0 items-center gap-1 rounded-[8px] border border-[#198cda] bg-[#051d43] px-2 text-[11px] font-bold text-[#7dd3fc] hover:bg-[#0b2c63] hover:text-white"
+              >
+                <span>Rincian</span>
+                <span>⛶</span>
+              </button>
             </div>
 
             <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2.5 py-1 sm:flex-nowrap">
-              <div className="relative size-[92px] shrink-0 sm:size-[104px] 2xl:size-[108px]">
+              <div className="relative size-[92px] shrink-0 sm:size-[100px] 2xl:size-[104px]">
                 <svg viewBox="0 0 112 112" className="size-full -rotate-90">
                   <circle cx="56" cy="56" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
                   {segs.map((seg) => (
@@ -590,10 +712,10 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {segs.map((seg) => (
-                  <div key={seg.label} className="flex items-center gap-1.5 text-[12.5px] text-[#f4f8ff] sm:text-sm">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                  <div key={seg.label} className="flex items-center gap-1.5 text-[12px] text-[#f4f8ff] sm:text-[12.5px]">
+                    <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
                     <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
                       {seg.count} ({seg.pct}%)

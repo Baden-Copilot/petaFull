@@ -203,7 +203,6 @@ export const PetaFullModule: React.FC = () => {
   const [weatherForecasts, setWeatherForecasts] = useState<WeatherPointForecast[]>([]);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [selectedCctvId, setSelectedCctvId] = useState<string | null>(null);
-  const [showFilterBar, setShowFilterBar] = useState(true);
   const [showBoundaryFill, setShowBoundaryFill] = useState(true);
   const [poldaId, setPoldaId] = useState('semua');
   const [polresId, setPolresId] = useState('semua');
@@ -889,6 +888,43 @@ export const PetaFullModule: React.FC = () => {
             })}
           </div>
 
+          {/* Filter Provinsi & Kab/Kota */}
+          <FilterBar
+            poldaName={provinsiName}
+            polresName={kabName}
+            openFilter={openFilter}
+            daerahList={
+              lockProvince
+                ? [{ id_daerah: activePoldaId, namadaerah: provinsiName }]
+                : provinsiOptions.map((row) => ({
+                    id_daerah: row.id_polda,
+                    namadaerah: row.provinsi || row.nama_polda,
+                  }))
+            }
+            polresOptions={
+              lockRegency
+                ? [{ id_wilayah: activePolresId, namawilayah: kabName }]
+                : kabOptions.map((row) => ({
+                    id_wilayah: row.id_polres,
+                    namawilayah: row.kabupaten_kota || row.nama_polres,
+                  }))
+            }
+            onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
+            onPolda={(id) => {
+              if (lockProvince) return;
+              setPoldaId(id);
+              setPolresId('semua');
+              setOpenFilter(null);
+            }}
+            onPolres={(id) => {
+              if (lockRegency) return;
+              setPolresId(id);
+              setOpenFilter(null);
+            }}
+            lockProvince={lockProvince}
+            lockRegency={lockRegency}
+          />
+
           {/* Cuaca Wilayah */}
           {weather ? (
             <div
@@ -1291,31 +1327,13 @@ export const PetaFullModule: React.FC = () => {
                 basemap={mapBasemap}
               />
 
-              {/* Floating Filter Provinsi / Kab-Kota di atas peta */}
+              {/* Toolbar Peta (Batas Wilayah & Basemap) */}
               <div
                 className={`pointer-events-auto absolute left-[66px] right-3 top-3 z-[640] flex flex-wrap items-center justify-between gap-2 ${
                   mapFull ? 'pr-[155px]' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowFilterBar((v) => !v);
-                      setOpenFilter(null);
-                    }}
-                    className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] border shadow-lg backdrop-blur-sm transition ${
-                      showFilterBar
-                        ? 'border-[#198cda] bg-[#0b3a70]/95 text-[#ffc61b]'
-                        : 'border-[#0b70b9] bg-[#041531]/95 text-[#f1f7ff] hover:border-[#198cda]'
-                    }`}
-                    title={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
-                    aria-label={showFilterBar ? 'Sembunyikan filter wilayah' : 'Tampilkan filter wilayah'}
-                  >
-                    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                    </svg>
-                  </button>
                   <button
                     type="button"
                     onClick={() => setShowBoundaryFill((v) => !v)}
@@ -1333,35 +1351,6 @@ export const PetaFullModule: React.FC = () => {
                       <polyline points="2 12 12 17 22 12" />
                     </svg>
                   </button>
-                  {showFilterBar ? (
-                    <FilterBar
-                      poldaName={provinsiName}
-                      polresName={kabName}
-                      openFilter={openFilter}
-                      daerahList={provinsiOptions.map((row) => ({
-                        id_daerah: row.id_polda,
-                        namadaerah: row.provinsi || row.nama_polda,
-                      }))}
-                      polresOptions={kabOptions.map((row) => ({
-                        id_wilayah: row.id_polres,
-                        namawilayah: row.kabupaten_kota || row.nama_polres,
-                      }))}
-                      onToggle={(which) => setOpenFilter((current) => (current === which ? null : which))}
-                      onPolda={(id) => {
-                        if (lockProvince) return;
-                        setPoldaId(id);
-                        setPolresId('semua');
-                        setOpenFilter(null);
-                      }}
-                      onPolres={(id) => {
-                    if (lockRegency) return;
-                    setPolresId(id);
-                    setOpenFilter(null);
-                  }}
-                      lockProvince={lockProvince}
-                      lockRegency={lockRegency}
-                    />
-                  ) : null}
                 </div>
 
                 <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
@@ -1678,8 +1667,8 @@ function FilterBar({
   const provinceOpen = openFilter === 'polda' && !lockProvince;
   const regencyOpen = openFilter === 'polres' && !lockRegency;
   return (
-    <div className="relative min-w-[200px] max-w-[440px] flex-1 sm:min-w-[260px]">
-      <div className="flex h-[38px] items-stretch overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/90 shadow-lg">
+    <div className="relative min-w-[240px] max-w-[390px] shrink-0">
+      <div className="flex h-[42px] items-stretch overflow-hidden rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b]">
         <FilterChip
           icon="shield.svg"
           label="PROVINSI"
@@ -1687,7 +1676,7 @@ function FilterBar({
           locked={lockProvince}
           onClick={() => onToggle('polda')}
         />
-        <div className="my-1.5 w-px bg-[#0b70b9]/60" />
+        <div className="my-2 w-px bg-[#0c4892]" />
         <FilterChip
           icon="building.svg"
           label="KAB/KOTA"
@@ -1698,10 +1687,12 @@ function FilterBar({
       </div>
       {provinceOpen || regencyOpen ? (
         <div
-          className="absolute left-0 top-[44px] z-50 max-h-[240px] w-[260px] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl"
+          className="absolute left-0 top-[48px] z-[1200] max-h-[260px] w-[260px] overflow-y-auto rounded-xl border border-[#1594e6] p-1 shadow-2xl"
           style={{ backgroundImage: PANEL_BG }}
         >
-          <FilterOption label="Semua" onClick={() => (provinceOpen ? onPolda('semua') : onPolres('semua'))} />
+          {(provinceOpen && !lockProvince) || (regencyOpen && !lockRegency) ? (
+            <FilterOption label="Semua" onClick={() => (provinceOpen ? onPolda('semua') : onPolres('semua'))} />
+          ) : null}
           {provinceOpen
             ? daerahList.map((row) => (
                 <FilterOption key={row.id_daerah} label={row.namadaerah} onClick={() => onPolda(row.id_daerah)} />

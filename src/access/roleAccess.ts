@@ -40,22 +40,22 @@ export function getGeoLevel(user?: UserItem | null, roleList: RoleItem[] = []): 
   const hasDaerah = Boolean(daerah && !/^(semua|all|0|00|null|-)$/i.test(daerah));
 
   // Aturan plafon role SM-Lite menang atas isian daerah/wilayah
-  if (/superadmin|nasional/.test(role) || /^executive1$|^eksekutif1$/.test(role)) {
+  if (/superadmin/.test(role) || /^executive1$|^eksekutif1$/.test(role)) {
     return 'nasional';
   }
-  if (/adminpolda/.test(role) || /^executive2$|^eksekutif2$/.test(role)) {
+  if (/adminpolda|adminprovinsi/.test(role) || /^executive2$|^eksekutif2$/.test(role)) {
     return 'provinsi';
   }
-  if (/adminpolres|^operator/.test(role) || /^executive3$|^eksekutif3$/.test(role)) {
+  if (/adminpolres|^operator|polres/.test(role) || /^executive3$|^eksekutif3$/.test(role)) {
     return hasWilayah ? 'kab_kota' : hasDaerah ? 'provinsi' : 'kab_kota';
   }
 
-  // Fallback untuk role yang terdaftar di Role Management lokal
+  // Untuk role lain, ikuti isian wilayah/daerah dari akun SM-Lite terlebih dulu
+  if (hasWilayah) return 'kab_kota';
+  if (hasDaerah) return 'provinsi';
   if (roleLevel === 'kab_kota' || roleLevel === 'provinsi' || roleLevel === 'nasional') {
     return roleLevel;
   }
-  if (hasWilayah) return 'kab_kota';
-  if (hasDaerah) return 'provinsi';
   if (userLevel === 'kab_kota' || userLevel === 'provinsi' || userLevel === 'nasional') {
     return userLevel;
   }
