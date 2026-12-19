@@ -995,7 +995,7 @@ export const PetaFullModule: React.FC = () => {
 
       {/* Header — identitas, navigasi Satu Peta, status, waktu, profil (2:3) */}
       <header
-        className="relative z-[1100] flex min-h-[72px] shrink-0 flex-wrap items-center gap-3 bg-gradient-to-b from-[#041330] to-[#061b40] px-3 py-2 sm:px-5"
+        className="relative z-[1100] flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 bg-gradient-to-b from-[#041330] to-[#061b40] px-3 py-1.5 xl:px-4 2xl:min-h-[68px] 2xl:gap-3 2xl:px-5 2xl:py-2"
         data-node-id="2:3"
       >
         <img
@@ -1005,23 +1005,23 @@ export const PetaFullModule: React.FC = () => {
         />
 
         {(headerLogo || headerTitle || headerSubtitle) ? (
-          <div className="relative z-10 flex min-w-0 items-center gap-3">
+          <div className="relative z-10 flex min-w-0 items-center gap-2 2xl:gap-3">
             {headerLogo ? (
               <img
                 src={headerLogo}
                 alt="Logo"
-                className="h-[52px] w-auto max-w-[160px] shrink-0 rounded-md object-contain"
+                className="h-[38px] w-auto max-w-[120px] shrink-0 rounded-md object-contain xl:h-[44px] 2xl:h-[52px] 2xl:max-w-[160px]"
               />
             ) : null}
             {(headerTitle || headerSubtitle) ? (
               <div className="min-w-0 leading-tight">
                 {headerTitle ? (
-                  <p className="truncate text-xl font-bold tracking-wide text-[#f5f8ff] sm:text-2xl">
+                  <p className="truncate text-base font-bold tracking-wide text-[#f5f8ff] xl:text-lg 2xl:text-2xl">
                     {headerTitle}
                   </p>
                 ) : null}
                 {headerSubtitle ? (
-                  <p className="truncate text-sm font-medium text-[#9dd4ff]">
+                  <p className="truncate text-[11px] font-medium text-[#9dd4ff] xl:text-xs 2xl:text-sm">
                     {headerSubtitle}
                   </p>
                 ) : null}
@@ -1030,10 +1030,10 @@ export const PetaFullModule: React.FC = () => {
           </div>
         ) : null}
 
-        <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 2xl:gap-2">
           {/* Tab Navigasi (hanya tampil bila user punya lebih dari 1 tab) */}
           {navTabs.length > 1 ? (
-            <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5 sm:min-h-[40px] sm:flex-nowrap sm:rounded-full">
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5 sm:min-h-[36px] sm:flex-nowrap sm:rounded-full 2xl:min-h-[40px]">
               {navTabs.map((tab) => {
                 const active = activeTab === tab.id;
                 return (
@@ -1041,7 +1041,7 @@ export const PetaFullModule: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`h-[34px] whitespace-nowrap rounded-full px-3 text-[13px] transition sm:h-[36px] sm:px-3.5 sm:text-[13.5px] ${active
+                    className={`h-[30px] whitespace-nowrap rounded-full px-2.5 text-[12px] transition 2xl:h-[36px] 2xl:px-3.5 2xl:text-[13.5px] ${active
                       ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
                       : 'font-medium text-[#e8f2ff] hover:bg-white/10'
                       }`}
@@ -1103,17 +1103,17 @@ export const PetaFullModule: React.FC = () => {
                 ? `Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C) — Klik untuk mode prediksi cuaca BMKG`
                 : 'Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG'
             }
-            className={`flex h-[40px] shrink-0 items-center gap-2 rounded-full border px-3 text-[12.5px] transition ${weatherMode
+            className={`flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] transition 2xl:h-[40px] 2xl:gap-2 2xl:px-3 2xl:text-[12.5px] ${weatherMode
               ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white shadow-[0_0_12px_rgba(56,189,248,0.45)]'
               : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#38bdf8]'
               }`}
           >
-            <span className="text-[16px] leading-none">{weather ? weatherMeta(weather.code).icon : '🌦️'}</span>
+            <span className="text-[15px] leading-none 2xl:text-[16px]">{weather ? weatherMeta(weather.code).icon : '🌦️'}</span>
             <div className="leading-tight text-left">
               <p className={`whitespace-nowrap font-bold ${weatherMode ? 'text-white' : 'text-[#ffc61b]'}`}>
                 {weather ? `${weather.temp}°C · ${weatherMeta(weather.code).label}` : 'Cuaca BMKG'}
               </p>
-              <p className={`max-w-[125px] truncate text-[10px] ${weatherMode ? 'text-sky-100' : 'text-[#9dd4ff]'}`}>
+              <p className={`hidden max-w-[125px] truncate text-[10px] 2xl:block ${weatherMode ? 'text-sky-100' : 'text-[#9dd4ff]'}`}>
                 {weatherMode ? 'Klik pin untuk detail' : `BMKG · ${areaShort}`}
               </p>
             </div>
@@ -1139,7 +1139,7 @@ export const PetaFullModule: React.FC = () => {
                   setProfileMenuOpen(false);
                 }}
                 title="Pengaturan Header & Logo (SuperAdmin)"
-                className={`flex h-[40px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold transition ${fontMenuOpen
+                className={`flex h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold transition 2xl:h-[40px] 2xl:px-3 2xl:text-[12.5px] ${fontMenuOpen
                   ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
                   : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
                   }`}
@@ -1148,7 +1148,7 @@ export const PetaFullModule: React.FC = () => {
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                 </svg>
-                <span className="hidden sm:inline">Header</span>
+                <span className="hidden 2xl:inline">Header</span>
               </button>
             ) : null}
             <button
@@ -1158,7 +1158,7 @@ export const PetaFullModule: React.FC = () => {
                 setProfileMenuOpen(false);
               }}
               title="Pengaturan Ukuran & Jenis Font"
-              className="flex h-[40px] items-center gap-1.5 rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 text-[13px] font-bold text-[#f5f8ff] hover:border-[#198cda]"
+              className="flex h-[36px] items-center gap-1.5 rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-2.5 text-[12.5px] font-bold text-[#f5f8ff] hover:border-[#198cda] 2xl:h-[40px] 2xl:px-3 2xl:text-[13px]"
             >
               <span>Aa</span>
             </button>
@@ -1310,19 +1310,19 @@ export const PetaFullModule: React.FC = () => {
                 setProfileMenuOpen((v) => !v);
                 setStatusMenuOpen(false);
               }}
-              className="flex h-[50px] items-center gap-2.5 rounded-[25px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] pl-2 pr-3 hover:border-[#198cda]"
+              className="flex h-[38px] items-center gap-2 rounded-[25px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] pl-1.5 pr-2.5 hover:border-[#198cda] 2xl:h-[48px] 2xl:gap-2.5 2xl:pl-2 2xl:pr-3"
               data-node-id="2:35"
             >
-              <div className="relative size-[38px] shrink-0 overflow-hidden rounded-full border border-[#ffc61b]/50">
+              <div className="relative size-[30px] shrink-0 overflow-hidden rounded-full border border-[#ffc61b]/50 2xl:size-[38px]">
                 <img
                   src="/figma-tmc/72e2543261caac04.png"
                   alt={currentUser.nama}
                   className="pointer-events-none absolute h-[1622.41%] max-w-none left-[-2489.66%] top-[-36.21%] w-[2882.76%]"
                 />
               </div>
-              <div className="hidden text-left leading-tight sm:block">
-                <p className="max-w-[115px] truncate text-[15px] font-bold text-[#f5f8ff]">{currentUser.nama}</p>
-                <p className="text-[12px] text-[#bfd6f7]">{currentUser.role}</p>
+              <div className="hidden text-left leading-tight xl:block">
+                <p className="max-w-[95px] truncate text-[13px] font-bold text-[#f5f8ff] 2xl:max-w-[115px] 2xl:text-[15px]">{currentUser.nama}</p>
+                <p className="text-[10.5px] text-[#bfd6f7] 2xl:text-[12px]">{currentUser.role}</p>
               </div>
               <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[14px]" />
             </button>
@@ -1410,71 +1410,71 @@ export const PetaFullModule: React.FC = () => {
       ) : activeTab === 'roles' ? (
         <RoleManagementPanel />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           {/* Row 2: Ringkasan Kendaraan + Rentang Waktu + Layar Penuh (2:4) */}
           <div
-            className="grid shrink-0 grid-cols-1 gap-2 px-3 py-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+            className="grid shrink-0 grid-cols-1 gap-1.5 px-3 py-1.5 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] 2xl:gap-2 2xl:py-2"
             data-node-id="2:4"
           >
             {/* Total Kendaraan */}
-            <div className="flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3 py-1.5">
-              <div className="flex size-[42px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d] sm:size-[46px]">
-                <img src="/figma-tmc/d1c28761dff76186.svg" alt="" className="size-[28px] sm:size-[32px]" />
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#1164c0] to-[#06234d] xl:size-[40px] 2xl:size-[46px]">
+                <img src="/figma-tmc/d1c28761dff76186.svg" alt="" className="size-[22px] xl:size-[26px] 2xl:size-[32px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.total}</p>
-                <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Total Kendaraan</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.total}</p>
+                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Total Kendaraan</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.totalPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.totalPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
                 {kpi.totalPct.text}
               </span>
             </div>
 
             {/* Masuk (IN) */}
-            <div className="flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-[14px] border-[1.5px] border-[#0ce772] bg-gradient-to-b from-[#063d28] to-[#031534] px-3 py-1.5">
-              <div className="flex size-[42px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#0c6b43] to-[#042419] sm:size-[46px]">
-                <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-[32px] rounded-md object-contain sm:size-[36px]" />
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#0ce772] bg-gradient-to-b from-[#063d28] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#0c6b43] to-[#042419] xl:size-[40px] 2xl:size-[46px]">
+                <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-[26px] rounded-md object-contain xl:size-[30px] 2xl:size-[36px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.inVal}</p>
-                <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Masuk (IN)</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.inVal}</p>
+                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Masuk (IN)</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.inPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.inPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
                 {kpi.inPct.text}
               </span>
             </div>
 
             {/* Keluar (OUT) */}
-            <div className="flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-[14px] border-[1.5px] border-[#ff4d4f] bg-gradient-to-b from-[#3d1018] to-[#031534] px-3 py-1.5">
-              <div className="flex size-[42px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#7a1c24] to-[#290b10] sm:size-[46px]">
-                <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-[32px] rounded-md object-contain sm:size-[36px]" />
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#ff4d4f] bg-gradient-to-b from-[#3d1018] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#7a1c24] to-[#290b10] xl:size-[40px] 2xl:size-[46px]">
+                <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-[26px] rounded-md object-contain xl:size-[30px] 2xl:size-[36px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.outVal}</p>
-                <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Keluar (OUT)</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.outVal}</p>
+                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Keluar (OUT)</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.outPct.up ? 'text-[#ff6b64]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.outPct.up ? 'text-[#ff6b64]' : 'text-[#ff6b64]'}`}>
                 {kpi.outPct.text}
               </span>
             </div>
 
             {/* Kendaraan/Menit */}
-            <div className="flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-3 py-1.5">
-              <div className="flex size-[42px] shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-b from-[#1164c0] to-[#06234d] sm:size-[46px]">
-                <img src="/figma-tmc/de0926b9252f8c66.svg" alt="" className="size-[28px] sm:size-[32px]" />
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#1164c0] to-[#06234d] xl:size-[40px] 2xl:size-[46px]">
+                <img src="/figma-tmc/de0926b9252f8c66.svg" alt="" className="size-[22px] xl:size-[26px] 2xl:size-[32px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[20px] font-bold tabular-nums text-[#f5f8ff] xl:text-[23px]">{kpi.perMin}</p>
-                <p className="truncate text-[12.5px] text-[#d7e8ff] xl:text-[13.5px]">Kendaraan/Menit</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.perMin}</p>
+                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Kendaraan/Menit</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[14px] font-bold xl:text-[16px] ${kpi.perMinPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.perMinPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
                 {kpi.perMinPct.text}
               </span>
             </div>
 
             {/* Rentang waktu & Layar penuh */}
-            <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2 lg:col-span-4 2xl:col-span-1">
-              <div className="flex min-h-[46px] flex-wrap items-center gap-1 rounded-[15px] bg-gradient-to-b from-[#062655] to-[#052048] px-2 py-1">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 sm:col-span-2 lg:col-span-1">
+              <div className="flex min-h-[38px] flex-wrap items-center gap-1 rounded-[13px] bg-gradient-to-b from-[#062655] to-[#052048] px-1.5 py-1 2xl:min-h-[44px] 2xl:rounded-[15px] 2xl:px-2">
                 {TIME_WINDOWS.map((win) => {
                   const active = win.id === timeWindow;
                   return (
@@ -1482,7 +1482,7 @@ export const PetaFullModule: React.FC = () => {
                       key={win.id}
                       type="button"
                       onClick={() => setTimeWindow(win.id)}
-                      className={`h-[34px] whitespace-nowrap rounded-[17px] px-2.5 text-[13px] transition sm:px-3 sm:text-[14px] ${active
+                      className={`h-[28px] whitespace-nowrap rounded-[14px] px-2 text-[11.5px] transition xl:px-2.5 xl:text-[12px] 2xl:h-[34px] 2xl:rounded-[17px] 2xl:px-3 2xl:text-[14px] ${active
                         ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
                         : 'bg-gradient-to-b from-[#153d77] to-[#0b2856] font-medium text-[#f5f8ff] hover:brightness-110'
                         }`}
@@ -1497,21 +1497,21 @@ export const PetaFullModule: React.FC = () => {
                 onClick={toggleMapFull}
                 title={mapFull ? 'Keluar layar penuh' : 'Layar penuh'}
                 aria-pressed={mapFull}
-                className="flex size-[44px] shrink-0 items-center justify-center rounded-[12px] border border-[#198cda] bg-[#051d43] hover:bg-[#0b2c63] sm:size-[46px]"
+                className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] border border-[#198cda] bg-[#051d43] hover:bg-[#0b2c63] 2xl:size-[44px] 2xl:rounded-[12px]"
               >
-                <img src="/figma-tmc/ff0d4eaac47de269.svg" alt="" className="size-[22px] sm:size-[24px]" />
+                <img src="/figma-tmc/ff0d4eaac47de269.svg" alt="" className="size-[19px] 2xl:size-[22px]" />
               </button>
             </div>
           </div>
 
           {/* Row 3: Peta Utama + Legenda + Panel Pantauan Langsung (2:5) */}
-          <div className="flex shrink-0 flex-col gap-2.5 px-3 pb-1.5 xl:min-h-[430px] xl:flex-1 xl:flex-row" data-node-id="2:5">
+          <div className="flex min-h-0 shrink-0 flex-col gap-2 px-3 pb-1.5 lg:flex-1 lg:flex-row lg:overflow-hidden" data-node-id="2:5">
             {/* Map Container — tetap menggunakan CommandOsmMap */}
             <div
               className={
                 mapFull
                   ? 'fixed inset-0 z-[1300] overflow-hidden bg-[#041531]'
-                  : 'relative h-[380px] min-w-0 shrink-0 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531] sm:h-[440px] lg:h-[480px] xl:h-auto xl:min-h-[420px] xl:flex-1 xl:shrink'
+                  : 'relative h-[340px] min-w-0 shrink-0 overflow-hidden rounded-[14px] border border-[#0a69b5]/80 bg-[#041531] sm:h-[400px] lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink'
               }
             >
               {mapFull ? (
@@ -1710,7 +1710,7 @@ export const PetaFullModule: React.FC = () => {
 
       {/* Footer — status jaringan & moto pelayanan (2:7) */}
       <footer
-        className="relative flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-b from-[#061c4a] to-[#03102e] px-3 py-2 sm:min-h-[54px] sm:px-6"
+        className="relative flex min-h-[38px] shrink-0 flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-b from-[#061c4a] to-[#03102e] px-3 py-1 sm:px-6 2xl:min-h-[48px] 2xl:py-1.5"
         data-node-id="2:7"
       >
         <div className="absolute inset-x-0 top-0 h-[2px] bg-[#ffbc1a]" />
@@ -1783,8 +1783,8 @@ function FilterBar({
   const provinceOpen = openFilter === 'polda' && !lockProvince;
   const regencyOpen = openFilter === 'polres' && !lockRegency;
   return (
-    <div className="relative min-w-0 max-w-full shrink-0 sm:min-w-[210px] sm:max-w-[330px]">
-      <div className="flex h-[40px] items-stretch overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b]">
+    <div className="relative min-w-0 max-w-full shrink-0 sm:min-w-[180px] sm:max-w-[230px] xl:max-w-[260px] 2xl:max-w-[330px]">
+      <div className="flex h-[36px] items-stretch overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] 2xl:h-[40px]">
         <FilterChip
           icon="shield.svg"
           label="PROVINSI"
@@ -1926,13 +1926,13 @@ function DateRangeControl({
           setDraft('');
           setOpen((value) => !value);
         }}
-        className="flex h-[42px] cursor-pointer items-center gap-2 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3.5 hover:border-[#198cda]"
+        className="flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-2.5 hover:border-[#198cda] 2xl:h-[42px] 2xl:gap-2 2xl:px-3.5"
         aria-label="Pilih rentang tanggal"
         aria-expanded={open}
       >
-        <img src="/figma-tmc/8a4f3d8c8c399ea7.svg" alt="" className="size-[19px] shrink-0" />
-        <span className="whitespace-nowrap text-[14px] font-medium text-[#f5f8ff]">{rangeLabel(start, end, nowTime)}</span>
-        <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[14px] shrink-0" />
+        <img src="/figma-tmc/8a4f3d8c8c399ea7.svg" alt="" className="size-[16px] shrink-0 2xl:size-[19px]" />
+        <span className="whitespace-nowrap text-[12px] font-medium text-[#f5f8ff] 2xl:text-[14px]">{rangeLabel(start, end, nowTime)}</span>
+        <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[12px] shrink-0 2xl:size-[14px]" />
       </button>
       {open ? (
         <div

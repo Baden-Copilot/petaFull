@@ -183,12 +183,12 @@ export const TrafficMonitorSidePanel: React.FC<{
 
   return (
     <div
-      className="flex min-h-0 w-full min-w-0 shrink-0 flex-col gap-2 font-['Roboto_Condensed',Roboto,sans-serif] md:grid md:grid-cols-2 md:items-start xl:flex xl:w-[320px] xl:flex-col 2xl:w-[346px]"
+      className="flex min-h-0 w-full min-w-0 shrink-0 flex-col gap-2 font-['Roboto_Condensed',Roboto,sans-serif] md:grid md:grid-cols-2 md:items-start lg:flex lg:h-full lg:w-[270px] lg:flex-col lg:overflow-hidden xl:w-[300px] 2xl:w-[346px]"
       data-node-id="2:173"
     >
       {/* CCTV Live */}
       <div
-        className="relative flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)]"
+        className="relative flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] lg:min-h-0 lg:flex-1 2xl:p-2.5"
         data-node-id="2:174"
       >
         <div className="flex items-center gap-2" data-node-id="2:175">
@@ -223,7 +223,7 @@ export const TrafficMonitorSidePanel: React.FC<{
 
         {filterOpen ? (
           <div
-            className="flex flex-col gap-2 rounded-[10px] border border-[#1a68b5] bg-[#071f42] p-2.5"
+            className="absolute inset-x-2 top-[36px] z-30 flex max-h-[calc(100%-44px)] flex-col gap-2 overflow-y-auto rounded-[10px] border border-[#1a68b5] bg-[#071f42] p-2.5 shadow-2xl"
             data-node-id="0:1"
           >
             <div className="flex items-center justify-between gap-2">
@@ -430,10 +430,10 @@ export const TrafficMonitorSidePanel: React.FC<{
             }
           }}
           title="Klik untuk fokus ke kamera atau ganti kamera"
-          className="relative cursor-pointer overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
+          className="relative flex min-h-0 flex-1 cursor-pointer flex-col overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
           data-node-id="2:181"
         >
-          <div className="relative h-[130px] w-full overflow-hidden bg-[#041124]">
+          <div className="relative h-[130px] w-full overflow-hidden bg-[#041124] lg:h-auto lg:min-h-[80px] lg:flex-1">
             {activeCamera?.url_stream ? (
               /\/embed\//i.test(activeCamera.url_stream) ? (
                 <iframe
@@ -482,12 +482,12 @@ export const TrafficMonitorSidePanel: React.FC<{
 
       {/* Top Volume */}
       <div
-        className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-3 py-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)]"
+        className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
         data-node-id="2:187"
       >
-        <div className="mb-1.5 flex items-center gap-2" data-node-id="2:188">
-          <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[18px] shrink-0" />
-          <span className="text-[16px] font-bold text-[#f4f8ff]">Top Volume</span>
+        <div className="mb-1 flex items-center gap-2 2xl:mb-1.5" data-node-id="2:188">
+          <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
+          <span className="text-[14.5px] font-bold text-[#f4f8ff] 2xl:text-[16px]">Top Volume</span>
         </div>
 
         {topVolumes.length === 0 ? (
@@ -511,8 +511,8 @@ export const TrafficMonitorSidePanel: React.FC<{
               return seg;
             });
             return (
-              <div className="flex flex-wrap items-center gap-3 py-1 sm:flex-nowrap">
-                <div className="relative size-[104px] shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 py-0.5 sm:flex-nowrap 2xl:gap-3 2xl:py-1">
+                <div className="relative size-[76px] shrink-0 xl:size-[84px] 2xl:size-[100px]">
                   <svg viewBox="0 0 100 100" className="size-full -rotate-90">
                     <circle cx="50" cy="50" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
                     {segs.map((seg) => (
@@ -534,9 +534,9 @@ export const TrafficMonitorSidePanel: React.FC<{
                     <span className="text-[10px] text-[#cfe4ff]">Titik</span>
                   </div>
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-1 2xl:gap-1.5">
                   {segs.map((seg) => (
-                    <div key={`${seg.rank}-${seg.name}`} className="flex items-center gap-1.5 text-[12px] text-[#f4f8ff]">
+                    <div key={`${seg.rank}-${seg.name}`} className="flex items-center gap-1.5 text-[11px] text-[#f4f8ff] 2xl:text-[12px]">
                       <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                       <span className="min-w-0 flex-1 truncate font-medium">{seg.name}</span>
                       <span className="shrink-0 font-bold tabular-nums text-[#ffd83c]">{seg.count}</span>

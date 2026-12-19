@@ -483,7 +483,7 @@ export const TrafficAnalyticsRow: React.FC<{
 
   return (
     <div
-      className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5"
+      className="grid shrink-0 grid-cols-1 gap-2 px-3 pb-1.5 pt-0.5 font-['Roboto_Condensed',Roboto,sans-serif] sm:grid-cols-2 lg:grid-cols-5 2xl:gap-2.5 2xl:pb-2 2xl:pt-1"
       data-node-id="2:6"
     >
       {/* Modal Layar Penuh Rincian Data Traffic (Peta + Trend + Klasifikasi Kendaraan) */}
@@ -947,13 +947,13 @@ export const TrafficAnalyticsRow: React.FC<{
 
       {/* Card 1: Data Traffic (Klasifikasi + Mini Trend IN Hijau / OUT Merah) */}
       <div
-        className="flex h-full min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+        className="flex h-full min-h-[152px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-2.5 py-1.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:min-h-[164px] 2xl:min-h-[196px] 2xl:px-3.5 2xl:py-2.5"
         data-node-id="2:287"
       >
         <div className="flex items-center justify-between gap-2" data-node-id="2:288">
-          <div className="flex min-w-0 items-center gap-2">
-            <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0" />
-            <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg">
+          <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
+            <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[18px] shrink-0 2xl:size-[22px]" />
+            <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">
               Data Traffic
             </h3>
           </div>
@@ -961,7 +961,7 @@ export const TrafficAnalyticsRow: React.FC<{
             type="button"
             onClick={() => setChartFull(true)}
             title="Buka rincian & grafik Trend Arus Kendaraan"
-            className="flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2.5 text-[11px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white"
+            className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2 text-[10.5px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
           >
             <span>Rincian</span>
             <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -970,8 +970,8 @@ export const TrafficAnalyticsRow: React.FC<{
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2.5 py-1 sm:flex-nowrap" data-node-id="2:293">
-          <div className="relative size-[92px] shrink-0 sm:size-[100px] 2xl:size-[90px]" data-node-id="2:294">
+        <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2 py-0.5 sm:flex-nowrap 2xl:gap-2.5 2xl:py-1" data-node-id="2:293">
+          <div className="relative size-[70px] shrink-0 xl:size-[78px] 2xl:size-[90px]" data-node-id="2:294">
             <svg viewBox="0 0 140 140" className="size-full -rotate-90">
               <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
               {donutSegments.map((seg) => (
@@ -994,9 +994,9 @@ export const TrafficAnalyticsRow: React.FC<{
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-1" data-node-id="2:306">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 2xl:gap-1" data-node-id="2:306">
             {vehicleData.items.map((row) => (
-              <div key={row.label} className="flex items-center gap-1.5 text-[12.5px] text-[#f4f8ff]">
+              <div key={row.label} className="flex items-center gap-1 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:gap-1.5 2xl:text-[12.5px]">
                 <img src={row.icon} alt="" className="size-[13px] shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
@@ -1343,12 +1343,12 @@ export const TrafficAnalyticsRow: React.FC<{
         return (
           <div
             key={card.id}
-            className="flex h-full min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)]"
+            className="flex h-full min-h-[152px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-2.5 py-1.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:min-h-[164px] 2xl:min-h-[196px] 2xl:px-3.5 2xl:py-2.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <img src={card.icon} alt="" className="size-[22px] shrink-0" />
-                <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg">{card.title}</h3>
+              <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
+                <img src={card.icon} alt="" className="size-[18px] shrink-0 2xl:size-[22px]" />
+                <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">{card.title}</h3>
               </div>
               <button
                 type="button"
@@ -1358,7 +1358,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   setFullCardId(card.id);
                 }}
                 title={`Lihat rincian ${card.title}`}
-                className="flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2.5 text-[11px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white"
+                className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2 text-[10.5px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
               >
                 <span>Rincian</span>
                 <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -1367,8 +1367,8 @@ export const TrafficAnalyticsRow: React.FC<{
               </button>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2.5 py-1 sm:flex-nowrap">
-              <div className="relative size-[88px] shrink-0 sm:size-[96px] 2xl:size-[84px]">
+            <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2 py-0.5 sm:flex-nowrap 2xl:gap-2.5 2xl:py-1">
+              <div className="relative size-[70px] shrink-0 xl:size-[76px] 2xl:size-[84px]">
                 <svg viewBox="0 0 112 112" className="size-full -rotate-90">
                   <circle cx="56" cy="56" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
                   {segs.map((seg) => (
@@ -1391,9 +1391,9 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
 
-              <div className={`min-w-0 flex-1 ${segs.length >= 5 ? 'grid grid-cols-1 gap-x-2 gap-y-1 sm:grid-cols-2 2xl:grid-cols-1' : 'flex flex-col gap-1'}`}>
+              <div className={`min-w-0 flex-1 ${segs.length >= 5 ? 'grid grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-1 2xl:gap-y-1' : 'flex flex-col gap-0.5 2xl:gap-1'}`}>
                 {segs.map((seg) => (
-                  <div key={seg.id} className="flex items-center gap-1 text-[11.5px] text-[#f4f8ff] sm:text-[12px]">
+                  <div key={seg.id} className="flex items-center gap-1 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:text-[12px]">
                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
                     <span className="shrink-0 font-bold tabular-nums text-[#e6f1ff]">
