@@ -92,6 +92,13 @@ function fmtCompact(n: number): string {
   return String(Math.round(n));
 }
 
+export type GangguanBreakdown = {
+  laka: number;
+  langgar: number;
+  pidana: number;
+  bencana: number;
+};
+
 export const TrafficAnalyticsRow: React.FC<{
   timeWindow: TimeWindowId;
   onChangeTimeWindow: (w: TimeWindowId) => void;
@@ -99,7 +106,15 @@ export const TrafficAnalyticsRow: React.FC<{
   countingRows?: Array<Record<string, unknown>>;
   countingTicks?: CountingTick[];
   trendPoints?: Array<{ label: string; inVal: number; outVal: number; total?: number }>;
-}> = ({ timeWindow, onChangeTimeWindow, activeCctvCount = 6, countingRows = [], countingTicks = [], trendPoints }) => {
+  gangguanCounts?: GangguanBreakdown;
+}> = ({
+  timeWindow,
+  onChangeTimeWindow,
+  countingRows = [],
+  countingTicks = [],
+  trendPoints,
+  gangguanCounts = { laka: 0, langgar: 0, pidana: 0, bencana: 0 },
+}) => {
   const [selectedSlot, setSelectedSlot] = useState<number>(-1);
   const [chartFull, setChartFull] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -248,17 +263,30 @@ export const TrafficAnalyticsRow: React.FC<{
     });
   }, [vehicleData]);
 
-  const poiCards = useMemo(() => {
+  const categoryCards = useMemo(() => {
+    const gangguanTotal =
+      gangguanCounts.laka + gangguanCounts.langgar + gangguanCounts.pidana + gangguanCounts.bencana;
     return [
       {
         id: 'obvit',
-        title: 'Objek Vital',
+        title: 'Data Obvit',
         icon: '/figma-tmc/5460478272bc5b54.svg',
         total: 0,
         segments: [
           { label: 'Pemerintahan', count: 0, color: '#f42f31' },
           { label: 'Energi / PLN', count: 0, color: '#ff9f1a' },
           { label: 'Bandara / Pelabuhan', count: 0, color: '#38bdf8' },
+        ],
+      },
+      {
+        id: 'ibadah',
+        title: 'Tempat Ibadah',
+        icon: '/figma-tmc/17ace1d8a79e8400.svg',
+        total: 0,
+        segments: [
+          { label: 'Masjid', count: 0, color: '#0bd777' },
+          { label: 'Gereja', count: 0, color: '#38bdf8' },
+          { label: 'Pura / Vihara', count: 0, color: '#ffc61b' },
         ],
       },
       {
@@ -273,206 +301,194 @@ export const TrafficAnalyticsRow: React.FC<{
         ],
       },
       {
-        id: 'ibadah',
-        title: 'Tempat Ibadah',
-        icon: '/figma-tmc/17ace1d8a79e8400.svg',
-        total: 0,
+        id: 'gangguan',
+        title: 'Data Gangguan',
+        icon: '/figma-tmc/8bb01fc757a09692.svg',
+        total: gangguanTotal,
         segments: [
-          { label: 'Masjid', count: 0, color: '#0bd777' },
-          { label: 'Gereja', count: 0, color: '#38bdf8' },
-          { label: 'Pura / Vihara', count: 0, color: '#ffc61b' },
+          { label: 'Laka Lantas', count: gangguanCounts.laka, color: '#ff423a' },
+          { label: 'Pelanggaran', count: gangguanCounts.langgar, color: '#ffaa12' },
+          { label: 'Tindak Pidana', count: gangguanCounts.pidana, color: '#a855f7' },
+          { label: 'Bencana', count: gangguanCounts.bencana, color: '#38bdf8' },
         ],
       },
     ];
-  }, []);
+  }, [gangguanCounts]);
+
+  const sparkInPoints = useMemo(() => {
+    const step = 110 / Math.max(1, series.length - 1);
+    return series.map((pt, idx) => `${(idx * step).toFixed(1)},${(20 - Math.min(1, pt.inVal / maxY) * 18).toFixed(1)}`).join(' ');
+  }, [series, maxY]);
+
+  const sparkOutPoints = useMemo(() => {
+    const step = 110 / Math.max(1, series.length - 1);
+    return series.map((pt, idx) => `${(idx * step).toFixed(1)},${(20 - Math.min(1, pt.outVal / maxY) * 18).toFixed(1)}`).join(' ');
+  }, [series, maxY]);
 
   return (
     <div
-      className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[1.35fr_1fr_0.85fr_0.85fr_0.85fr]"
+      className="grid shrink-0 grid-cols-1 gap-2.5 px-3 pb-2 pt-1 font-['Roboto_Condensed',Roboto,sans-serif] md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5"
       data-node-id="2:6"
     >
-      {/* Trend Arus Kendaraan */}
-      <div
-        className={
-          chartFull
-            ? 'fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl'
-            : 'flex min-h-[220px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 pb-2 pt-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] md:col-span-2 xl:col-span-2 2xl:col-span-1 2xl:h-[206px] 2xl:min-h-0'
-        }
-        data-node-id="2:232"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-1.5" data-node-id="2:233">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[20px] shrink-0" />
-            <h3 className="truncate text-[16px] font-bold text-[#f4f8ff] sm:text-[17px]">
-              Trend Arus Kendaraan
-            </h3>
-            {timeWindow === '1h' ? (
-              <span className="shrink-0 rounded-full border border-[#38bdf8]/60 bg-[#0b3a70] px-2 py-0.5 text-[10px] font-bold text-[#7dd3fc]">
-                Per Menit
-              </span>
-            ) : null}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
-              {TIME_WINDOWS.map((win) => {
-                const active = win.id === timeWindow;
-                return (
-                  <button
-                    key={win.id}
-                    type="button"
-                    onClick={() => onChangeTimeWindow(win.id)}
-                    className={`h-[24px] whitespace-nowrap rounded-[12px] px-2 text-[11.5px] transition ${
-                      active
-                        ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
-                        : 'font-medium text-[#f4f8ff] hover:bg-white/10'
-                    }`}
-                  >
-                    {win.label}
-                  </button>
-                );
-              })}
+      {/* Modal Layar Penuh Trend Arus Kendaraan */}
+      {chartFull ? (
+        <div
+          className="fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl"
+          data-node-id="2:232"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5" data-node-id="2:233">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[20px] shrink-0" />
+              <h3 className="truncate text-[17px] font-bold text-[#f4f8ff]">
+                Trend Arus Kendaraan
+              </h3>
             </div>
-            <button
-              type="button"
-              onClick={() => setChartFull((v) => !v)}
-              title={chartFull ? 'Tutup layar penuh' : 'Tampilkan penuh'}
-              aria-pressed={chartFull}
-              className="flex h-[28px] shrink-0 items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-2 text-[11.5px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
-            >
-              {chartFull ? '✕ Tutup' : '⛶'}
-            </button>
-          </div>
-        </div>
-
-        {countingRows.length === 0 && countingTicks.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
-          <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
-            Belum ada data arus kendaraan.
-          </div>
-        ) : (
-        <div className="relative mt-2 min-h-0 flex-1 select-none" data-node-id="2:247">
-          {/* Y-Axis gridlines */}
-          {[
-            { label: fmtCompact(maxY), top: '10%' },
-            { label: fmtCompact(maxY * 0.75), top: '31%' },
-            { label: fmtCompact(maxY * 0.5), top: '52%' },
-            { label: fmtCompact(maxY * 0.25), top: '73%' },
-            { label: '0', top: '91%', axis: true },
-          ].map((g) => (
-            <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
-              <span className="w-8 text-right text-[12px] font-medium text-[#e4efff]">{g.label}</span>
-              <div className={`ml-2.5 h-px flex-1 ${g.axis ? 'bg-[#6385c8]' : 'bg-[#13346b]'}`} />
-            </div>
-          ))}
-
-          {/* Dynamic SVG Chart */}
-          <div className="absolute bottom-[20px] left-[42px] right-3 top-[12%]">
-            <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
-              <defs>
-                <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.02" />
-                </linearGradient>
-                <linearGradient id="outFillGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ffc61b" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#ffc61b" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-
-              <polygon points={inAreaPoints} fill="url(#inFillGrad)" />
-              <polygon points={outAreaPoints} fill="url(#outFillGrad)" />
-
-              <polyline
-                fill="none"
-                stroke="#22b8ff"
-                strokeWidth="3"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                points={inLinePoints}
-              />
-              <polyline
-                fill="none"
-                stroke="#ffc61b"
-                strokeWidth="2.8"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                points={outLinePoints}
-              />
-
-              {/* Active vertical guide & points */}
-              <line
-                x1={activePoint.x}
-                y1={0}
-                x2={activePoint.x}
-                y2={chartH}
-                stroke="#f4f8ff"
-                strokeOpacity="0.45"
-                strokeDasharray="4 3"
-              />
-              <circle cx={activePoint.x} cy={activePoint.yIn} r="5" fill="#22b8ff" stroke="#ffffff" strokeWidth="2" />
-              <circle cx={activePoint.x} cy={activePoint.yOut} r="5" fill="#ffc61b" stroke="#ffffff" strokeWidth="2" />
-            </svg>
-
-            {/* Clickable time slot columns */}
-            {coords.map((pt, idx) => {
-              const leftPct = (pt.x / chartW) * 100;
-              const showLabel = idx === 0 || idx === coords.length - 1 || idx % labelEvery === 0;
-              return (
-                <button
-                  key={`${pt.startMs}-${pt.label}`}
-                  type="button"
-                  onClick={() => setSelectedSlot(idx)}
-                  className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer"
-                  style={{ left: `${leftPct}%`, width: timeWindow === '1h' ? 8 : undefined, paddingInline: timeWindow === '1h' ? 0 : 12 }}
-                  title={`Fokus waktu ${pt.label}`}
-                >
-                  <span className={`block h-full w-px ${showLabel ? 'bg-[#12366b]/80' : 'bg-transparent'} group-hover:bg-[#38bdf8]`} />
-                  {showLabel ? (
-                    <span
-                      className={`absolute -bottom-[19px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
-                        activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
+            <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
+                {TIME_WINDOWS.map((win) => {
+                  const active = win.id === timeWindow;
+                  return (
+                    <button
+                      key={win.id}
+                      type="button"
+                      onClick={() => onChangeTimeWindow(win.id)}
+                      className={`h-[24px] whitespace-nowrap rounded-[12px] px-2 text-[11.5px] transition ${
+                        active
+                          ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
+                          : 'font-medium text-[#f4f8ff] hover:bg-white/10'
                       }`}
                     >
-                      {pt.label}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-
-            {/* Dynamic Tooltip */}
-            <div
-              className="pointer-events-none absolute top-0 flex flex-col gap-0.5 rounded-[8px] border border-[#a77a20] bg-[#07172e]/95 px-2.5 py-1 shadow-lg"
-              style={{ left: `min(calc(${(activePoint.x / chartW) * 100}% + 10px), calc(100% - 122px))` }}
-            >
-              <span className="text-[13px] font-bold text-[#f4f8ff]">{activePoint.label}</span>
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#f4f8ff]">
-                <span className="size-2.5 rounded-full bg-[#22b8ff]" />
-                <span>IN : {fmtNum(activePoint.inVal)}</span>
+                      {win.label}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#ffc51b]">
-                <span className="size-2.5 rounded-full bg-[#ffc61b]" />
-                <span>OUT : {fmtNum(activePoint.outVal)}</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setChartFull(false)}
+                title="Tutup layar penuh"
+                aria-pressed={true}
+                className="flex h-[28px] shrink-0 items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-2.5 text-[11.5px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
+              >
+                ✕ Tutup
+              </button>
             </div>
           </div>
-        </div>
-        )}
-      </div>
 
-      {/* Klasifikasi Kendaraan */}
+          {countingRows.length === 0 && countingTicks.length === 0 && !(Array.isArray(trendPoints) && trendPoints.some((p) => (p.inVal || 0) + (p.outVal || 0) > 0)) ? (
+            <div className="flex min-h-0 flex-1 items-center justify-center text-center text-sm text-[#9ec5e8]">
+              Belum ada data arus kendaraan.
+            </div>
+          ) : (
+            <div className="relative mt-2 min-h-0 flex-1 select-none" data-node-id="2:247">
+              {[
+                { label: fmtCompact(maxY), top: '10%' },
+                { label: fmtCompact(maxY * 0.75), top: '31%' },
+                { label: fmtCompact(maxY * 0.5), top: '52%' },
+                { label: fmtCompact(maxY * 0.25), top: '73%' },
+                { label: '0', top: '91%', axis: true },
+              ].map((g) => (
+                <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
+                  <span className="w-8 text-right text-[12px] font-medium text-[#e4efff]">{g.label}</span>
+                  <div className={`ml-2.5 h-px flex-1 ${g.axis ? 'bg-[#6385c8]' : 'bg-[#13346b]'}`} />
+                </div>
+              ))}
+
+              <div className="absolute bottom-[20px] left-[42px] right-3 top-[12%]">
+                <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+                  <defs>
+                    <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0ce772" stopOpacity="0.38" />
+                      <stop offset="100%" stopColor="#0ce772" stopOpacity="0.02" />
+                    </linearGradient>
+                    <linearGradient id="outFillGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.34" />
+                      <stop offset="100%" stopColor="#ff4d4f" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+
+                  <polygon points={inAreaPoints} fill="url(#inFillGrad)" />
+                  <polygon points={outAreaPoints} fill="url(#outFillGrad)" />
+
+                  <polyline fill="none" stroke="#0ce772" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={inLinePoints} />
+                  <polyline fill="none" stroke="#ff4d4f" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" points={outLinePoints} />
+
+                  <line x1={activePoint.x} y1={0} x2={activePoint.x} y2={chartH} stroke="#f4f8ff" strokeOpacity="0.45" strokeDasharray="4 3" />
+                  <circle cx={activePoint.x} cy={activePoint.yIn} r="5" fill="#0ce772" stroke="#ffffff" strokeWidth="2" />
+                  <circle cx={activePoint.x} cy={activePoint.yOut} r="5" fill="#ff4d4f" stroke="#ffffff" strokeWidth="2" />
+                </svg>
+
+                {coords.map((pt, idx) => {
+                  const leftPct = (pt.x / chartW) * 100;
+                  const showLabel = idx === 0 || idx === coords.length - 1 || idx % labelEvery === 0;
+                  return (
+                    <button
+                      key={`${pt.startMs}-${pt.label}`}
+                      type="button"
+                      onClick={() => setSelectedSlot(idx)}
+                      className="group absolute inset-y-0 -translate-x-1/2 cursor-pointer"
+                      style={{ left: `${leftPct}%`, width: timeWindow === '1h' ? 8 : undefined, paddingInline: timeWindow === '1h' ? 0 : 12 }}
+                      title={`Fokus waktu ${pt.label}`}
+                    >
+                      <span className={`block h-full w-px ${showLabel ? 'bg-[#12366b]/80' : 'bg-transparent'} group-hover:bg-[#38bdf8]`} />
+                      {showLabel ? (
+                        <span
+                          className={`absolute -bottom-[19px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
+                            activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
+                          }`}
+                        >
+                          {pt.label}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+
+                <div
+                  className="pointer-events-none absolute top-0 flex flex-col gap-0.5 rounded-[8px] border border-[#a77a20] bg-[#07172e]/95 px-2.5 py-1 shadow-lg"
+                  style={{ left: `min(calc(${(activePoint.x / chartW) * 100}% + 10px), calc(100% - 122px))` }}
+                >
+                  <span className="text-[13px] font-bold text-[#f4f8ff]">{activePoint.label}</span>
+                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#0ce772]">
+                    <span className="size-2.5 rounded-full bg-[#0ce772]" />
+                    <span>IN : {fmtNum(activePoint.inVal)}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#ff6b64]">
+                    <span className="size-2.5 rounded-full bg-[#ff4d4f]" />
+                    <span>OUT : {fmtNum(activePoint.outVal)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* Card 1: Data Traffic (Klasifikasi + Mini Trend IN Hijau / OUT Merah) */}
       <div
-        className="flex min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-4 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] 2xl:h-[206px]"
+        className="flex min-h-[206px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-3.5 py-2.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] 2xl:h-[206px]"
         data-node-id="2:287"
       >
-        <div className="flex items-center gap-2.5" data-node-id="2:288">
-          <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0 sm:size-[24px]" />
-          <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg 2xl:text-xl">
-            Klasifikasi Kendaraan
-          </h3>
+        <div className="flex items-center justify-between gap-2" data-node-id="2:288">
+          <div className="flex min-w-0 items-center gap-2">
+            <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0" />
+            <h3 className="truncate text-base font-bold text-[#f4f8ff] sm:text-lg">
+              Data Traffic
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setChartFull(true)}
+            title="Buka grafik Trend Arus Kendaraan"
+            className="flex h-[24px] shrink-0 items-center gap-1 rounded-[8px] border border-[#198cda] bg-[#051d43] px-2 text-[11px] font-bold text-[#7dd3fc] hover:bg-[#0b2c63] hover:text-white"
+          >
+            <span>Trend</span>
+            <span>⛶</span>
+          </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-wrap items-center justify-around gap-3 py-1 sm:flex-nowrap" data-node-id="2:293">
-          <div className="relative size-[116px] shrink-0 sm:size-[132px] 2xl:size-[140px]" data-node-id="2:294">
+        <div className="flex min-h-0 flex-1 items-center justify-between gap-2.5 py-1" data-node-id="2:293">
+          <div className="relative size-[96px] shrink-0 sm:size-[104px]" data-node-id="2:294">
             <svg viewBox="0 0 140 140" className="size-full -rotate-90">
               <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
               {donutSegments.map((seg) => (
@@ -490,15 +506,15 @@ export const TrafficAnalyticsRow: React.FC<{
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-              <span className="text-xl font-bold sm:text-2xl">{fmtCompact(vehicleData.total)}</span>
-              <span className="text-xs text-[#cfe4ff] sm:text-sm">Total</span>
+              <span className="text-lg font-bold sm:text-xl">{fmtCompact(vehicleData.total)}</span>
+              <span className="text-[11px] text-[#cfe4ff]">Total</span>
             </div>
           </div>
 
-          <div className="flex min-w-[120px] max-w-[220px] flex-1 flex-col gap-1.5 sm:gap-2" data-node-id="2:306">
+          <div className="flex min-w-0 flex-1 flex-col gap-1" data-node-id="2:306">
             {vehicleData.items.map((row) => (
-              <div key={row.label} className="flex items-center gap-1.5 text-[13px] text-[#f4f8ff] sm:text-sm">
-                <img src={row.icon} alt="" className="size-[14px] shrink-0 sm:size-[15px]" />
+              <div key={row.label} className="flex items-center gap-1.5 text-[12.5px] text-[#f4f8ff]">
+                <img src={row.icon} alt="" className="size-[13px] shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
                   {fmtNum(row.count)} ({row.pct}%)
@@ -507,10 +523,24 @@ export const TrafficAnalyticsRow: React.FC<{
             ))}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setChartFull(true)}
+          title="Klik untuk memperbesar Trend Arus Kendaraan"
+          className="mt-0.5 flex items-center justify-between gap-2 border-t border-[#1594e6]/30 pt-1 text-left text-[11px] hover:opacity-90"
+        >
+          <span className="font-bold text-[#0ce772]">● IN {fmtNum(activePoint?.inVal || 0)}</span>
+          <svg viewBox="0 0 110 22" className="h-[18px] w-[96px] shrink-0">
+            <polyline fill="none" stroke="#0ce772" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={sparkInPoints} />
+            <polyline fill="none" stroke="#ff4d4f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={sparkOutPoints} />
+          </svg>
+          <span className="font-bold text-[#ff6b64]">● OUT {fmtNum(activePoint?.outVal || 0)}</span>
+        </button>
       </div>
 
-      {/* Objek Vital, Wisata, Tempat Ibadah — masing-masing 1 card seperti Klasifikasi Kendaraan */}
-      {poiCards.map((card) => {
+      {/* Card 2–5: Data Obvit, Tempat Ibadah, Tempat Wisata, Data Gangguan */}
+      {categoryCards.map((card) => {
         const radius = 42;
         const circumference = 2 * Math.PI * radius;
         let offset = 0;
@@ -562,7 +592,7 @@ export const TrafficAnalyticsRow: React.FC<{
 
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {segs.map((seg) => (
-                  <div key={seg.label} className="flex items-center gap-1.5 text-sm text-[#f4f8ff]">
+                  <div key={seg.label} className="flex items-center gap-1.5 text-[12.5px] text-[#f4f8ff] sm:text-sm">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                     <span className="min-w-0 flex-1 truncate">{seg.label}</span>
                     <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">

@@ -21,9 +21,10 @@ type Score = { total: number; ops: number };
 
 export type MapPin = {
   id: string;
-  kind: 'cctv' | 'opsdal' | 'cuaca';
-  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'pidana' | 'bencana';
+  kind: 'cctv' | 'opsdal' | 'cuaca' | 'poi';
+  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'pidana' | 'bencana' | 'poi';
   asset: 'cctv' | 'cctv-offline' | 'rutin' | 'kejadian' | 'patroli';
+  iconUrl?: string;
   lat: number;
   lng: number;
   title: string;
@@ -314,11 +315,14 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       const isWeather = pin.kind === 'cuaca';
       const moduleKey = isWeather
         ? 'cuaca'
-        : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'pidana' || pin.layer === 'bencana' || pin.asset === 'kejadian'
-          ? 'contingency'
-          : pin.asset === 'rutin' ? 'rutin' : 'cctv';
-      const moduleLabel = isWeather ? 'Cuaca' : moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
+        : pin.kind === 'poi'
+          ? 'poi'
+          : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'pidana' || pin.layer === 'bencana' || pin.asset === 'kejadian'
+            ? 'contingency'
+            : pin.asset === 'rutin' ? 'rutin' : 'cctv';
+      const moduleLabel = isWeather ? 'Cuaca' : moduleKey === 'poi' ? 'Lokasi POI' : moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
       const editable = pin.kind === 'cctv' && Boolean(moveRef.current);
+      const pinImgSrc = pin.iconUrl || `/map-pins/${pin.asset}.png`;
       const marker = L.marker([pin.lat, pin.lng], {
         draggable: editable,
         zIndexOffset: isWeather ? 500 : 0,
@@ -327,7 +331,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           html:
             isWeather
               ? `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:${pin.weatherBadgeBg || 'rgba(4,21,49,0.92)'};border:1.5px solid ${pin.weatherBadgeBorder || '#1594e6'};color:#f5f8ff;font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.5);transform:translate(-50%,-50%);">${esc(pin.subtitle || '')}</div>`
-              : `<div class="gis-asset-pin"><img class="gis-asset-pin-art" src="/map-pins/${pin.asset}.png" alt="" /></div>`,
+              : `<div class="gis-asset-pin"><img class="gis-asset-pin-art" src="${esc(pinImgSrc)}" alt="" /></div>`,
           iconSize: isWeather ? [0, 0] : [44, 50],
           iconAnchor: isWeather ? [0, 0] : [22, 48],
           popupAnchor: isWeather ? [0, -14] : [0, -44],
@@ -559,6 +563,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       cctv: '#0284c7',
       rutin: '#059669',
       contingency: '#ea580c',
+      poi: '#2563eb',
     };
     buckets.forEach((list) => {
       if (list.length === 1) {

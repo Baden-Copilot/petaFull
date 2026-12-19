@@ -1572,6 +1572,12 @@ export const PetaFullModule: React.FC = () => {
             countingRows={effectiveCountingRows}
             countingTicks={countingTicks}
             trendPoints={smTraffic?.trend}
+            gangguanCounts={{
+              laka: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
+              langgar: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,
+              pidana: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'pidana').length,
+              bencana: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'bencana').length,
+            }}
           />
         </div>
       )}
