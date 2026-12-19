@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../../api/client';
+import { bpsDaerahFor, bpsWilayahFor } from '../../../data/regionMaster';
 import { rowInOut, type CountingTick } from '../../../utils/countingFlow';
 import {
   ANALYTICS_CATEGORIES,
@@ -203,6 +204,7 @@ function fmtNum(n: number): string {
 }
 
 function fmtCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
   return String(Math.round(n));
 }
@@ -297,11 +299,13 @@ export const TrafficAnalyticsRow: React.FC<{
     let cancelled = false;
     setSelectedCctvLoading(true);
     const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
+    const provParam = mapPoldaId ? (bpsDaerahFor(mapPoldaId) || mapPoldaId) : undefined;
+    const kabParam = mapPolresId ? (bpsWilayahFor(mapPolresId) || mapPolresId) : undefined;
     void api
       .smConnectTraffic({
         nama_cctv: namaCctv,
-        provinsi: mapPoldaId || undefined,
-        kab_kota: mapPolresId || undefined,
+        provinsi: provParam,
+        kab_kota: kabParam,
         time_window: timeWindow,
         start_date: from || undefined,
         end_date: to || undefined,

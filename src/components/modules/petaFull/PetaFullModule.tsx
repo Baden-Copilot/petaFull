@@ -304,6 +304,22 @@ export const PetaFullModule: React.FC = () => {
   const [smGangguan, setSmGangguan] = useState<Awaited<ReturnType<typeof api.smConnectGangguan>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
 
+  const apiProvinsiParam = useMemo(() => {
+    if (!activePoldaId || activePoldaId === 'semua') return undefined;
+    const bps = bpsDaerahFor(activePoldaId);
+    if (bps) return bps;
+    const matched = poldaList.find((p) => sameTerritoryToken(p.id_polda, activePoldaId, bpsDaerahFor));
+    return matched?.nama_polda || activePoldaId;
+  }, [activePoldaId, poldaList]);
+
+  const apiKabKotaParam = useMemo(() => {
+    if (!activePolresId || activePolresId === 'semua') return undefined;
+    const bps = bpsWilayahFor(activePolresId);
+    if (bps) return bps;
+    const matched = polresList.find((r) => sameTerritoryToken(r.id_polres, activePolresId, bpsWilayahFor));
+    return matched?.nama_polres || activePolresId;
+  }, [activePolresId, polresList]);
+
   useEffect(() => {
     setSelectedMapCctvName('');
   }, [activePoldaId, activePolresId]);
@@ -322,8 +338,8 @@ export const PetaFullModule: React.FC = () => {
           start_date: from,
           end_date: to,
           time_window: timeWindow,
-          provinsi: activePoldaId,
-          kab_kota: activePolresId,
+          provinsi: apiProvinsiParam,
+          kab_kota: apiKabKotaParam,
           nama_cctv: selectedMapCctvName || undefined,
         });
         if (!cancelled && data) {
@@ -342,7 +358,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId, selectedMapCctvName]);
+  }, [rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam, selectedMapCctvName]);
 
   // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai filter periode (Harian/Bulanan/Tahunan) & wilayah / sesi user
   useEffect(() => {
@@ -352,8 +368,8 @@ export const PetaFullModule: React.FC = () => {
       const data = await api.smConnectGangguan({
         start_date: from || undefined,
         end_date: to || undefined,
-        provinsi: activePoldaId,
-        kab_kota: activePolresId,
+        provinsi: apiProvinsiParam,
+        kab_kota: apiKabKotaParam,
       });
       if (!cancelled && data) {
         setSmGangguan(data);
@@ -367,7 +383,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
+  }, [rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {
