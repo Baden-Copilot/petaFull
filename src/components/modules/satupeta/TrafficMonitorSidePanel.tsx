@@ -554,9 +554,9 @@ export const TrafficMonitorSidePanel: React.FC<{
                         />
                       ))}
                     </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                      <span className="text-[16px] font-bold">{topVolumes.length}</span>
-                      <span className="text-[10px] text-[#cfe4ff]">Titik</span>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
+                      <span className="text-[13px] font-bold xl:text-[14px] 2xl:text-[16px]">{topVolumes.length}</span>
+                      <span className="text-[9px] text-[#cfe4ff] 2xl:text-[10px]">Titik</span>
                     </div>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 2xl:gap-1.5">

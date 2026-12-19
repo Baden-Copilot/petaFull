@@ -490,14 +490,14 @@ export const TrafficAnalyticsRow: React.FC<{
       {chartFull ? (
         <div
           onClick={() => setChartFull(false)}
-          className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-3 backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-2.5 backdrop-blur-sm sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
+            className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
             data-node-id="2:232"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3" data-node-id="2:233">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5" data-node-id="2:233">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
                   <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[24px]" />
@@ -544,9 +544,9 @@ export const TrafficAnalyticsRow: React.FC<{
               </div>
             </div>
 
-            <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.45fr_1fr]">
+            <div className="mt-2.5 grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto lg:grid-cols-[1.45fr_1fr] lg:overflow-hidden">
               {/* Kiri: Peta & Marker Titik Pantau Traffic (seragam dengan card kategori lain) */}
-              <div className="relative flex min-h-[300px] flex-col overflow-hidden rounded-[14px] border border-[#1594e6]/40 bg-[#041531]">
+              <div className="relative flex min-h-[260px] flex-col overflow-hidden rounded-[14px] border border-[#1594e6]/40 bg-[#041531] lg:min-h-0">
                 <CommandOsmMap
                   ref={chartMapRef}
                   poldaId={mapPoldaId}
@@ -592,10 +592,10 @@ export const TrafficAnalyticsRow: React.FC<{
               </div>
 
               {/* Kanan: Trend Arus Kendaraan + Klasifikasi Kendaraan */}
-              <div className="flex min-h-0 flex-col gap-3">
+              <div className="flex min-h-0 flex-col gap-2.5 lg:h-full lg:overflow-hidden">
                 {/* Panel Trend Arus Kendaraan */}
-                <div className="flex min-h-[285px] flex-1 flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-3.5">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-2">
+                <div className="flex min-h-[220px] flex-1 flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-2.5 lg:min-h-0 xl:p-3">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-1.5">
                     <div className="flex items-center gap-2">
                       <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[18px] shrink-0" />
                       <h4 className="text-sm font-bold text-[#f4f8ff]">Trend Arus Kendaraan</h4>
@@ -605,19 +605,19 @@ export const TrafficAnalyticsRow: React.FC<{
                     </span>
                   </div>
 
-                  {/* 3 Ringkasan Cepat Total / IN / OUT */}
-                  <div className="mb-2.5 grid grid-cols-3 gap-2">
-                    <div className="rounded-[10px] border border-[#1594e6]/35 bg-[#07214d]/75 px-2.5 py-1.5">
+                  {/* 3 Ringkasan Cepat Total / IN (Hijau) / OUT (Merah) */}
+                  <div className="mb-2 grid grid-cols-3 gap-2">
+                    <div className="rounded-[10px] border border-[#1594e6]/35 bg-[#07214d]/75 px-2.5 py-1">
                       <p className="text-[10.5px] text-[#9dd4ff]">Total Arus</p>
                       <p className="text-sm font-bold tabular-nums text-[#f4f8ff]">{fmtNum(vehicleData.total)}</p>
                     </div>
-                    <div className="rounded-[10px] border border-[#14b8a6]/45 bg-[#063d3b]/60 px-2.5 py-1.5">
-                      <p className="text-[10.5px] text-[#99f6e4]">Masuk (IN)</p>
-                      <p className="text-sm font-bold tabular-nums text-[#2dd4bf]">{fmtNum(seriesTotals.inSum)}</p>
+                    <div className="rounded-[10px] border border-[#22c55e]/50 bg-[#063d28]/70 px-2.5 py-1">
+                      <p className="text-[10.5px] text-[#bbf7d0]">Masuk (IN)</p>
+                      <p className="text-sm font-bold tabular-nums text-[#4ade80]">{fmtNum(seriesTotals.inSum)}</p>
                     </div>
-                    <div className="rounded-[10px] border border-[#a855f7]/45 bg-[#2d124a]/60 px-2.5 py-1.5">
-                      <p className="text-[10.5px] text-[#e9d5ff]">Keluar (OUT)</p>
-                      <p className="text-sm font-bold tabular-nums text-[#d946ef]">{fmtNum(seriesTotals.outSum)}</p>
+                    <div className="rounded-[10px] border border-[#ef4444]/50 bg-[#3d1018]/70 px-2.5 py-1">
+                      <p className="text-[10.5px] text-[#fecaca]">Keluar (OUT)</p>
+                      <p className="text-sm font-bold tabular-nums text-[#ff6b64]">{fmtNum(seriesTotals.outSum)}</p>
                     </div>
                   </div>
 
@@ -626,7 +626,7 @@ export const TrafficAnalyticsRow: React.FC<{
                       Belum ada data arus kendaraan.
                     </div>
                   ) : (
-                    <div className="flex min-h-[175px] flex-1 flex-col select-none" data-node-id="2:247">
+                    <div className="flex min-h-[115px] flex-1 flex-col select-none lg:min-h-0" data-node-id="2:247">
                       <div className="flex min-h-0 flex-1 items-stretch gap-2 pt-2">
                         {/* Sumbu Y sejajar presisi dengan area grafik */}
                         <div className="flex w-9 shrink-0 flex-col justify-between py-[2px] text-right text-[10.5px] font-medium tabular-nums text-[#9dd4ff]">
@@ -663,24 +663,24 @@ export const TrafficAnalyticsRow: React.FC<{
                           <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="relative z-10 h-full w-full overflow-visible">
                             <defs>
                               <linearGradient id="inStrokeGrad" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0%" stopColor="#10b981" />
-                                <stop offset="50%" stopColor="#2dd4bf" />
-                                <stop offset="100%" stopColor="#38bdf8" />
+                                <stop offset="0%" stopColor="#16a34a" />
+                                <stop offset="50%" stopColor="#22c55e" />
+                                <stop offset="100%" stopColor="#4ade80" />
                               </linearGradient>
                               <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.34" />
-                                <stop offset="65%" stopColor="#10b981" stopOpacity="0.10" />
-                                <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                                <stop offset="0%" stopColor="#22c55e" stopOpacity="0.34" />
+                                <stop offset="65%" stopColor="#16a34a" stopOpacity="0.10" />
+                                <stop offset="100%" stopColor="#16a34a" stopOpacity="0.0" />
                               </linearGradient>
                               <linearGradient id="outStrokeGrad" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0%" stopColor="#6366f1" />
-                                <stop offset="50%" stopColor="#a855f7" />
-                                <stop offset="100%" stopColor="#ec4899" />
+                                <stop offset="0%" stopColor="#dc2626" />
+                                <stop offset="50%" stopColor="#ef4444" />
+                                <stop offset="100%" stopColor="#f87171" />
                               </linearGradient>
                               <linearGradient id="outFillGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#a855f7" stopOpacity="0.30" />
-                                <stop offset="65%" stopColor="#6366f1" stopOpacity="0.09" />
-                                <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+                                <stop offset="0%" stopColor="#ef4444" stopOpacity="0.32" />
+                                <stop offset="65%" stopColor="#dc2626" stopOpacity="0.10" />
+                                <stop offset="100%" stopColor="#dc2626" stopOpacity="0.0" />
                               </linearGradient>
                             </defs>
 
@@ -720,7 +720,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                 y1={0}
                                 x2={activePoint.x}
                                 y2={chartH}
-                                stroke={showInLine ? '#2dd4bf' : '#c084fc'}
+                                stroke={showInLine ? '#22c55e' : '#ef4444'}
                                 strokeOpacity="0.55"
                                 strokeWidth="1.2"
                                 vectorEffect="non-scaling-stroke"
@@ -733,7 +733,7 @@ export const TrafficAnalyticsRow: React.FC<{
                             <>
                               {showInLine ? (
                                 <span
-                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#14b8a6] shadow-[0_0_0_5px_rgba(45,212,191,0.28)]"
+                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#22c55e] shadow-[0_0_0_5px_rgba(34,197,94,0.28)]"
                                   style={{
                                     left: `${(activePoint.x / chartW) * 100}%`,
                                     top: `${(activePoint.yIn / chartH) * 100}%`,
@@ -742,7 +742,7 @@ export const TrafficAnalyticsRow: React.FC<{
                               ) : null}
                               {showOutLine ? (
                                 <span
-                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#c026d3] shadow-[0_0_0_5px_rgba(192,38,211,0.26)]"
+                                  className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#ef4444] shadow-[0_0_0_5px_rgba(239,68,68,0.28)]"
                                   style={{
                                     left: `${(activePoint.x / chartW) * 100}%`,
                                     top: `${(activePoint.yOut / chartH) * 100}%`,
@@ -763,13 +763,13 @@ export const TrafficAnalyticsRow: React.FC<{
                               >
                                 <div className="flex items-baseline gap-2">
                                   {showInLine ? (
-                                    <span className="text-[13px] font-bold tabular-nums text-[#2dd4bf]">
-                                      {fmtNum(activePoint.inVal)} <span className="text-[10px] font-medium text-[#99f6e4]">IN</span>
+                                    <span className="text-[13px] font-bold tabular-nums text-[#4ade80]">
+                                      {fmtNum(activePoint.inVal)} <span className="text-[10px] font-medium text-[#bbf7d0]">IN</span>
                                     </span>
                                   ) : null}
                                   {showOutLine ? (
-                                    <span className="text-[13px] font-bold tabular-nums text-[#e879f9]">
-                                      {fmtNum(activePoint.outVal)} <span className="text-[10px] font-medium text-[#f5d0fe]">OUT</span>
+                                    <span className="text-[13px] font-bold tabular-nums text-[#ff6b64]">
+                                      {fmtNum(activePoint.outVal)} <span className="text-[10px] font-medium text-[#fecaca]">OUT</span>
                                     </span>
                                   ) : null}
                                 </div>
@@ -827,8 +827,8 @@ export const TrafficAnalyticsRow: React.FC<{
                         })}
                       </div>
 
-                      {/* Legend Toggle Garis di Bawah Grafik (seperti Line 1 / Line 2) */}
-                      <div className="mt-2.5 flex flex-wrap items-center gap-4 rounded-[10px] border border-[#1594e6]/25 bg-[#03132c]/70 px-3 py-1.5">
+                      {/* Legend Toggle Garis di Bawah Grafik (IN Hijau / OUT Merah) */}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-4 rounded-[10px] border border-[#1594e6]/25 bg-[#03132c]/70 px-3 py-1">
                         <button
                           type="button"
                           onClick={() => setShowInLine((v) => (v && !showOutLine ? v : !v))}
@@ -837,7 +837,7 @@ export const TrafficAnalyticsRow: React.FC<{
                           <span
                             className={`flex size-4 items-center justify-center rounded-[4px] border text-[10px] transition ${
                               showInLine
-                                ? 'border-[#2dd4bf] bg-[#14b8a6] text-[#04183a]'
+                                ? 'border-[#4ade80] bg-[#16a34a] text-white'
                                 : 'border-[#3b66ad] bg-transparent text-transparent'
                             }`}
                           >
@@ -853,7 +853,7 @@ export const TrafficAnalyticsRow: React.FC<{
                           <span
                             className={`flex size-4 items-center justify-center rounded-[4px] border text-[10px] transition ${
                               showOutLine
-                                ? 'border-[#d946ef] bg-[#9333ea] text-white'
+                                ? 'border-[#f87171] bg-[#dc2626] text-white'
                                 : 'border-[#3b66ad] bg-transparent text-transparent'
                             }`}
                           >
@@ -866,9 +866,9 @@ export const TrafficAnalyticsRow: React.FC<{
                   )}
                 </div>
 
-                {/* Panel Klasifikasi Kendaraan (layout ringkas seragam dengan modal kategori) */}
-                <div className="flex flex-col gap-3 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-3.5">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-2">
+                {/* Panel Klasifikasi Kendaraan (ringkas & muat tanpa scroll) */}
+                <div className="flex shrink-0 flex-col gap-2 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-2.5 xl:p-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-1.5">
                     <div className="flex items-center gap-2">
                       <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[18px] shrink-0" />
                       <h4 className="text-sm font-bold text-[#f4f8ff]">Klasifikasi Kendaraan</h4>
@@ -883,8 +883,8 @@ export const TrafficAnalyticsRow: React.FC<{
                     })()}
                   </div>
 
-                  <div className="flex flex-col items-center gap-3.5 sm:flex-row">
-                    <div className="relative size-[128px] shrink-0">
+                  <div className="flex flex-col items-center gap-3 sm:flex-row">
+                    <div className="relative size-[96px] shrink-0 xl:size-[110px]">
                       <svg viewBox="0 0 148 148" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
                         <circle cx="74" cy="74" r="54" fill="none" stroke="#102b54" strokeWidth="16" />
                         <circle cx="74" cy="74" r="41" fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
@@ -902,17 +902,17 @@ export const TrafficAnalyticsRow: React.FC<{
                           />
                         ))}
                       </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                        <span className="text-2xl font-bold tabular-nums">{fmtCompact(vehicleData.total)}</span>
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-[#9dd4ff]">Kendaraan</span>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
+                        <span className="max-w-full truncate text-base font-bold tabular-nums xl:text-lg 2xl:text-xl">{fmtCompact(vehicleData.total)}</span>
+                        <span className="text-[9px] font-medium uppercase tracking-wider text-[#9dd4ff] xl:text-[10px]">Kendaraan</span>
                       </div>
                     </div>
 
-                    <div className="grid w-full flex-1 grid-cols-2 gap-2">
+                    <div className="grid w-full flex-1 grid-cols-2 gap-1.5">
                       {vehicleData.items.map((row) => (
                         <div
                           key={row.label}
-                          className="flex flex-col gap-1 rounded-[10px] border border-[#1594e6]/30 bg-[#07214d]/85 px-2.5 py-2"
+                          className="flex flex-col gap-0.5 rounded-[10px] border border-[#1594e6]/30 bg-[#07214d]/85 px-2.5 py-1.5"
                           style={{ borderLeftWidth: 3, borderLeftColor: row.color }}
                         >
                           <div className="flex items-center justify-between gap-1 text-xs">
@@ -927,8 +927,8 @@ export const TrafficAnalyticsRow: React.FC<{
                               {row.pct}%
                             </span>
                           </div>
-                          <div className="text-base font-bold leading-none tabular-nums text-[#f4f8ff]">{fmtNum(row.count)}</div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#102b54]">
+                          <div className="text-sm font-bold leading-none tabular-nums text-[#f4f8ff] xl:text-base">{fmtNum(row.count)}</div>
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-[#102b54]">
                             <div
                               className="h-full rounded-full transition-all"
                               style={{ width: `${Math.max(row.count > 0 ? 4 : 0, row.pct)}%`, backgroundColor: row.color }}
@@ -988,9 +988,9 @@ export const TrafficAnalyticsRow: React.FC<{
                 />
               ))}
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-              <span className="text-lg font-bold sm:text-xl">{fmtCompact(vehicleData.total)}</span>
-              <span className="text-[11px] text-[#cfe4ff]">Total</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
+              <span className="max-w-full truncate text-[13px] font-bold tabular-nums xl:text-[15px] 2xl:text-[17px]">{fmtCompact(vehicleData.total)}</span>
+              <span className="text-[9px] text-[#cfe4ff] 2xl:text-[10.5px]">Total</span>
             </div>
           </div>
 
@@ -1013,12 +1013,12 @@ export const TrafficAnalyticsRow: React.FC<{
           title="Klik untuk memperbesar Trend Arus Kendaraan"
           className="mt-0.5 flex items-center justify-between gap-2 border-t border-[#1594e6]/30 pt-1 text-left text-[11px] hover:opacity-90"
         >
-          <span className="font-bold tabular-nums text-[#2dd4bf]">● IN {fmtNum(seriesTotals.inSum)}</span>
+          <span className="font-bold tabular-nums text-[#4ade80]">● IN {fmtNum(seriesTotals.inSum)}</span>
           <svg viewBox="0 0 110 22" className="h-[18px] w-[96px] shrink-0">
-            <path d={sparkInPath} fill="none" stroke="#2dd4bf" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={sparkOutPath} fill="none" stroke="#c084fc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={sparkInPath} fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={sparkOutPath} fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span className="font-bold tabular-nums text-[#e879f9]">● OUT {fmtNum(seriesTotals.outSum)}</span>
+          <span className="font-bold tabular-nums text-[#ff6b64]">● OUT {fmtNum(seriesTotals.outSum)}</span>
         </button>
       </div>
 
@@ -1051,16 +1051,16 @@ export const TrafficAnalyticsRow: React.FC<{
                 setFullSubFilter('all');
                 setFullFilterOpen(false);
               }}
-              className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-3 backdrop-blur-sm sm:p-5"
+              className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-2.5 backdrop-blur-sm sm:p-4"
             >
               <div
                 onClick={(e) => {
                   e.stopPropagation();
                   if (fullFilterOpen) setFullFilterOpen(false);
                 }}
-                className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
+                className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
                       <img src={activeFullCard.icon} alt="" className="size-[24px]" />
@@ -1172,9 +1172,9 @@ export const TrafficAnalyticsRow: React.FC<{
                   </div>
                 </div>
 
-                <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.45fr_1fr]">
+                <div className="mt-2.5 grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto lg:grid-cols-[1.45fr_1fr] lg:overflow-hidden">
                   {/* Kiri: Peta & Marker sesuai data */}
-                  <div className="relative flex min-h-[300px] flex-col overflow-hidden rounded-[14px] border border-[#1594e6]/40 bg-[#041531]">
+                  <div className="relative flex min-h-[260px] flex-col overflow-hidden rounded-[14px] border border-[#1594e6]/40 bg-[#041531] lg:min-h-0">
                     <CommandOsmMap
                       ref={modalMapRef}
                       poldaId={mapPoldaId}
@@ -1220,9 +1220,9 @@ export const TrafficAnalyticsRow: React.FC<{
                   </div>
 
                   {/* Kanan: Donat + Subkategori (Data Mutlak tanpa %) + Daftar Lokasi */}
-                  <div className="flex min-h-0 flex-col gap-3 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-4">
-                    <div className="flex flex-col items-center gap-4 sm:flex-row">
-                      <div className="relative size-[148px] shrink-0">
+                  <div className="flex min-h-[260px] flex-col gap-2.5 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-2.5 lg:h-full lg:min-h-0 lg:overflow-hidden xl:p-3.5">
+                    <div className="flex shrink-0 flex-col items-center gap-3 sm:flex-row">
+                      <div className="relative size-[104px] shrink-0 xl:size-[124px] 2xl:size-[140px]">
                         <svg viewBox="0 0 140 140" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
                           <circle cx="70" cy="70" r={radius} fill="none" stroke="#102b54" strokeWidth="16" />
                           <circle cx="70" cy="70" r={radius - 13} fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
@@ -1240,19 +1240,27 @@ export const TrafficAnalyticsRow: React.FC<{
                             />
                           ))}
                         </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                          <span className="text-3xl font-bold tabular-nums">{fmtNum(activeFullCard.total)}</span>
-                          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9dd4ff]">Total Titik</span>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
+                          <span
+                            className={`max-w-full truncate font-bold tabular-nums ${
+                              fmtNum(activeFullCard.total).length >= 6
+                                ? 'text-sm xl:text-base 2xl:text-lg'
+                                : 'text-lg xl:text-xl 2xl:text-2xl'
+                            }`}
+                          >
+                            {fmtNum(activeFullCard.total)}
+                          </span>
+                          <span className="text-[9.5px] font-medium uppercase tracking-wider text-[#9dd4ff] xl:text-[10.5px]">Total Titik</span>
                         </div>
                       </div>
 
-                      <div className={`grid w-full flex-1 gap-2 ${segs.length >= 4 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      <div className={`grid w-full flex-1 gap-1.5 ${segs.length >= 4 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                         {segs.map((seg) => (
                           <button
                             key={seg.id}
                             type="button"
                             onClick={() => setFullSubFilter((cur) => (cur === seg.id ? 'all' : seg.id))}
-                            className={`flex flex-col gap-1 rounded-[10px] border px-3 py-2 text-left transition ${
+                            className={`flex flex-col gap-1 rounded-[10px] border px-2.5 py-1.5 text-left transition ${
                               fullSubFilter === seg.id
                                 ? 'border-[#ffc61b] bg-[#0b336b]'
                                 : 'border-[#1594e6]/30 bg-[#07214d]/85 hover:border-[#38bdf8]'
@@ -1385,9 +1393,19 @@ export const TrafficAnalyticsRow: React.FC<{
                     />
                   ))}
                 </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                  <span className="text-xl font-bold tabular-nums">{fmtNum(card.total)}</span>
-                  <span className="text-xs text-[#cfe4ff]">Total</span>
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
+                  <span
+                    className={`max-w-full truncate font-bold tabular-nums ${
+                      fmtNum(card.total).length >= 6
+                        ? 'text-[10.5px] xl:text-[11.5px] 2xl:text-[13px]'
+                        : fmtNum(card.total).length >= 4
+                          ? 'text-[12px] xl:text-[13.5px] 2xl:text-[15px]'
+                          : 'text-[14px] xl:text-[16px] 2xl:text-[18px]'
+                    }`}
+                  >
+                    {fmtNum(card.total)}
+                  </span>
+                  <span className="text-[9px] text-[#cfe4ff] 2xl:text-[10.5px]">Total</span>
                 </div>
               </div>
 
