@@ -28,6 +28,7 @@ import {
 } from '../../../utils/poiCategory';
 import { resolvePoiPinUrl } from '../../../utils/poiPins';
 import { CctvCrudPanel } from '../satupeta/CctvCrudPanel';
+import { ExecutiveReportPanel } from '../satupeta/ExecutiveReportPanel';
 import { RoleManagementPanel } from '../satupeta/RoleManagementPanel';
 import { SsoLoginScreen } from '../satupeta/SsoLoginScreen';
 import { TIME_WINDOWS, TrafficAnalyticsRow, type TimeWindowId } from '../satupeta/TrafficAnalyticsRow';
@@ -35,7 +36,7 @@ import { TrafficMonitorSidePanel } from '../satupeta/TrafficMonitorSidePanel';
 import { UserManagementPanel } from '../satupeta/UserManagementPanel';
 import { CommandOsmMap, type CommandMapHandle, type MapBasemap, type MapPin } from './CommandOsmMap';
 
-type SatuPetaTab = 'peta' | 'cctv' | 'users' | 'roles';
+type SatuPetaTab = 'peta' | 'laporan' | 'cctv' | 'users' | 'roles';
 
 const A = (file: string) => `/command-center/${file}`;
 const DEFAULT_HEADER_LOGO = '/logo-korlantas.png';
@@ -948,6 +949,7 @@ export const PetaFullModule: React.FC = () => {
   const navTabs = (
     [
       { id: 'peta', label: 'Peta', show: true },
+      { id: 'laporan', label: 'Laporan', show: true },
       { id: 'cctv', label: 'Input CCTV', show: canAccessCctvCrud },
       { id: 'users', label: 'User', show: canManageUsers },
       { id: 'roles', label: 'Role', show: canManageRoles },
@@ -1389,7 +1391,19 @@ export const PetaFullModule: React.FC = () => {
         </div>
       </header>
 
-      {activeTab === 'cctv' ? (
+      {activeTab === 'laporan' ? (
+        <ExecutiveReportPanel
+          areaLabel={areaShort}
+          periodLabel={rangeLabel(rangeStart, rangeEnd)}
+          timeWindow={timeWindow}
+          cctvList={cctvList}
+          countingRows={effectiveCountingRows}
+          mapPins={mapPins}
+          poldaList={poldaList}
+          polresList={polresList}
+          kpi={kpi}
+        />
+      ) : activeTab === 'cctv' ? (
         <CctvCrudPanel onLocateOnMap={locateCctvOnMap} />
       ) : activeTab === 'users' ? (
         <UserManagementPanel />
