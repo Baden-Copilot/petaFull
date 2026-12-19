@@ -303,6 +303,8 @@ export const PetaFullModule: React.FC = () => {
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
   const [smGangguan, setSmGangguan] = useState<Awaited<ReturnType<typeof api.smConnectGangguan>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
+  const [filterLoading, setFilterLoading] = useState(false);
+  const filterMountedRef = useRef(false);
 
   const apiProvinsiParam = useMemo(() => {
     if (!activePoldaId || activePoldaId === 'semua') return undefined;
@@ -328,9 +330,12 @@ export const PetaFullModule: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
-    const fetchTraffic = async () => {
+    const isFilterChange = filterMountedRef.current;
+    filterMountedRef.current = true;
+    const fetchTraffic = async (showLoader: boolean) => {
       if (inFlight) return;
       inFlight = true;
+      if (showLoader && !cancelled) setFilterLoading(true);
       try {
         const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
         const requestTs = Date.now();
@@ -348,14 +353,16 @@ export const PetaFullModule: React.FC = () => {
         }
       } finally {
         inFlight = false;
+        if (showLoader && !cancelled) setFilterLoading(false);
       }
     };
-    void fetchTraffic();
+    void fetchTraffic(isFilterChange);
     const timer = window.setInterval(() => {
-      void fetchTraffic();
+      void fetchTraffic(false);
     }, 15000);
     return () => {
       cancelled = true;
+      if (isFilterChange) setFilterLoading(false);
       window.clearInterval(timer);
     };
   }, [rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam, selectedMapCctvName]);
@@ -1100,6 +1107,32 @@ export const PetaFullModule: React.FC = () => {
         .command-osm-map .leaflet-control-attribution a { color: #7af0ff; }
         .command-risk-tip { font-weight: 700; }
       `}</style>
+
+      {/* Popup Loading Tengah saat ganti filter */}
+      {filterLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-[#010b1c]/60 p-4 backdrop-blur-[2px]"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#198cda]/70 bg-gradient-to-b from-[#072c62]/95 to-[#02122b]/95 px-7 py-6 text-center shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
+            <div className="relative flex size-[80px] items-center justify-center">
+              <span className="absolute inset-0 animate-spin rounded-full border-[3.5px] border-[#1594e6]/25 border-t-[#ffc61b] border-r-[#38bdf8]" />
+              <img
+                src={headerLogo || DEFAULT_HEADER_LOGO}
+                alt="Logo"
+                className="relative z-10 size-[46px] rounded-md object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+              />
+            </div>
+            <div className="leading-tight">
+              <p className="text-[14px] font-bold tracking-wide text-[#f5f8ff]">Memuat data filter...</p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#9dd4ff]">
+                {HEADER_TITLE} · {HEADER_SUBTITLE}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Header — identitas, navigasi Satu Peta, status, waktu, profil (2:3) */}
       <header
