@@ -57,6 +57,10 @@ export interface AleshaSatuPetaWidgetProps {
     traffic_total: number;
     traffic_in: number;
     traffic_out: number;
+    motor?: number;
+    mobil?: number;
+    truk?: number;
+    bus?: number;
     obvit: number;
     ibadah: number;
     wisata: number;
@@ -311,38 +315,137 @@ function renderFormattedLine(line: string, key: string) {
   );
 }
 
-function FormattedTextBlock({ text }: { text: string }) {
-  const lines = text.split('\n').filter((l) => l.trim() !== '');
+function FormattedTextBlock({
+  text,
+  onActionClick,
+}: {
+  text: string;
+  onActionClick?: (prompt: string) => void;
+}) {
+  const rawLines = text.split('\n');
+  const blocks: React.ReactNode[] = [];
+  const actions: Array<{ label: string; prompt: string }> = [];
+  let i = 0;
+
+  while (i < rawLines.length) {
+    const trimmed = rawLines[i].trim();
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Parse [action:Label|Prompt] buttons
+    const actM = /^\[action:([^|\]]+)\|([^\]]+)\]$/i.exec(trimmed);
+    if (actM) {
+      actions.push({ label: actM[1].trim(), prompt: actM[2].trim() });
+      i += 1;
+      continue;
+    }
+
+    // Parse Markdown Pipe Table
+    if (
+      trimmed.includes('|') &&
+      i + 1 < rawLines.length &&
+      /^\s*\|?[\s:\-|]+\|?\s*$/.test(rawLines[i + 1])
+    ) {
+      const headers = trimmed
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map((c) => c.trim());
+      i += 2;
+      const bodyRows: string[][] = [];
+      while (i < rawLines.length && rawLines[i].includes('|') && rawLines[i].trim()) {
+        bodyRows.push(
+          rawLines[i]
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((c) => c.trim()),
+        );
+        i += 1;
+      }
+      blocks.push(
+        <div key={`tbl-${i}`} className="my-1.5 overflow-x-auto rounded-lg border border-[#234576] bg-[#07152a]/85">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr className="border-b border-[#234576] bg-[#0c2345] text-[#9dd4ff]">
+                {headers.map((h, hi) => (
+                  <th key={hi} className="px-2 py-1.5 font-bold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((row, ri) => (
+                <tr key={ri} className="border-b border-[#173259]/70 last:border-b-0">
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="px-2 py-1 text-[#e2eeff]">
+                      {renderFormattedLine(cell, `c-${ri}-${ci}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    if (/^[-*•]\s+/.test(trimmed)) {
+      blocks.push(
+        <div key={`b-${i}`} className="flex items-start gap-1.5 pl-0.5">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38bdf8]" />
+          <span>{renderFormattedLine(trimmed.replace(/^[-*•]\s+/, ''), `b-${i}`)}</span>
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const m = /^(\d+\.)\s+(.*)$/.exec(trimmed);
+      blocks.push(
+        <div key={`n-${i}`} className="flex items-start gap-1.5 pl-0.5">
+          <span className="shrink-0 font-bold text-[#fbbf24]">{m?.[1]}</span>
+          <span>{renderFormattedLine(m?.[2] || trimmed, `n-${i}`)}</span>
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+    if (/^#{1,3}\s+/.test(trimmed)) {
+      blocks.push(
+        <div key={`h-${i}`} className="pt-1 text-[12px] font-bold text-[#7dd3fc]">
+          {trimmed.replace(/^#{1,3}\s+/, '')}
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+    blocks.push(<p key={`p-${i}`}>{renderFormattedLine(trimmed, `p-${i}`)}</p>);
+    i += 1;
+  }
+
   return (
     <div className="space-y-1 text-[12px] leading-relaxed text-[#e2eeff]">
-      {lines.map((line, i) => {
-        const trimmed = line.trim();
-        if (/^[-*•]\s+/.test(trimmed)) {
-          return (
-            <div key={i} className="flex items-start gap-1.5 pl-0.5">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38bdf8]" />
-              <span>{renderFormattedLine(trimmed.replace(/^[-*•]\s+/, ''), `b-${i}`)}</span>
-            </div>
-          );
-        }
-        if (/^\d+\.\s+/.test(trimmed)) {
-          const m = /^(\d+\.)\s+(.*)$/.exec(trimmed);
-          return (
-            <div key={i} className="flex items-start gap-1.5 pl-0.5">
-              <span className="shrink-0 font-bold text-[#fbbf24]">{m?.[1]}</span>
-              <span>{renderFormattedLine(m?.[2] || trimmed, `n-${i}`)}</span>
-            </div>
-          );
-        }
-        if (/^#{1,3}\s+/.test(trimmed)) {
-          return (
-            <div key={i} className="pt-1 text-[12px] font-bold text-[#7dd3fc]">
-              {trimmed.replace(/^#{1,3}\s+/, '')}
-            </div>
-          );
-        }
-        return <p key={i}>{renderFormattedLine(trimmed, `p-${i}`)}</p>;
-      })}
+      {blocks}
+      {actions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-1.5">
+          {actions.map((act, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onActionClick?.(act.prompt)}
+              className="rounded-full border border-[#2d62a8] bg-[#0e2a54] px-2.5 py-1 text-[10px] font-semibold text-[#9dd4ff] transition hover:border-[#38bdf8] hover:bg-[#143a73] hover:text-white"
+            >
+              {act.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -417,6 +520,19 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, busy, chatOpen]);
+
+  useEffect(() => {
+    if (!kioskOpen && !chatOpen && !menuOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        if (kioskOpen) setKioskOpen(false);
+        else if (chatOpen) setChatOpen(false);
+        else if (menuOpen) setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [kioskOpen, chatOpen, menuOpen]);
 
   const sendMessage = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
@@ -502,8 +618,8 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
 
   const positionClass =
     mode === 'dual'
-      ? 'fixed bottom-5 right-5 z-[65]'
-      : 'absolute bottom-4 right-4 z-[35]';
+      ? 'fixed bottom-5 right-5 z-[1100]'
+      : 'absolute bottom-4 right-4 z-[1350]';
 
   return (
     <>
@@ -572,7 +688,7 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
         <div
           onClick={(e) => e.stopPropagation()}
           className={`${
-            mode === 'dual' ? 'fixed bottom-5 right-5 z-[70]' : 'absolute bottom-4 right-4 z-[40]'
+            mode === 'dual' ? 'fixed bottom-5 right-5 z-[1150]' : 'absolute bottom-4 right-4 z-[1400]'
           } flex h-[500px] max-h-[78vh] w-[370px] max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-[#2f5b99] bg-[#07152a]/96 shadow-[0_18px_50px_rgba(0,0,0,0.75)] backdrop-blur-md`}
         >
           {/* Header */}
@@ -646,7 +762,7 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
                       seg.type === 'chart' ? (
                         <MiniInlineChart key={idx} spec={seg.spec} />
                       ) : (
-                        <FormattedTextBlock key={idx} text={seg.text} />
+                        <FormattedTextBlock key={idx} text={seg.text} onActionClick={(p) => void sendMessage(p)} />
                       ),
                     )
                   )}
@@ -711,7 +827,7 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
       {mode === 'dual' && kioskOpen && (
         <div
           onClick={() => setKioskOpen(false)}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#020814]/85 p-3 backdrop-blur-sm"
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-[#020814]/88 p-3 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
