@@ -1,11 +1,13 @@
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-const forecastTarget = process.env.VITE_FORECAST_API_TARGET || 'http://localhost:8000';
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', '');
+  const forecastTarget = env.VITE_FORECAST_API_TARGET || 'http://localhost:8000';
 
-export default defineConfig({
+  return {
   plugins: [react(), tailwindcss()],
 
   server: {
@@ -77,4 +79,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });
