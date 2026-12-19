@@ -132,16 +132,22 @@ function currentWibTime() {
     .replace('.', ':')} WIB`;
 }
 
-function rangeLabel(start: string, end: string, timeLabel = currentWibTime()) {
+function rangeDateLabel(start: string, end: string) {
   const { from, to } = orderedSpan(start, end);
   const text = (iso: string, withYear: boolean) => {
     const [year, month, day] = iso.split('-').map(Number);
     const body = `${day} ${MONTHS[month - 1] || ''}`;
     return withYear ? `${body} ${year}` : body;
   };
-  if (from === to) return `${text(from, true)}, ${timeLabel}`;
+  if (from === to) return text(from, true);
   const sameYear = from.slice(0, 4) === to.slice(0, 4);
   return `${text(from, !sameYear)} – ${text(to, true)}`;
+}
+
+function rangeLabel(start: string, end: string, timeLabel = currentWibTime()) {
+  const { from, to } = orderedSpan(start, end);
+  if (from === to) return `${rangeDateLabel(start, end)}, ${timeLabel}`;
+  return rangeDateLabel(start, end);
 }
 
 function sameTerritoryToken(rowId: string, selectedId: string, toBps: (value?: string) => string) {
@@ -1108,15 +1114,8 @@ export const PetaFullModule: React.FC = () => {
             </div>
           </button>
 
-          {/* Waktu Pemantauan */}
-          <DateRangeControl
-            start={rangeStart}
-            end={rangeEnd}
-            onChange={(start, end) => {
-              setRangeStart(start);
-              setRangeEnd(end);
-            }}
-          />
+          {/* Jam Real-Time WIB */}
+          <WibClockPill />
 
           {/* Pengaturan Font & Header (SuperAdmin) */}
           <div className="relative z-[1150] flex items-center gap-1.5">
@@ -1458,7 +1457,7 @@ export const PetaFullModule: React.FC = () => {
               </span>
             </div>
 
-            {/* Filter Periode (Harian / Bulanan / Tahunan) & Layar penuh */}
+            {/* Filter Periode (Harian / Bulanan / Tahunan), Tanggal & Layar penuh */}
             <div className="flex flex-wrap items-center justify-end gap-1.5 sm:col-span-2 lg:col-span-1">
               <div className="relative flex items-center">
                 <svg
@@ -1486,6 +1485,14 @@ export const PetaFullModule: React.FC = () => {
                 </select>
                 <span className="pointer-events-none absolute right-2.5 text-[11px] text-[#9dd4ff]">▾</span>
               </div>
+              <DateRangeControl
+                start={rangeStart}
+                end={rangeEnd}
+                onChange={(start, end) => {
+                  setRangeStart(start);
+                  setRangeEnd(end);
+                }}
+              />
               <button
                 type="button"
                 onClick={toggleMapFull}
@@ -1887,6 +1894,38 @@ function FilterOption({ label, onClick }: { label: string; onClick: () => void }
   );
 }
 
+function WibClockPill() {
+  const [nowTime, setNowTime] = useState(() => currentWibTime());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTime(currentWibTime()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div
+      className="flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 2xl:h-[40px]"
+      title="Waktu Indonesia Barat (WIB)"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4 shrink-0 text-[#7dd3fc]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <polyline points="12 7 12 12 15.5 14" />
+      </svg>
+      <span className="whitespace-nowrap text-[12px] font-bold tabular-nums text-[#f5f8ff] 2xl:text-[13.5px]">
+        {nowTime}
+      </span>
+    </div>
+  );
+}
+
 const RANGE_WEEKDAYS = ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'];
 
 function DateRangeControl({
@@ -1900,17 +1939,11 @@ function DateRangeControl({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const [nowTime, setNowTime] = useState(() => currentWibTime());
   const [cursor, setCursor] = useState(() => {
     const [year, month] = start.split('-').map(Number);
     return new Date(year || new Date().getFullYear(), (month || 1) - 1, 1);
   });
   const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowTime(currentWibTime()), 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -1942,20 +1975,35 @@ function DateRangeControl({
   };
 
   return (
-    <div className="relative z-50 shrink-0" ref={boxRef} data-node-id="2:28">
+    <div className="relative z-[1050] shrink-0" ref={boxRef} data-node-id="2:28">
       <button
         type="button"
         onClick={() => {
           setDraft('');
           setOpen((value) => !value);
         }}
-        className="flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-2.5 hover:border-[#198cda] 2xl:h-[42px] 2xl:gap-2 2xl:px-3.5"
+        className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] px-2.5 text-[#111920] shadow-sm transition hover:brightness-105 2xl:h-[44px] 2xl:gap-2 2xl:px-3"
         aria-label="Pilih rentang tanggal"
         aria-expanded={open}
       >
-        <img src="/figma-tmc/8a4f3d8c8c399ea7.svg" alt="" className="size-[16px] shrink-0 2xl:size-[19px]" />
-        <span className="whitespace-nowrap text-[12px] font-medium text-[#f5f8ff] 2xl:text-[14px]">{rangeLabel(start, end, nowTime)}</span>
-        <img src="/figma-tmc/68114cd056608c62.svg" alt="" className="size-[12px] shrink-0 2xl:size-[14px]" />
+        <svg
+          viewBox="0 0 24 24"
+          className="size-[15px] shrink-0 text-[#111920] 2xl:size-[17px]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+        <span className="whitespace-nowrap text-[12px] font-bold text-[#111920] 2xl:text-[13.5px]">
+          {rangeDateLabel(start, end)}
+        </span>
+        <span className="text-[10px] font-bold text-[#111920]">▾</span>
       </button>
       {open ? (
         <div
