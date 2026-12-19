@@ -542,13 +542,44 @@ export const TrafficAnalyticsRow: React.FC<{
     };
   }, [smClassification, smSummary, countingRows]);
 
+  const cctvCategoryData = useMemo(() => {
+    let monitoring = 0;
+    let analitik = 0;
+    for (const pin of trafficPins) {
+      if (pin.layer === 'traffic') {
+        analitik += 1;
+      } else {
+        monitoring += 1;
+      }
+    }
+    const total = monitoring + analitik;
+    const denom = Math.max(1, total);
+    return {
+      total,
+      items: [
+        {
+          label: 'CCTV Monitoring',
+          count: monitoring,
+          pct: total > 0 ? Math.round((monitoring / denom) * 100) : 0,
+          color: '#38bdf8',
+        },
+        {
+          label: 'CCTV Analitik',
+          count: analitik,
+          pct: total > 0 ? Math.round((analitik / denom) * 100) : 0,
+          color: '#ffc61b',
+        },
+      ],
+    };
+  }, [trafficPins]);
+
   const donutSegments = useMemo(() => {
     const radius = 54;
     const circumference = 2 * Math.PI * radius;
     let offset = 0;
-    const denom = Math.max(1, vehicleData.total);
-    return vehicleData.items.map((item) => {
-      const length = vehicleData.total > 0 ? (item.count / denom) * circumference : 0;
+    const denom = Math.max(1, cctvCategoryData.total);
+    return cctvCategoryData.items.map((item) => {
+      const length = cctvCategoryData.total > 0 ? (item.count / denom) * circumference : 0;
       const seg = {
         ...item,
         radius,
@@ -559,7 +590,7 @@ export const TrafficAnalyticsRow: React.FC<{
       offset += length;
       return seg;
     });
-  }, [vehicleData]);
+  }, [cctvCategoryData]);
 
   const categoryCards = useMemo(() => {
     return ANALYTICS_CATEGORIES.map((def) => {
@@ -1634,15 +1665,15 @@ export const TrafficAnalyticsRow: React.FC<{
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
-              <span className="max-w-full truncate text-[13px] font-bold tabular-nums xl:text-[15px] 2xl:text-[17px]">{fmtCompact(vehicleData.total)}</span>
+              <span className="max-w-full truncate text-[13px] font-bold tabular-nums xl:text-[15px] 2xl:text-[17px]">{fmtNum(cctvCategoryData.total)}</span>
               <span className="text-[9px] text-[#cfe4ff] 2xl:text-[10.5px]">Total</span>
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 2xl:gap-1" data-node-id="2:306">
-            {vehicleData.items.map((row) => (
-              <div key={row.label} className="flex items-center gap-1 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:gap-1.5 2xl:text-[12.5px]">
-                <img src={row.icon} alt="" className="size-4 shrink-0 object-contain xl:size-[18px] 2xl:size-5" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 2xl:gap-2" data-node-id="2:306">
+            {cctvCategoryData.items.map((row) => (
+              <div key={row.label} className="flex items-center gap-1.5 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:gap-2 2xl:text-[12.5px]">
+                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.color }} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
                   {fmtNum(row.count)} ({row.pct}%)
