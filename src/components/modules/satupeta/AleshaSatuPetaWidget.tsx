@@ -633,8 +633,8 @@ export const AleshaSatuPetaWidget: React.FC<AleshaSatuPetaWidgetProps> = ({
 
   const positionClass =
     mode === 'dual'
-      ? 'fixed bottom-5 right-5 z-[1100]'
-      : 'absolute bottom-4 right-4 z-[1350]';
+      ? 'fixed bottom-5 right-5 z-[1100] flex flex-col items-end'
+      : 'absolute bottom-4 right-4 z-[1350] flex flex-col items-end';
 
   return (
     <>
