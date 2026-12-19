@@ -124,6 +124,7 @@ export const TrafficMonitorSidePanel: React.FC<{
   const [topVolumeOpen, setTopVolumeOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [pickedIdx, setPickedIdx] = useState(0);
+  const [streamStopped, setStreamStopped] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -248,9 +249,40 @@ export const TrafficMonitorSidePanel: React.FC<{
           <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
           <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#f4f8ff] 2xl:text-[17px]">CCTV Live</span>
           <span className="inline-flex shrink-0 items-center gap-1">
-            <span className="size-[8px] rounded-full bg-[#0be977] shadow-[0_0_8px_#0be977] 2xl:size-[9px]" />
-            <span className="text-[12px] font-bold text-[#ffc51b] 2xl:text-[13.5px]">Live</span>
+            <span
+              className={`size-[8px] rounded-full 2xl:size-[9px] ${
+                streamStopped
+                  ? 'bg-[#ff6b64]'
+                  : 'bg-[#0be977] shadow-[0_0_8px_#0be977]'
+              }`}
+            />
+            <span className={`text-[12px] font-bold 2xl:text-[13.5px] ${streamStopped ? 'text-[#ffb3af]' : 'text-[#ffc51b]'}`}>
+              {streamStopped ? 'Berhenti' : 'Live'}
+            </span>
           </span>
+          <button
+            type="button"
+            onClick={() => setStreamStopped((v) => !v)}
+            aria-pressed={streamStopped}
+            aria-label={streamStopped ? 'Putar CCTV Live' : 'Hentikan CCTV Live'}
+            title={streamStopped ? 'Putar kembali siaran CCTV' : 'Hentikan siaran CCTV'}
+            className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
+              streamStopped
+                ? 'border-[#0be977]/70 bg-[#0b3b2e] text-[#6ee7b7] hover:bg-[#0f4d3d]'
+                : 'border-[#ff6b64]/70 bg-[#471622] text-[#ffb3af] hover:bg-[#5e1d2d]'
+            }`}
+          >
+            {streamStopped ? (
+              <svg viewBox="0 0 16 16" className="size-3 shrink-0" fill="currentColor">
+                <polygon points="4 3 13 8 4 13" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 16 16" className="size-3 shrink-0" fill="currentColor">
+                <rect x="3.5" y="3.5" width="9" height="9" rx="1.2" />
+              </svg>
+            )}
+            <span>{streamStopped ? 'Putar' : 'Stop'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setTopVolumeOpen((v) => !v)}
@@ -547,7 +579,21 @@ export const TrafficMonitorSidePanel: React.FC<{
           data-node-id="2:181"
         >
           <div className="relative h-[130px] w-full overflow-hidden bg-[#041124] lg:h-auto lg:min-h-[80px] lg:flex-1">
-            {activeCamera?.url_stream ? (
+            {streamStopped ? (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-3 text-center">
+                <p className="text-[12px] font-medium text-[#b4d6f4]">Siaran CCTV dihentikan</p>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStreamStopped(false);
+                  }}
+                  className="rounded-lg border border-[#0be977]/70 bg-[#0b3b2e] px-3 py-1 text-[11.5px] font-bold text-[#6ee7b7] hover:bg-[#0f4d3d]"
+                >
+                  Putar Ulang
+                </button>
+              </div>
+            ) : activeCamera?.url_stream ? (
               /\/embed\//i.test(activeCamera.url_stream) ? (
                 <iframe
                   src={activeCamera.url_stream}

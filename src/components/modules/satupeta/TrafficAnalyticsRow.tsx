@@ -2008,8 +2008,8 @@ export const TrafficAnalyticsRow: React.FC<{
               </button>
             </div>
 
-            <div className="flex min-h-0 flex-1 items-center justify-center py-1 2xl:py-2">
-              <div className="relative size-[92px] shrink-0 xl:size-[100px] 2xl:size-[116px]">
+            <div className="flex min-h-0 flex-1 flex-wrap items-center justify-between gap-2 py-0.5 sm:flex-nowrap 2xl:gap-2.5 2xl:py-1">
+              <div className="relative size-[70px] shrink-0 xl:size-[76px] 2xl:size-[84px]">
                 <svg viewBox="0 0 112 112" className="size-full -rotate-90">
                   <circle cx="56" cy="56" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
                   {segs.map((seg) => (
@@ -2030,16 +2030,33 @@ export const TrafficAnalyticsRow: React.FC<{
                   <span
                     className={`max-w-full truncate font-bold tabular-nums ${
                       fmtNum(card.total).length >= 6
-                        ? 'text-[12px] xl:text-[13px] 2xl:text-[15px]'
+                        ? 'text-[10.5px] xl:text-[11.5px] 2xl:text-[13px]'
                         : fmtNum(card.total).length >= 4
-                          ? 'text-[14px] xl:text-[15.5px] 2xl:text-[17px]'
-                          : 'text-[16px] xl:text-[18px] 2xl:text-[20px]'
+                          ? 'text-[12px] xl:text-[13.5px] 2xl:text-[15px]'
+                          : 'text-[14px] xl:text-[16px] 2xl:text-[18px]'
                     }`}
                   >
                     {fmtNum(card.total)}
                   </span>
-                  <span className="text-[10px] text-[#cfe4ff] 2xl:text-[11px]">Total</span>
+                  <span className="text-[10px] text-[#cfe4ff] 2xl:text-[10.5px]">Total</span>
                 </div>
+              </div>
+
+              <div className="flex min-w-0 flex-1 flex-col gap-1 2xl:gap-1.5">
+                {[...segs]
+                  .sort((a, b) => b.count - a.count)
+                  .slice(0, 2)
+                  .map((seg) => (
+                    <div key={seg.id} className="flex items-center gap-1.5 text-[11px] text-[#f4f8ff] xl:text-[11.5px] 2xl:text-[12.5px]">
+                      {seg.icon ? (
+                        <img src={seg.icon} alt="" className="size-3.5 shrink-0 object-contain 2xl:size-4" />
+                      ) : null}
+                      <span className="min-w-0 flex-1 truncate">{seg.label}</span>
+                      <span className="shrink-0 font-bold tabular-nums text-[#e6f1ff]">
+                        {fmtNum(seg.count)}
+                      </span>
+                    </div>
+                  ))}
               </div>
             </div>
           </div>

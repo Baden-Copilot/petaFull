@@ -1182,8 +1182,8 @@ export const PetaFullModule: React.FC = () => {
 
   const navTabs = (
     [
-      { id: 'peta', label: 'Peta', show: true },
-      { id: 'laporan', label: 'Laporan', show: true },
+      { id: 'peta', label: 'Peta', show: false },
+      { id: 'laporan', label: 'Laporan', show: false },
       { id: 'cctv', label: 'Input CCTV', show: canAccessCctvCrud },
       { id: 'users', label: 'User', show: canManageUsers },
       { id: 'roles', label: 'Role', show: canManageRoles },
