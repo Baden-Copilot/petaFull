@@ -22,7 +22,7 @@ type Score = { total: number; ops: number };
 export type MapPin = {
   id: string;
   kind: 'cctv' | 'opsdal' | 'cuaca' | 'poi';
-  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'perlambatan' | 'pidana' | 'blackspot' | 'troublespot' | 'poi';
+  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'perlambatan' | 'pidana' | 'blackspot' | 'troublespot' | 'bencana' | 'poi';
   asset: 'cctv' | 'cctv-offline' | 'rutin' | 'kejadian' | 'patroli';
   iconUrl?: string;
   lat: number;
@@ -34,6 +34,9 @@ export type MapPin = {
   status: string;
   place: string;
   streamUrl?: string;
+  imageUrl?: string | null;
+  photos?: Array<{ name: string; url: string }>;
+  metaLines?: Array<{ label: string; value: string }>;
   weatherHtml?: string;
   weatherBadgeBg?: string;
   weatherBadgeBorder?: string;
@@ -328,7 +331,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
         ? 'cuaca'
         : pin.kind === 'poi'
           ? 'poi'
-          : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'perlambatan' || pin.layer === 'pidana' || pin.layer === 'blackspot' || pin.layer === 'troublespot' || pin.asset === 'kejadian'
+          : pin.layer === 'laka' || pin.layer === 'langgar' || pin.layer === 'perlambatan' || pin.layer === 'pidana' || pin.layer === 'blackspot' || pin.layer === 'troublespot' || pin.layer === 'bencana' || pin.asset === 'kejadian'
             ? 'contingency'
             : pin.asset === 'rutin' ? 'rutin' : 'cctv';
       const moduleLabel = isWeather ? 'Cuaca' : moduleKey === 'poi' ? 'Lokasi POI' : moduleKey === 'contingency' ? 'Gangguan' : moduleKey === 'rutin' ? 'Giat Rutin' : 'CCTV';
@@ -359,6 +362,23 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       const cameraId = pin.kind === 'cctv' && pin.id.startsWith('cctv-') ? pin.id.slice(5) : '';
       const cleanPlace = pin.place && !/^indstream$/i.test(pin.place.trim()) ? pin.place : '';
       const hideKicker = pin.kind === 'cctv' && /cctv\s+streaming/i.test(pin.kicker || '');
+      const photoList = (pin.photos && pin.photos.length > 0)
+        ? pin.photos.filter((p) => Boolean(p?.url))
+        : (pin.imageUrl ? [{ name: pin.title, url: pin.imageUrl }] : []);
+      const metaHtml = (pin.metaLines && pin.metaLines.length > 0)
+        ? `<div style="margin-top:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:6px 8px;border-radius:8px;background:rgba(7,33,77,0.75);border:1px solid rgba(21,148,230,0.28);font-size:11px;">${pin.metaLines
+            .filter((m) => m.value)
+            .map((m) => `<div style="min-width:0;"><div style="color:#9dd4ff;font-size:9.5px;text-transform:uppercase;letter-spacing:0.04em;">${esc(m.label)}</div><div style="color:#f4f8ff;font-weight:600;word-break:break-word;">${esc(m.value)}</div></div>`)
+            .join('')}</div>`
+        : '';
+      const photosHtml = photoList.length > 0
+        ? `<div style="margin-top:8px;display:grid;grid-template-columns:${photoList.length > 1 ? 'repeat(2,minmax(0,1fr))' : '1fr'};gap:6px;">${photoList
+            .slice(0, 3)
+            .map(
+              (p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" style="display:block;overflow:hidden;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:#021024;"><img src="${esc(p.url)}" alt="${esc(p.name || pin.title)}" loading="lazy" style="width:100%;height:${photoList.length > 1 ? '92px' : '148px'};object-fit:cover;display:block;" onerror="this.parentElement.style.display='none'" /></a>`,
+            )
+            .join('')}</div>`
+        : '';
       marker.bindPopup(
         isWeather && pin.weatherHtml
           ? `<div class="cctv-pop" style="padding:2px;">${pin.weatherHtml}</div>`
@@ -373,6 +393,8 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
             <span>${esc(pin.detail)}</span>
             ${cleanPlace ? `<span style="opacity:0.75;font-size:11px;">${esc(cleanPlace)}</span>` : ''}
           </div>
+          ${metaHtml}
+          ${photosHtml}
           ${cameraId ? cctvModeButtons() : ''}
           ${editButton}
         </div>

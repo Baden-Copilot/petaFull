@@ -45,6 +45,7 @@ const TRAFFIC_MODAL_LAYERS: Record<string, boolean> = {
   pidana: false,
   blackspot: false,
   troublespot: false,
+  bencana: false,
 };
 
 const CATEGORY_MODAL_LAYERS: Record<string, boolean> = {
@@ -55,6 +56,7 @@ const CATEGORY_MODAL_LAYERS: Record<string, boolean> = {
   pidana: true,
   blackspot: true,
   troublespot: true,
+  bencana: true,
 };
 
 type SeriesPoint = {
@@ -197,6 +199,7 @@ export type GangguanBreakdown = {
   pidana: number;
   blackspot: number;
   troublespot: number;
+  bencana?: number;
 };
 
 export const TrafficAnalyticsRow: React.FC<{
@@ -238,7 +241,7 @@ export const TrafficAnalyticsRow: React.FC<{
   trendPoints,
   smClassification,
   smSummary,
-  gangguanCounts = { laka: 0, langgar: 0, perlambatan: 0, pidana: 0, blackspot: 0, troublespot: 0 },
+  gangguanCounts = { laka: 0, langgar: 0, perlambatan: 0, pidana: 0, blackspot: 0, troublespot: 0, bencana: 0 },
   categoryItems,
   mapPoldaId = '',
   mapPolresId = '',
@@ -273,9 +276,6 @@ export const TrafficAnalyticsRow: React.FC<{
       setSelectedCctvLoading(false);
       return;
     }
-    const cameraId = selectedTrafficPin
-      ? (selectedTrafficPin.id.startsWith('cctv-') ? selectedTrafficPin.id.slice(5) : selectedTrafficPin.id)
-      : '';
     const namaCctv = selectedTrafficPin
       ? selectedTrafficPin.title.trim()
       : Array.from(
@@ -286,14 +286,15 @@ export const TrafficAnalyticsRow: React.FC<{
               .filter(Boolean),
           ),
         ).join(',');
-    if (!cameraId && !namaCctv) return;
+    if (!namaCctv) return;
     let cancelled = false;
     setSelectedCctvLoading(true);
     const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
     void api
       .smConnectTraffic({
-        stream_id: cameraId || undefined,
-        nama_cctv: namaCctv || undefined,
+        nama_cctv: namaCctv,
+        provinsi: mapPoldaId || undefined,
+        kab_kota: mapPolresId || undefined,
         time_window: timeWindow,
         start_date: from || undefined,
         end_date: to || undefined,
@@ -313,7 +314,7 @@ export const TrafficAnalyticsRow: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [chartFull, selectedTrafficPin, selectedTrafficCluster, timeWindow, rangeStart, rangeEnd]);
+  }, [chartFull, selectedTrafficPin, selectedTrafficCluster, timeWindow, rangeStart, rangeEnd, mapPoldaId, mapPolresId]);
 
   const handleSelectTrafficPin = useMemo(
     () => (pin: MapPin) => {

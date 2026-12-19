@@ -14,6 +14,10 @@ export type CategoryLocationItem = {
   lat: number | null;
   lng: number | null;
   iconUrl: string;
+  detail?: string;
+  imageUrl?: string | null;
+  photos?: Array<{ name: string; url: string }>;
+  metaLines?: Array<{ label: string; value: string }>;
 };
 
 export type CategorySubDef = {
@@ -72,6 +76,7 @@ export const ANALYTICS_CATEGORIES: CategoryGroupDef[] = [
       { id: 'pidana', label: 'Rawan T.Pidana', color: '#a855f7', defaultIcon: '/map-pins/kejadian.png' },
       { id: 'blackspot', label: 'Black Spot', color: '#ef4444', defaultIcon: '/map-pins/kejadian.png' },
       { id: 'troublespot', label: 'Trouble Spot', color: '#38bdf8', defaultIcon: '/map-pins/kejadian.png' },
+      { id: 'bencana', label: 'Rawan Bencana', color: '#14b8a6', defaultIcon: '/map-pins/kejadian.png' },
     ],
   },
 ];
@@ -110,9 +115,12 @@ export function toCategoryMapPin(item: CategoryLocationItem): MapPin | null {
     lat: item.lat,
     lng: item.lng,
     title: item.name,
-    detail: item.subLabel,
+    detail: item.detail || item.subLabel,
     kicker: item.subLabel,
     status: item.status || 'Aktif',
     place: item.area || `${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}`,
+    imageUrl: item.imageUrl || null,
+    photos: item.photos,
+    metaLines: item.metaLines,
   };
 }

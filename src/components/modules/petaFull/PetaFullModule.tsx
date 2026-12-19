@@ -198,6 +198,7 @@ export const PetaFullModule: React.FC = () => {
     pidana: true,
     blackspot: true,
     troublespot: true,
+    bencana: true,
   });
   const [showLayers, setShowLayers] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -293,14 +294,11 @@ export const PetaFullModule: React.FC = () => {
   );
   const [rangeStart, setRangeStart] = useState(todayIso);
   const [rangeEnd, setRangeEnd] = useState(todayIso);
-  const [selectedClusterNamaCctv, setSelectedClusterNamaCctv] = useState('');
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
+  const [smGangguan, setSmGangguan] = useState<Awaited<ReturnType<typeof api.smConnectGangguan>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
 
-  useEffect(() => {
-    setSelectedClusterNamaCctv('');
-  }, [activePoldaId, activePolresId]);
-
+  // Default traffic view: tanpa filter nama_cctv, selalu mengikuti filter wilayah / sesi user & hirarki
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
@@ -316,7 +314,6 @@ export const PetaFullModule: React.FC = () => {
           time_window: timeWindow,
           provinsi: activePoldaId,
           kab_kota: activePolresId,
-          nama_cctv: selectedClusterNamaCctv || undefined,
         });
         if (!cancelled && data) {
           setSmTraffic(data);
@@ -329,12 +326,34 @@ export const PetaFullModule: React.FC = () => {
     void fetchTraffic();
     const timer = window.setInterval(() => {
       void fetchTraffic();
-    }, 5000);
+    }, 15000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId, selectedClusterNamaCctv]);
+  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
+
+  // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai wilayah / sesi user
+  useEffect(() => {
+    let cancelled = false;
+    const fetchGangguan = async () => {
+      const data = await api.smConnectGangguan({
+        provinsi: activePoldaId,
+        kab_kota: activePolresId,
+      });
+      if (!cancelled && data) {
+        setSmGangguan(data);
+      }
+    };
+    void fetchGangguan();
+    const timer = window.setInterval(() => {
+      void fetchGangguan();
+    }, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activePoldaId, activePolresId]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {
@@ -572,51 +591,91 @@ export const PetaFullModule: React.FC = () => {
       });
     });
 
-    contigencyList.forEach((row) => {
-      if (!inDateRange(row.tanggal, rangeStart, rangeEnd) || !inside(row.id_daerah, row.id_wilayah)) return;
-      const gps = placeRecordGps(row, polresList, poldaList);
-      pushGangguan(
-        `ctg-${row.id_contigency}`,
-        `${row.jeniscontigency || ''} ${row.uraian || ''}`,
-        gps,
-        row.jeniscontigency || 'Gangguan',
-        row.lokasi || 'Tanpa lokasi',
-        row.status_opsdal || 'Pending',
-        shortDate(row.tanggal) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
-      );
-    });
+    // Data Gangguan utama dari SM-Connect Gateway (ARSY v2 DB reports + report_photos)
+    const arsyGangguanItems = smGangguan?.items || [];
+    if (arsyGangguanItems.length > 0) {
+      arsyGangguanItems.forEach((row) => {
+        if (row.lat == null || row.lng == null || !Number.isFinite(row.lat) || !Number.isFinite(row.lng)) return;
+        const layer = (GANGGUAN_LAYERS.some((g) => g.id === row.sub_id)
+          ? row.sub_id
+          : gangguanMapLayer(`${row.rawan} ${row.faktor} ${row.penyebab}`)) || 'troublespot';
+        const areaText = [row.polres, row.polda].filter(Boolean).join(' · ');
+        const metaLines: Array<{ label: string; value: string }> = [
+          { label: 'Wilayah', value: areaText || row.kota || 'Nasional' },
+          { label: 'Tingkat', value: row.tingkat_label || row.tingkat || '-' },
+          { label: 'Faktor', value: row.faktor || '-' },
+          { label: 'Penyebab', value: row.penyebab || '-' },
+        ];
+        if (row.kegiatan_date) {
+          metaLines.push({ label: 'Tanggal', value: row.kegiatan_date });
+        }
+        if (row.giat) {
+          metaLines.push({ label: 'Giat', value: row.giat });
+        }
+        pins.push({
+          id: `arsy-ggn-${row.id}`,
+          kind: 'opsdal',
+          layer: layer as MapPin['layer'],
+          asset: 'kejadian',
+          lat: row.lat,
+          lng: row.lng,
+          title: row.road || row.rawan || row.sub_label || 'Titik Gangguan',
+          detail: row.detail || [row.faktor, row.penyebab].filter(Boolean).join(' — ') || row.sub_label,
+          kicker: row.sub_label || row.rawan || 'Gangguan',
+          status: row.tingkat_label || row.tingkat || 'Aktif',
+          place: areaText || row.coord || `${row.lat.toFixed(5)}, ${row.lng.toFixed(5)}`,
+          imageUrl: row.image_url || null,
+          photos: row.photos || [],
+          metaLines,
+        });
+      });
+    } else {
+      contigencyList.forEach((row) => {
+        if (!inDateRange(row.tanggal, rangeStart, rangeEnd) || !inside(row.id_daerah, row.id_wilayah)) return;
+        const gps = placeRecordGps(row, polresList, poldaList);
+        pushGangguan(
+          `ctg-${row.id_contigency}`,
+          `${row.jeniscontigency || ''} ${row.uraian || ''}`,
+          gps,
+          row.jeniscontigency || 'Gangguan',
+          row.lokasi || 'Tanpa lokasi',
+          row.status_opsdal || 'Pending',
+          shortDate(row.tanggal) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
+        );
+      });
 
-    patroliCctvList.forEach((row) => {
-      if (!inDateRange(row.tanggal, rangeStart, rangeEnd) || !inside(row.id_daerah, row.id_wilayah)) return;
-      const gps = placeRecordGps(row, polresList, poldaList);
-      pushGangguan(
-        `ptr-${row.id_patrolicctv}`,
-        `${row.kategori_kejadian || ''} ${row.peristiwa || ''}`,
-        gps,
-        row.peristiwa || row.kategori_kejadian || 'Gangguan',
-        row.lokasi || row.nama_titik || 'Tanpa lokasi',
-        row.tindak_lanjut || 'Patroli',
-        shortDate(row.tanggal) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
-      );
-    });
+      patroliCctvList.forEach((row) => {
+        if (!inDateRange(row.tanggal, rangeStart, rangeEnd) || !inside(row.id_daerah, row.id_wilayah)) return;
+        const gps = placeRecordGps(row, polresList, poldaList);
+        pushGangguan(
+          `ptr-${row.id_patrolicctv}`,
+          `${row.kategori_kejadian || ''} ${row.peristiwa || ''}`,
+          gps,
+          row.peristiwa || row.kategori_kejadian || 'Gangguan',
+          row.lokasi || row.nama_titik || 'Tanpa lokasi',
+          row.tindak_lanjut || 'Patroli',
+          shortDate(row.tanggal) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
+        );
+      });
 
-    gangguanJalanList.forEach((row) => {
-      if (row.tanggal_mulai && !inDateRange(row.tanggal_mulai, rangeStart, rangeEnd)) return;
-      if (!inside(row.id_daerah, row.id_wilayah)) return;
-      const gps = placeRecordGps(row, polresList, poldaList);
-      pushGangguan(
-        `ggn-${row.id_datagangguan}`,
-        `${row.jenis_gangguan || ''} ${row.faktor || ''} ${row.penyebab || ''} ${row.dampak || ''}`,
-        gps,
-        row.jenis_gangguan || row.namajalan || 'Gangguan jalan',
-        row.namajalan || row.dampak || 'Tanpa lokasi',
-        row.status || 'Aktif',
-        shortDate(row.tanggal_mulai) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
-      );
-    });
+      gangguanJalanList.forEach((row) => {
+        if (row.tanggal_mulai && !inDateRange(row.tanggal_mulai, rangeStart, rangeEnd)) return;
+        if (!inside(row.id_daerah, row.id_wilayah)) return;
+        const gps = placeRecordGps(row, polresList, poldaList);
+        pushGangguan(
+          `ggn-${row.id_datagangguan}`,
+          `${row.jenis_gangguan || ''} ${row.faktor || ''} ${row.penyebab || ''} ${row.dampak || ''}`,
+          gps,
+          row.jenis_gangguan || row.namajalan || 'Gangguan jalan',
+          row.namajalan || row.dampak || 'Tanpa lokasi',
+          row.status || 'Aktif',
+          shortDate(row.tanggal_mulai) || (gps ? `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : ''),
+        );
+      });
+    }
 
     return pins;
-  }, [cctvList, contigencyList, patroliCctvList, gangguanJalanList, activePoldaId, activePolresId, poldaList, polresList, rangeStart, rangeEnd]);
+  }, [cctvList, smGangguan, contigencyList, patroliCctvList, gangguanJalanList, activePoldaId, activePolresId, poldaList, polresList, rangeStart, rangeEnd]);
 
   const weatherOffsetHours = WEATHER_OFFSETS[weatherOffsetIdx] ?? 0;
 
@@ -773,7 +832,7 @@ export const PetaFullModule: React.FC = () => {
       });
     });
 
-    // 3. Data Gangguan dari mapPins opsdal (sudah terfilter tanggal & wilayah)
+    // 3. Data Gangguan dari mapPins opsdal (sudah terfilter wilayah dari ARSY SM-Connect / fallback)
     mapPins.forEach((pin) => {
       if (pin.kind !== 'opsdal' || !pin.layer) return;
       const subId = pin.layer;
@@ -783,11 +842,15 @@ export const PetaFullModule: React.FC = () => {
         subId,
         subLabel: subLabelOf('gangguan', subId),
         name: pin.title,
-        area: pin.detail || pin.place,
+        area: pin.place || pin.detail,
         status: pin.status,
         lat: pin.lat,
         lng: pin.lng,
         iconUrl: '/map-pins/kejadian.png',
+        detail: pin.detail,
+        imageUrl: pin.imageUrl || null,
+        photos: pin.photos,
+        metaLines: pin.metaLines,
       });
     });
 
@@ -1358,17 +1421,6 @@ export const PetaFullModule: React.FC = () => {
                   >
                     Keluar (Logout SSO)
                   </button>
-                  {selectedClusterNamaCctv ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedClusterNamaCctv('')}
-                      title="Reset filter klaster CCTV"
-                      className="flex h-[38px] items-center gap-1.5 rounded-[10px] border border-[#ffc61b]/70 bg-[#041531]/95 px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg backdrop-blur-sm hover:bg-[#0b2c63]"
-                    >
-                      <span className="max-w-[180px] truncate">Klaster: {selectedClusterNamaCctv}</span>
-                      <span>✕</span>
-                    </button>
-                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -1533,19 +1585,6 @@ export const PetaFullModule: React.FC = () => {
                 layers={layers}
                 showBoundaryFill={showBoundaryFill}
                 onMoveCctv={canEditCctv ? updateCctvPoint : undefined}
-                onSelectCluster={(clusterPins) => {
-                  const cctvNames = Array.from(
-                    new Set(
-                      clusterPins
-                        .filter((p) => p.kind === 'cctv')
-                        .map((p) => p.title.trim())
-                        .filter(Boolean),
-                    ),
-                  );
-                  if (cctvNames.length > 0) {
-                    setSelectedClusterNamaCctv(cctvNames.join(','));
-                  }
-                }}
                 basemap={mapBasemap}
               />
 
@@ -1571,17 +1610,6 @@ export const PetaFullModule: React.FC = () => {
                       <polyline points="2 12 12 17 22 12" />
                     </svg>
                   </button>
-                  {selectedClusterNamaCctv ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedClusterNamaCctv('')}
-                      title="Reset filter klaster CCTV"
-                      className="flex h-[38px] items-center gap-1.5 rounded-[10px] border border-[#ffc61b]/70 bg-[#041531]/95 px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg backdrop-blur-sm hover:bg-[#0b2c63]"
-                    >
-                      <span className="max-w-[180px] truncate">Klaster: {selectedClusterNamaCctv}</span>
-                      <span>✕</span>
-                    </button>
-                  ) : null}
                 </div>
 
                 <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
@@ -1727,12 +1755,13 @@ export const PetaFullModule: React.FC = () => {
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             gangguanCounts={{
-              laka: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
-              langgar: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,
-              perlambatan: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'perlambatan').length,
-              pidana: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'pidana').length,
-              blackspot: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'blackspot').length,
-              troublespot: mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'troublespot').length,
+              laka: smGangguan?.breakdown?.laka ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'laka').length,
+              langgar: smGangguan?.breakdown?.langgar ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'langgar').length,
+              perlambatan: smGangguan?.breakdown?.perlambatan ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'perlambatan').length,
+              pidana: smGangguan?.breakdown?.pidana ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'pidana').length,
+              blackspot: smGangguan?.breakdown?.blackspot ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'blackspot').length,
+              troublespot: smGangguan?.breakdown?.troublespot ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'troublespot').length,
+              bencana: smGangguan?.breakdown?.bencana ?? mapPins.filter((p) => p.kind === 'opsdal' && p.layer === 'bencana').length,
             }}
           />
         </div>
