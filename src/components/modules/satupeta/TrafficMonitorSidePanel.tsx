@@ -1,6 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CctvItem } from '../../../types';
 
+const MAX_CCTV_OPTION_CHARS = 29;
+
+function formatCctvLabel(cam: CctvItem): string {
+  return `${cam.status_cctv ? `[${cam.status_cctv}] ` : ''}${cam.nama_titik || cam.id_datacctv}`;
+}
+
+function truncateCctvLabel(text: string, maxLen = MAX_CCTV_OPTION_CHARS): string {
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, maxLen).trimEnd()}...`;
+}
+
 type CameraZone = 'semua' | 'dalam_kota' | 'batas_kota' | 'obvit' | 'tol' | 'batas_provinsi';
 type CameraDirection = 'semua' | 'IN' | 'OUT';
 type CameraConnection = 'semua' | 'online' | 'offline';
@@ -455,18 +466,14 @@ export const TrafficMonitorSidePanel: React.FC<{
             aria-expanded={dropdownOpen}
             aria-haspopup="listbox"
             aria-label="Pilih CCTV"
-            title={
-              activeCamera
-                ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}`
-                : 'Pilih CCTV'
-            }
+            title={activeCamera ? formatCctvLabel(activeCamera) : 'Pilih CCTV'}
             className="flex h-[30px] w-full min-w-0 items-center justify-between gap-2 rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2.5 text-[12.5px] font-medium text-[#e8f3ff] transition hover:border-[#38bdf8] focus:border-[#ffcc32] focus:outline-none"
           >
             <span className="min-w-0 flex-1 truncate text-left">
               {filteredCameras.length === 0
                 ? 'Tidak ada CCTV di kategori ini'
                 : activeCamera
-                  ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}`
+                  ? truncateCctvLabel(formatCctvLabel(activeCamera))
                   : 'Pilih CCTV'}
             </span>
             <svg
@@ -492,7 +499,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                 <div className="px-2 py-1.5 text-[12px] text-[#8ab4e8]">Tidak ada CCTV di kategori ini</div>
               ) : (
                 filteredCameras.map((cam, idx) => {
-                  const label = `${cam.status_cctv ? `[${cam.status_cctv}] ` : ''}${cam.nama_titik || cam.id_datacctv}`;
+                  const label = formatCctvLabel(cam);
                   const isSelected = activeCamera?.id_datacctv === cam.id_datacctv;
                   return (
                     <button
@@ -512,7 +519,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                           : 'text-[#e8f3ff] hover:bg-[#0e2d5a]'
                       }`}
                     >
-                      {label}
+                      {truncateCctvLabel(label)}
                     </button>
                   );
                 })
