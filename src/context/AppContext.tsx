@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { io, type Socket } from 'socket.io-client';
 import { api, getAuthToken, setAuthToken, type SmLiteUserRaw } from '../api/client';
 import { INDONESIA_PROVINCES, INDONESIA_REGENCIES } from '../data/indonesiaRegion';
-import { registerSotkMasterNames, stripKabupaten, stripPolda } from '../data/regionMaster';
+import { bpsDaerahFor, bpsWilayahFor, registerSotkMasterNames, stripKabupaten, stripPolda } from '../data/regionMaster';
 import {
   flowFromSnapshot,
   mergeCountingRows,
@@ -332,10 +332,26 @@ const AppContext = createContext<AppContextValue | null>(null);
 function mapSmLiteUser(raw: SmLiteUserRaw): UserItem {
   const roleName = String(raw.role_name || 'Operator').trim();
   const roleKey = roleName.toLowerCase().replace(/[\s_-]+/g, '');
-  const wilayah = raw.wilayah ? String(raw.wilayah) : undefined;
-  const daerah = raw.daerah ? String(raw.daerah) : undefined;
-  const hasWilayah = Boolean(wilayah && !/^(semua|all|0|00|null|-)$/i.test(wilayah));
-  const hasDaerah = Boolean(daerah && !/^(semua|all|0|00|null|-)$/i.test(daerah));
+  const emptyToken = (v?: string) => !v || /^(semua|all|0|00|null|-)$/i.test(v.trim());
+  const rawWilayah = raw.wilayah ? String(raw.wilayah).trim() : '';
+  const rawDaerah = raw.daerah ? String(raw.daerah).trim() : '';
+  const rawWilayahName = raw.wilayah_name ? String(raw.wilayah_name).trim() : '';
+  const rawDaerahName = raw.daerah_name ? String(raw.daerah_name).trim() : '';
+
+  const wilayah = !emptyToken(rawWilayah)
+    ? rawWilayah
+    : rawWilayahName && !emptyToken(rawWilayahName)
+      ? bpsWilayahFor(rawWilayahName) || rawWilayahName
+      : undefined;
+  const derivedProvinceFromWilayah = wilayah ? bpsWilayahFor(wilayah).slice(0, 2) : '';
+  const daerah = !emptyToken(rawDaerah)
+    ? rawDaerah
+    : rawDaerahName && !emptyToken(rawDaerahName)
+      ? bpsDaerahFor(rawDaerahName) || rawDaerahName
+      : derivedProvinceFromWilayah || undefined;
+
+  const hasWilayah = Boolean(wilayah && !emptyToken(wilayah));
+  const hasDaerah = Boolean(daerah && !emptyToken(daerah));
   // Ikuti plafon role SM-Lite:
   // SuperAdmin / Executive1 → nasional | AdminPolda / Executive2 → provinsi | AdminPolres / Executive3 / Operator → kab_kota
   const level =
@@ -363,6 +379,8 @@ function mapSmLiteUser(raw: SmLiteUserRaw): UserItem {
     level,
     daerah,
     wilayah,
+    daerah_name: rawDaerahName || undefined,
+    wilayah_name: rawWilayahName || undefined,
     status: raw.account_status === 'inactive' || raw.account_status === 'blocked' ? 'nonaktif' : 'aktif',
   };
 }

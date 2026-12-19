@@ -241,6 +241,23 @@ export const PetaFullModule: React.FC = () => {
   const geo = getGeoLevel(currentUser, roleList);
   const lockProvince = geo !== 'nasional';
   const lockRegency = geo === 'kab_kota';
+
+  const derivedDaerah = useMemo(() => {
+    const rawDaerah = (currentUser.daerah || '').trim();
+    if (rawDaerah && !/^(semua|all|0|00|null|-)$/i.test(rawDaerah)) return rawDaerah;
+    const rawWilayah = (currentUser.wilayah || '').trim();
+    if (rawWilayah && !/^(semua|all|0|00|null|-)$/i.test(rawWilayah)) {
+      const regBps = bpsWilayahFor(rawWilayah);
+      if (regBps.length >= 2) return regBps.slice(0, 2);
+      const polres = polresList.find((r) => sameTerritoryToken(r.id_polres, rawWilayah, bpsWilayahFor));
+      if (polres?.id_polda) return polres.id_polda;
+    }
+    return '';
+  }, [currentUser.daerah, currentUser.wilayah, polresList]);
+
+  const activePoldaId = lockProvince && derivedDaerah ? derivedDaerah : poldaId;
+  const activePolresId = lockRegency && currentUser.wilayah ? currentUser.wilayah : polresId;
+
   const canCreateCctv = hasPermission(currentUser, roleList, 'cctv:create');
   const canEditCctv = hasPermission(currentUser, roleList, 'cctv:edit');
   const canDeleteCctv = hasPermission(currentUser, roleList, 'cctv:delete');
@@ -268,8 +285,8 @@ export const PetaFullModule: React.FC = () => {
           start_date: from,
           end_date: to,
           time_window: timeWindow,
-          provinsi: poldaId,
-          kab_kota: polresId,
+          provinsi: activePoldaId,
+          kab_kota: activePolresId,
         });
         if (!cancelled && data) {
           setSmTraffic(data);
@@ -287,11 +304,11 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, poldaId, polresId]);
+  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
 
   useEffect(() => {
-    if (lockProvince && currentUser.daerah) {
-      setPoldaId(currentUser.daerah);
+    if (lockProvince && derivedDaerah) {
+      setPoldaId(derivedDaerah);
     } else if (!lockProvince) {
       setPoldaId('semua');
     }
@@ -300,7 +317,7 @@ export const PetaFullModule: React.FC = () => {
     } else if (!lockRegency) {
       setPolresId('semua');
     }
-  }, [lockProvince, lockRegency, currentUser.id, currentUser.daerah, currentUser.wilayah]);
+  }, [lockProvince, lockRegency, currentUser.id, derivedDaerah, currentUser.wilayah]);
 
   useEffect(() => {
     if (activeTab === 'cctv' && !canAccessCctvCrud) setActiveTab('peta');
@@ -370,10 +387,14 @@ export const PetaFullModule: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const matchedPolres = polresId !== 'semua' ? polresList.find((r) => r.id_polres === polresId) : undefined;
-    const matchedPolda = poldaId !== 'semua' ? poldaList.find((r) => r.id_polda === poldaId) : undefined;
-    const lat = Number(matchedPolres?.lat ?? matchedPolda?.lat) || -6.2088;
-    const lng = Number(matchedPolres?.lng ?? matchedPolda?.lng) || 106.8456;
+    const matchedPolresRow = activePolresId !== 'semua'
+      ? polresList.find((r) => sameTerritoryToken(r.id_polres, activePolresId, bpsWilayahFor))
+      : undefined;
+    const matchedPoldaRow = activePoldaId !== 'semua'
+      ? poldaList.find((r) => sameTerritoryToken(r.id_polda, activePoldaId, bpsDaerahFor))
+      : undefined;
+    const lat = Number(matchedPolresRow?.lat ?? matchedPoldaRow?.lat) || -6.2088;
+    const lng = Number(matchedPolresRow?.lng ?? matchedPoldaRow?.lng) || 106.8456;
     fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`,
     )
@@ -390,7 +411,7 @@ export const PetaFullModule: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [poldaId, polresId, poldaList, polresList]);
+  }, [activePoldaId, activePolresId, poldaList, polresList]);
 
   useEffect(() => {
     if (!weatherMode) {
@@ -399,16 +420,16 @@ export const PetaFullModule: React.FC = () => {
     }
     let cancelled = false;
     const points: WeatherPointInput[] = [];
-    if (polresId !== 'semua') {
-      const target = polresList.find((r) => r.id_polres === polresId);
+    if (activePolresId !== 'semua') {
+      const target = polresList.find((r) => sameTerritoryToken(r.id_polres, activePolresId, bpsWilayahFor));
       const lat = Number(target?.lat);
       const lng = Number(target?.lng);
       if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
         points.push({ id: target!.id_polres, name: target!.kabupaten_kota || target!.nama_polres, lat, lng });
       }
-    } else if (poldaId !== 'semua') {
+    } else if (activePoldaId !== 'semua') {
       polresList
-        .filter((r) => r.id_polda === poldaId)
+        .filter((r) => sameTerritoryToken(r.id_polda, activePoldaId, bpsDaerahFor))
         .forEach((r) => {
           const lat = Number(r.lat);
           const lng = Number(r.lng);
@@ -417,7 +438,7 @@ export const PetaFullModule: React.FC = () => {
           }
         });
       if (points.length === 0) {
-        const prov = poldaList.find((p) => p.id_polda === poldaId);
+        const prov = poldaList.find((p) => sameTerritoryToken(p.id_polda, activePoldaId, bpsDaerahFor));
         const lat = Number(prov?.lat);
         const lng = Number(prov?.lng);
         if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
@@ -433,7 +454,7 @@ export const PetaFullModule: React.FC = () => {
         }
       });
     }
-    const targetPoints = points.length >= 3 || poldaId !== 'semua' ? points : INDONESIA_WEATHER_POINTS;
+    const targetPoints = points.length >= 3 || activePoldaId !== 'semua' ? points : INDONESIA_WEATHER_POINTS;
     setWeatherLoading(true);
     void fetchBatchWeatherForecast(targetPoints.length > 0 ? targetPoints : INDONESIA_WEATHER_POINTS)
       .then((data) => {
@@ -448,7 +469,7 @@ export const PetaFullModule: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [weatherMode, poldaId, polresId, poldaList, polresList]);
+  }, [weatherMode, activePoldaId, activePolresId, poldaList, polresList]);
 
   useEffect(() => {
     if (!weatherMode || !weatherPlaying) return;
@@ -479,8 +500,8 @@ export const PetaFullModule: React.FC = () => {
     const inside = (daerah?: string, wilayah?: string) =>
       inDashboardTerritory(
         { id_daerah: daerah ? String(daerah) : '', id_wilayah: wilayah ? String(wilayah) : '' },
-        poldaId,
-        polresId,
+        activePoldaId,
+        activePolresId,
       );
 
     const pushGangguan = (
@@ -575,7 +596,7 @@ export const PetaFullModule: React.FC = () => {
     });
 
     return pins;
-  }, [cctvList, contigencyList, patroliCctvList, gangguanJalanList, poldaId, polresId, poldaList, polresList, rangeStart, rangeEnd]);
+  }, [cctvList, contigencyList, patroliCctvList, gangguanJalanList, activePoldaId, activePolresId, poldaList, polresList, rangeStart, rangeEnd]);
 
   const weatherOffsetHours = WEATHER_OFFSETS[weatherOffsetIdx] ?? 0;
 
@@ -626,9 +647,6 @@ export const PetaFullModule: React.FC = () => {
     return score;
   }, []);
 
-  const activePoldaId = lockProvince && currentUser.daerah ? currentUser.daerah : poldaId;
-  const activePolresId = lockRegency && currentUser.wilayah ? currentUser.wilayah : polresId;
-
   const matchedPolda = useMemo(() => {
     if (activePoldaId === 'semua' || !activePoldaId) return undefined;
     const token = activePoldaId.trim().toLowerCase();
@@ -657,8 +675,9 @@ export const PetaFullModule: React.FC = () => {
     const bps = bpsDaerahFor(activePoldaId);
     const geoProv = INDONESIA_PROVINCES.find((p) => p.id === bps || p.id === activePoldaId);
     if (geoProv) return geoProv.name;
+    if (lockProvince && currentUser.daerah_name) return currentUser.daerah_name;
     return activePoldaId;
-  }, [activePoldaId, matchedPolda]);
+  }, [activePoldaId, matchedPolda, lockProvince, currentUser.daerah_name]);
 
   const kabOptions = polresList
     .filter(
@@ -677,8 +696,9 @@ export const PetaFullModule: React.FC = () => {
     const bps = bpsWilayahFor(activePolresId);
     const geoReg = INDONESIA_REGENCIES.find((r) => r.id === bps || r.id === activePolresId);
     if (geoReg) return geoReg.name;
+    if (lockRegency && currentUser.wilayah_name) return currentUser.wilayah_name;
     return activePolresId;
-  }, [activePolresId, matchedPolres]);
+  }, [activePolresId, matchedPolres, lockRegency, currentUser.wilayah_name]);
 
   const provinsiOptions = poldaList
     .slice()
@@ -762,7 +782,7 @@ export const PetaFullModule: React.FC = () => {
       perMinPct: calcPct(currAvg / minutes, prevAvg / minutes),
     };
   }, [smTraffic, effectiveCountingRows, timeWindow, liveDelta]);
-  const areaShort = poldaId === 'semua' ? 'Nasional' : provinsiName;
+  const areaShort = activePoldaId === 'semua' ? 'Nasional' : provinsiName;
 
   const navTabs = (
     [
@@ -1261,8 +1281,8 @@ export const PetaFullModule: React.FC = () => {
               ) : null}
               <CommandOsmMap
                 ref={mapHandle}
-                poldaId={lockProvince && currentUser.daerah ? currentUser.daerah : poldaId === 'semua' ? '' : poldaId}
-                polresId={lockRegency && currentUser.wilayah ? currentUser.wilayah : polresId === 'semua' ? '' : polresId}
+                poldaId={activePoldaId === 'semua' ? '' : activePoldaId}
+                polresId={activePolresId === 'semua' ? '' : activePolresId}
                 riskByProvince={riskByProvince}
                 pins={combinedMapPins}
                 layers={layers}

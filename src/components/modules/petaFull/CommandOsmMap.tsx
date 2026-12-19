@@ -202,8 +202,8 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
     if (!group) return;
     group.clearLayers();
     const { poldaId: provinceToken, polresId: regencyToken } = scopeRef.current;
-    const provinceBps = bpsDaerahFor(provinceToken);
     const regencyBps = bpsWilayahFor(regencyToken);
+    const provinceBps = bpsDaerahFor(provinceToken) || (regencyBps.length >= 2 ? regencyBps.slice(0, 2) : '');
     const scores = riskRef.current;
 
     const scoreFor = (id: string) => {

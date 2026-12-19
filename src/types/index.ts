@@ -69,6 +69,8 @@ export interface UserItem {
   level?: GeoLevel | string;
   daerah?: string;
   wilayah?: string;
+  daerah_name?: string;
+  wilayah_name?: string;
   status?: 'aktif' | 'nonaktif';
   created_at?: string;
 }
