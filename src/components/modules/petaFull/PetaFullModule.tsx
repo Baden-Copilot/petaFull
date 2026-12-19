@@ -1942,7 +1942,7 @@ export const PetaFullModule: React.FC = () => {
                   <div className="my-1.5 h-px w-full bg-[#5784af]/60" />
                   <div className="flex flex-col gap-1">
                     <LayerToggle
-                      label="Peta Traffic"
+                      label="Peta CCTV"
                       on={trafficPicked === 2}
                       mixed={trafficPicked === 1}
                       onClick={() => {

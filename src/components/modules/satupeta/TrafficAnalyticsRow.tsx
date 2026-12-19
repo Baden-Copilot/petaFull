@@ -869,7 +869,7 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
                 <div className="min-w-0">
                   <h3 id="traffic-chart-modal-title" className="truncate text-lg font-bold text-[#f4f8ff] sm:text-xl">
-                    Rincian Peta Traffic &amp; Trend Arus Kendaraan
+                    Rincian Peta CCTV &amp; Trend Arus Kendaraan
                   </h3>
                   <p className="truncate text-xs text-[#9dd4ff]">
                     {selectedTrafficPin
@@ -1539,7 +1539,7 @@ export const TrafficAnalyticsRow: React.FC<{
           <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
             <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[18px] shrink-0 2xl:size-[22px]" />
             <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">
-              Peta Traffic
+              Peta CCTV
             </h3>
           </div>
           <button
