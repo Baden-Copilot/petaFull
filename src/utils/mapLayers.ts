@@ -11,6 +11,23 @@ export const GANGGUAN_LAYERS = [
 export type GangguanLayerId = (typeof GANGGUAN_LAYERS)[number]['id'];
 export type DashboardLayerId = 'streaming' | 'traffic' | GangguanLayerId;
 
+const GANGGUAN_ICON_MAP: Record<GangguanLayerId, string> = {
+  laka: '/map-pins/gangguan/laka.png',
+  langgar: '/map-pins/gangguan/langgar.png',
+  perlambatan: '/map-pins/gangguan/perlambatan.png',
+  pidana: '/map-pins/gangguan/pidana.png',
+  blackspot: '/map-pins/gangguan/blackspot.png',
+  troublespot: '/map-pins/gangguan/troublespot.png',
+  bencana: '/map-pins/gangguan/bencana.png',
+};
+
+export function gangguanPinIcon(layer?: string): string {
+  if (layer && layer in GANGGUAN_ICON_MAP) {
+    return GANGGUAN_ICON_MAP[layer as GangguanLayerId];
+  }
+  return '/map-pins/kejadian.png';
+}
+
 export function cctvMapLayer(fungsi?: string): 'streaming' | 'traffic' {
   return /traffic|lalin|etle|tol|counting|analytic/i.test(fungsi || '') ? 'traffic' : 'streaming';
 }

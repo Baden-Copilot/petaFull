@@ -17,7 +17,7 @@ import {
 } from '../../../data/weatherForecast';
 import type { CctvItem } from '../../../types';
 import { placeRecordGps } from '../../../utils/gps';
-import { GANGGUAN_LAYERS, cctvMapLayer, gangguanMapLayer } from '../../../utils/mapLayers';
+import { GANGGUAN_LAYERS, cctvMapLayer, gangguanMapLayer, gangguanPinIcon } from '../../../utils/mapLayers';
 import {
   ANALYTICS_CATEGORIES,
   classifyIbadahSub,
@@ -71,12 +71,13 @@ function Icon({ file, className }: { file: string; className: string }) {
   return <img alt="" src={A(file)} className={`pointer-events-none block max-w-none ${className}`} />;
 }
 
-function LayerToggle({ on, mixed, label, nested, onClick }: { on: boolean; mixed?: boolean; label: string; nested?: boolean; onClick: () => void }) {
+function LayerToggle({ on, mixed, label, nested, iconUrl, onClick }: { on: boolean; mixed?: boolean; label: string; nested?: boolean; iconUrl?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className={`flex min-h-[19px] items-center gap-2 text-left ${nested ? 'pl-5' : ''}`}>
       <span className={`flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-[#a0c4e4] ${on || mixed ? 'bg-gradient-to-b from-[#13b5fc] to-[#0763ae]' : 'bg-[#092444]'}`}>
         {on ? <Icon file="check.svg" className="size-[13px]" /> : mixed ? <span className="block h-[2px] w-2 rounded-sm bg-white" /> : null}
       </span>
+      {iconUrl ? <img src={iconUrl} alt="" className="size-4 shrink-0 object-contain" /> : null}
       <span className="text-[12px] font-medium leading-4 text-[#f3f8ff] sm:text-[13px]">{label}</span>
     </button>
   );
@@ -573,6 +574,7 @@ export const PetaFullModule: React.FC = () => {
         kind: 'opsdal',
         layer,
         asset: 'kejadian',
+        iconUrl: gangguanPinIcon(layer),
         lat: gps.lat,
         lng: gps.lng,
         title,
@@ -630,6 +632,7 @@ export const PetaFullModule: React.FC = () => {
           kind: 'opsdal',
           layer: layer as MapPin['layer'],
           asset: 'kejadian',
+          iconUrl: gangguanPinIcon(layer),
           lat: row.lat,
           lng: row.lng,
           title: row.road || row.rawan || row.sub_label || 'Titik Gangguan',
@@ -849,7 +852,7 @@ export const PetaFullModule: React.FC = () => {
         status: pin.status,
         lat: pin.lat,
         lng: pin.lng,
-        iconUrl: '/map-pins/kejadian.png',
+        iconUrl: pin.iconUrl || gangguanPinIcon(subId),
         detail: pin.detail,
         imageUrl: pin.imageUrl || null,
         photos: pin.photos,
@@ -1749,6 +1752,7 @@ export const PetaFullModule: React.FC = () => {
                       <LayerToggle
                         key={layer.id}
                         nested
+                        iconUrl={gangguanPinIcon(layer.id)}
                         label={layer.label}
                         on={layers[layer.id]}
                         onClick={() => setLayers((prev) => ({ ...prev, [layer.id]: !prev[layer.id] }))}
