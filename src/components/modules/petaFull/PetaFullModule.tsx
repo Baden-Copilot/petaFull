@@ -337,11 +337,14 @@ export const PetaFullModule: React.FC = () => {
     };
   }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
 
-  // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai wilayah / sesi user
+  // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai filter periode (Harian/Bulanan/Tahunan) & wilayah / sesi user
   useEffect(() => {
     let cancelled = false;
     const fetchGangguan = async () => {
+      const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
       const data = await api.smConnectGangguan({
+        start_date: from || undefined,
+        end_date: to || undefined,
         provinsi: activePoldaId,
         kab_kota: activePolresId,
       });
@@ -357,7 +360,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [activePoldaId, activePolresId]);
+  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {

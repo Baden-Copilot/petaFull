@@ -27,17 +27,24 @@ export function timeWindowDateSpan(window: TimeWindowId, start: string, end: str
   const from = start && end && end < start ? end : start;
   const to = start && end && end < start ? start : (end || start);
   if (from && to && from !== to) return { from, to };
-  // Mode Harian (default saat peta dibuka): ikuti persis tanggal yang tertera pada date picker (1 hari tersebut)
-  if (window === 'daily') {
-    const day = to || from;
-    return { from: day, to: day };
-  }
+  const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const base = to ? new Date(`${to}T00:00:00`) : new Date();
   if (Number.isNaN(base.getTime())) return { from, to };
-  const backDays = window === 'monthly' ? 29 : 364;
-  const startD = new Date(base.getTime() - backDays * 24 * 60 * 60 * 1000);
-  const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return { from: toIso(startD), to: toIso(base) };
+  // Harian: persis tanggal yang difilter (1 hari)
+  if (window === 'daily') {
+    const day = to || from || toIso(base);
+    return { from: day, to: day };
+  }
+  // Bulanan: rentang tanggal dalam 1 bulan kalender (tanggal 1 s.d. akhir bulan)
+  if (window === 'monthly') {
+    const firstDay = new Date(base.getFullYear(), base.getMonth(), 1);
+    const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+    return { from: toIso(firstDay), to: toIso(lastDay) };
+  }
+  // Tahunan: rentang dalam 1 tahun kalender (Jan s.d. Des)
+  const firstOfYear = new Date(base.getFullYear(), 0, 1);
+  const lastOfYear = new Date(base.getFullYear(), 11, 31);
+  return { from: toIso(firstOfYear), to: toIso(lastOfYear) };
 }
 
 const TRAFFIC_MODAL_LAYERS: Record<string, boolean> = {
