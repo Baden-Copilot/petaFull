@@ -1199,7 +1199,7 @@ export const TrafficAnalyticsRow: React.FC<{
                                       {clsCounts.map((c) => (
                                         <div key={c.label} className="flex items-center justify-between gap-1.5">
                                           <span className="flex items-center gap-1 text-[#d7e9ff]">
-                                            <img src={c.icon} alt="" className="size-3 shrink-0" />
+                                            <img src={c.icon} alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
                                             <span>{c.label}</span>
                                           </span>
                                           <span className="font-bold tabular-nums" style={{ color: c.color }}>
@@ -1390,7 +1390,7 @@ export const TrafficAnalyticsRow: React.FC<{
                         >
                           <div className="flex items-center justify-between gap-1 text-xs">
                             <div className="flex min-w-0 items-center gap-1.5 font-bold text-[#f4f8ff]">
-                              <img src={row.icon} alt="" className="size-[13px] shrink-0" />
+                              <img src={row.icon} alt="" className="size-6 shrink-0 rounded object-contain" />
                               <span className="truncate">{row.label}</span>
                             </div>
                             <span
@@ -1472,7 +1472,7 @@ export const TrafficAnalyticsRow: React.FC<{
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 2xl:gap-1" data-node-id="2:306">
             {vehicleData.items.map((row) => (
               <div key={row.label} className="flex items-center gap-1 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:gap-1.5 2xl:text-[12.5px]">
-                <img src={row.icon} alt="" className="size-[13px] shrink-0" />
+                <img src={row.icon} alt="" className="size-4 shrink-0 object-contain xl:size-[18px] 2xl:size-5" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 <span className="shrink-0 font-medium tabular-nums text-[#e6f1ff]">
                   {fmtNum(row.count)} ({row.pct}%)
