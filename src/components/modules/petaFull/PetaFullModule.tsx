@@ -431,6 +431,10 @@ export const PetaFullModule: React.FC = () => {
 
   useEffect(() => {
     localStorage.setItem('satupeta_header_logo', headerLogo);
+    const iconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement | null;
+    if (iconLink && headerLogo) {
+      iconLink.href = headerLogo;
+    }
   }, [headerLogo]);
 
   useEffect(() => {
