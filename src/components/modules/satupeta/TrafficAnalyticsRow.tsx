@@ -664,11 +664,27 @@ export const TrafficAnalyticsRow: React.FC<{
     });
   }, [hasModalSelection, selectedTrafficPin, selectedTrafficCluster, selectedCctvTraffic, countingRows]);
 
+  const isPeopleMode = selectedCctvTraffic?.counting_mode === 'people';
+
   const modalVehicleData = useMemo(() => {
     if (!hasModalSelection) {
       return { total: 0, items: vehicleData.items.map((it) => ({ ...it, count: 0, pct: 0 })) };
     }
     const cls = selectedCctvTraffic?.classification;
+    if (isPeopleMode) {
+      const pria = Number(cls?.pria ?? selectedCctvTraffic?.summary?.pria ?? 0) || 0;
+      const wanita = Number(cls?.wanita ?? selectedCctvTraffic?.summary?.wanita ?? 0) || 0;
+      const partsSum = pria + wanita;
+      const sum = Number(cls?.total || selectedCctvTraffic?.summary?.total || partsSum);
+      const total = Math.max(1, partsSum || sum);
+      return {
+        total: sum,
+        items: [
+          { label: 'Pria', count: pria, pct: sum > 0 ? Math.round((pria / total) * 100) : 0, color: '#38bdf8', icon: '' },
+          { label: 'Wanita', count: wanita, pct: sum > 0 ? Math.round((wanita / total) * 100) : 0, color: '#ec4899', icon: '' },
+        ],
+      };
+    }
     let mobil = 0;
     let motor = 0;
     let truk = 0;
@@ -1031,24 +1047,32 @@ export const TrafficAnalyticsRow: React.FC<{
                     </div>
                   </div>
 
-                  {/* 3 Ringkasan Cepat Total / IN (Hijau) / OUT (Merah) */}
+                  {/* 3 Ringkasan Cepat Total / IN (Hijau) / OUT (Merah) — atau Pengunjung Pria / Wanita untuk OBJEK VITAL */}
                   <div className="mb-2 grid grid-cols-3 gap-2">
                     <div className="rounded-[10px] border border-[#1594e6]/35 bg-[#07214d]/75 px-2.5 py-1">
-                      <p className="text-[10.5px] text-[#9dd4ff]">Total Arus</p>
+                      <p className="text-[10.5px] text-[#9dd4ff]">{isPeopleMode ? 'Total Pengunjung' : 'Total Arus'}</p>
                       <p className="text-sm font-bold tabular-nums text-[#f4f8ff]">{fmtNum(modalVehicleData.total)}</p>
                     </div>
-                    <div className="flex items-center gap-2 rounded-[10px] border border-[#22c55e]/50 bg-[#063d28]/70 px-2.5 py-1">
-                      <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-6 shrink-0 rounded object-contain" />
+                    <div className={`flex items-center gap-2 rounded-[10px] px-2.5 py-1 ${isPeopleMode ? 'border border-[#38bdf8]/50 bg-[#082f49]/75' : 'border border-[#22c55e]/50 bg-[#063d28]/70'}`}>
+                      {isPeopleMode ? (
+                        <span className="grid size-6 shrink-0 place-items-center rounded bg-[#0ea5e9]/25 text-xs font-bold text-[#38bdf8]">♂</span>
+                      ) : (
+                        <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-6 shrink-0 rounded object-contain" />
+                      )}
                       <div className="min-w-0">
-                        <p className="truncate text-[10.5px] text-[#bbf7d0]">Masuk (IN)</p>
-                        <p className="text-sm font-bold tabular-nums text-[#4ade80]">{fmtNum(modalSeriesTotals.inSum)}</p>
+                        <p className={`truncate text-[10.5px] ${isPeopleMode ? 'text-[#bae6fd]' : 'text-[#bbf7d0]'}`}>{isPeopleMode ? 'Pria' : 'Masuk (IN)'}</p>
+                        <p className={`text-sm font-bold tabular-nums ${isPeopleMode ? 'text-[#38bdf8]' : 'text-[#4ade80]'}`}>{fmtNum(modalSeriesTotals.inSum)}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 rounded-[10px] border border-[#ef4444]/50 bg-[#3d1018]/70 px-2.5 py-1">
-                      <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-6 shrink-0 rounded object-contain" />
+                    <div className={`flex items-center gap-2 rounded-[10px] px-2.5 py-1 ${isPeopleMode ? 'border border-[#ec4899]/50 bg-[#4a1030]/70' : 'border border-[#ef4444]/50 bg-[#3d1018]/70'}`}>
+                      {isPeopleMode ? (
+                        <span className="grid size-6 shrink-0 place-items-center rounded bg-[#ec4899]/25 text-xs font-bold text-[#f472b6]">♀</span>
+                      ) : (
+                        <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-6 shrink-0 rounded object-contain" />
+                      )}
                       <div className="min-w-0">
-                        <p className="truncate text-[10.5px] text-[#fecaca]">Keluar (OUT)</p>
-                        <p className="text-sm font-bold tabular-nums text-[#ff6b64]">{fmtNum(modalSeriesTotals.outSum)}</p>
+                        <p className={`truncate text-[10.5px] ${isPeopleMode ? 'text-[#fbcfe8]' : 'text-[#fecaca]'}`}>{isPeopleMode ? 'Wanita' : 'Keluar (OUT)'}</p>
+                        <p className={`text-sm font-bold tabular-nums ${isPeopleMode ? 'text-[#f472b6]' : 'text-[#ff6b64]'}`}>{fmtNum(modalSeriesTotals.outSum)}</p>
                       </div>
                     </div>
                   </div>
@@ -1370,7 +1394,7 @@ export const TrafficAnalyticsRow: React.FC<{
                             ✓
                           </span>
                           <img src="/figma-tmc/icon-in.png" alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
-                          <span>Arus Masuk (IN)</span>
+                          <span>{isPeopleMode ? 'Pria' : 'Arus Masuk (IN)'}</span>
                         </button>
                         <button
                           type="button"
@@ -1387,19 +1411,21 @@ export const TrafficAnalyticsRow: React.FC<{
                             ✓
                           </span>
                           <img src="/figma-tmc/icon-out.png" alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
-                          <span>Arus Keluar (OUT)</span>
+                          <span>{isPeopleMode ? 'Wanita' : 'Arus Keluar (OUT)'}</span>
                         </button>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Panel Klasifikasi Kendaraan (ringkas & muat tanpa scroll) */}
+                {/* Panel Klasifikasi Kendaraan / Pengunjung Objek Vital */}
                 <div className="flex shrink-0 flex-col gap-2 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-2.5 xl:p-3">
                   <div className="flex items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-1.5">
                     <div className="flex items-center gap-2">
                       <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[18px] shrink-0" />
-                      <h4 className="text-sm font-bold text-[#f4f8ff]">Klasifikasi Kendaraan</h4>
+                      <h4 className="text-sm font-bold text-[#f4f8ff]">
+                        {isPeopleMode ? 'Klasifikasi Pengunjung (Objek Vital)' : 'Klasifikasi Kendaraan'}
+                      </h4>
                     </div>
                     {(() => {
                       const top = modalVehicleData.items.slice().sort((a, b) => b.count - a.count)[0];
@@ -1432,7 +1458,9 @@ export const TrafficAnalyticsRow: React.FC<{
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center leading-tight text-[#f4f8ff]">
                         <span className="max-w-full truncate text-base font-bold tabular-nums xl:text-lg 2xl:text-xl">{fmtCompact(modalVehicleData.total)}</span>
-                        <span className="text-[9px] font-medium uppercase tracking-wider text-[#9dd4ff] xl:text-[10px]">Kendaraan</span>
+                        <span className="text-[9px] font-medium uppercase tracking-wider text-[#9dd4ff] xl:text-[10px]">
+                          {isPeopleMode ? 'Pengunjung' : 'Kendaraan'}
+                        </span>
                       </div>
                     </div>
 
@@ -1445,7 +1473,16 @@ export const TrafficAnalyticsRow: React.FC<{
                         >
                           <div className="flex items-center justify-between gap-1 text-xs">
                             <div className="flex min-w-0 items-center gap-1.5 font-bold text-[#f4f8ff]">
-                              <img src={row.icon} alt="" className="size-6 shrink-0 rounded object-contain" />
+                              {row.icon ? (
+                                <img src={row.icon} alt="" className="size-6 shrink-0 rounded object-contain" />
+                              ) : (
+                                <span
+                                  className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-bold"
+                                  style={{ backgroundColor: `${row.color}28`, color: row.color }}
+                                >
+                                  {row.label === 'Pria' ? '♂' : '♀'}
+                                </span>
+                              )}
                               <span className="truncate">{row.label}</span>
                             </div>
                             <span

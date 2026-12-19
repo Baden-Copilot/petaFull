@@ -371,8 +371,12 @@ export const api = {
     refresh?: boolean;
   }): Promise<{
     success: boolean;
+    counting_mode?: 'vehicle' | 'people';
+    unit_label?: string;
     summary?: {
       total: number;
+      pria?: number;
+      wanita?: number;
       in_total: number;
       out_total: number;
       per_minute: number;
@@ -398,12 +402,14 @@ export const api = {
     };
     classification?: {
       total: number;
-      motor: number;
-      minibus: number;
-      mobil: number;
-      truck: number;
-      truk: number;
-      bus: number;
+      pria?: number;
+      wanita?: number;
+      motor?: number;
+      minibus?: number;
+      mobil?: number;
+      truck?: number;
+      truk?: number;
+      bus?: number;
     };
     trend?: Array<{ label: string; inVal: number; outVal: number; total: number }>;
     top_volume?: Array<{
