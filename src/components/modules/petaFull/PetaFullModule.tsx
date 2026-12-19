@@ -191,6 +191,7 @@ export const PetaFullModule: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<SatuPetaTab>('peta');
   const [timeWindow, setTimeWindow] = useState<TimeWindowId>('daily');
+  const [filterMode, setFilterMode] = useState<'periode' | 'tanggal'>('periode');
   const [layers, setLayers] = useState<Record<LayerId, boolean>>({
     streaming: true,
     traffic: true,
@@ -303,8 +304,7 @@ export const PetaFullModule: React.FC = () => {
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
   const [smGangguan, setSmGangguan] = useState<Awaited<ReturnType<typeof api.smConnectGangguan>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
-  const [filterLoading, setFilterLoading] = useState(false);
-  const filterMountedRef = useRef(false);
+  const [filterLoading, setFilterLoading] = useState(true);
 
   const apiProvinsiParam = useMemo(() => {
     if (!activePoldaId || activePoldaId === 'semua') return undefined;
@@ -348,19 +348,20 @@ export const PetaFullModule: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
-    const isFilterChange = filterMountedRef.current;
-    filterMountedRef.current = true;
     const fetchTraffic = async (showLoader: boolean) => {
       if (inFlight) return;
       inFlight = true;
       if (showLoader && !cancelled) setFilterLoading(true);
       try {
-        const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
+        const { from, to } =
+          filterMode === 'tanggal'
+            ? orderedSpan(rangeStart, rangeEnd)
+            : timeWindowDateSpan(timeWindow, todayIso(), todayIso());
         const requestTs = Date.now();
         const data = await api.smConnectTraffic({
           start_date: from,
           end_date: to,
-          time_window: timeWindow,
+          time_window: filterMode === 'periode' ? timeWindow : undefined,
           provinsi: apiProvinsiParam,
           kab_kota: apiKabKotaParam,
           nama_cctv: selectedMapCctvName || undefined,
@@ -374,22 +375,24 @@ export const PetaFullModule: React.FC = () => {
         if (showLoader && !cancelled) setFilterLoading(false);
       }
     };
-    void fetchTraffic(isFilterChange);
+    void fetchTraffic(true);
     const timer = window.setInterval(() => {
       void fetchTraffic(false);
     }, 15000);
     return () => {
       cancelled = true;
-      if (isFilterChange) setFilterLoading(false);
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam, selectedMapCctvName]);
+  }, [filterMode, rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam, selectedMapCctvName]);
 
-  // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai filter periode (Harian/Bulanan/Tahunan) & wilayah / sesi user
+  // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai filter periode/tanggal & wilayah / sesi user
   useEffect(() => {
     let cancelled = false;
     const fetchGangguan = async () => {
-      const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
+      const { from, to } =
+        filterMode === 'tanggal'
+          ? orderedSpan(rangeStart, rangeEnd)
+          : timeWindowDateSpan(timeWindow, todayIso(), todayIso());
       const data = await api.smConnectGangguan({
         start_date: from || undefined,
         end_date: to || undefined,
@@ -408,7 +411,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam]);
+  }, [filterMode, rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {
@@ -1126,25 +1129,25 @@ export const PetaFullModule: React.FC = () => {
         .command-risk-tip { font-weight: 700; }
       `}</style>
 
-      {/* Popup Loading Tengah saat ganti filter */}
+      {/* Popup Loading Tengah saat refresh & ganti filter */}
       {filterLoading ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[2000] flex items-center justify-center bg-[#010b1c]/60 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-[#010b1c]/65 p-4 backdrop-blur-[3px]"
         >
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#198cda]/70 bg-gradient-to-b from-[#072c62]/95 to-[#02122b]/95 px-7 py-6 text-center shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
-            <div className="relative flex size-[80px] items-center justify-center">
-              <span className="absolute inset-0 animate-spin rounded-full border-[3.5px] border-[#1594e6]/25 border-t-[#ffc61b] border-r-[#38bdf8]" />
+          <div className="flex min-w-[280px] flex-col items-center gap-4 rounded-3xl border border-[#198cda]/75 bg-gradient-to-b from-[#072c62]/95 to-[#02122b]/95 px-10 py-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.7)] sm:min-w-[340px] sm:px-12 sm:py-10">
+            <div className="relative flex size-[116px] items-center justify-center sm:size-[128px]">
+              <span className="absolute inset-0 animate-spin rounded-full border-[4.5px] border-[#1594e6]/25 border-t-[#ffc61b] border-r-[#38bdf8]" />
               <img
                 src={headerLogo || DEFAULT_HEADER_LOGO}
                 alt="Logo"
-                className="relative z-10 size-[46px] rounded-md object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+                className="relative z-10 size-[68px] rounded-lg object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.5)] sm:size-[76px]"
               />
             </div>
             <div className="leading-tight">
-              <p className="text-[14px] font-bold tracking-wide text-[#f5f8ff]">Memuat data filter...</p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#9dd4ff]">
+              <p className="text-[17px] font-bold tracking-wide text-[#f5f8ff] sm:text-[19px]">Memuat data...</p>
+              <p className="mt-1 text-[12.5px] font-medium text-[#9dd4ff] sm:text-[13.5px]">
                 {HEADER_TITLE} · {HEADER_SUBTITLE}
               </p>
             </div>
@@ -1586,20 +1589,22 @@ export const PetaFullModule: React.FC = () => {
               </span>
             </div>
 
-            {/* Tanggal, Filter Periode (Harian / Bulanan / Tahunan) & Layar penuh */}
+            {/* Pilih salah satu: Tanggal ATAU Filter Periode (Harian / Bulanan / Tahunan) + Layar penuh */}
             <div className="flex flex-wrap items-center justify-end gap-1 sm:col-span-2 lg:col-span-1 lg:flex-nowrap">
               <DateRangeControl
+                active={filterMode === 'tanggal'}
                 start={rangeStart}
                 end={rangeEnd}
                 onChange={(start, end) => {
                   setRangeStart(start);
                   setRangeEnd(end);
+                  setFilterMode('tanggal');
                 }}
               />
               <div className="relative flex items-center">
                 <svg
                   viewBox="0 0 24 24"
-                  className="pointer-events-none absolute left-2.5 size-3.5 text-[#ffd86b]"
+                  className={`pointer-events-none absolute left-2.5 size-3.5 ${filterMode === 'periode' ? 'text-[#111920]' : 'text-[#9dd4ff]'}`}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.2"
@@ -1609,18 +1614,32 @@ export const PetaFullModule: React.FC = () => {
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
                 </svg>
                 <select
-                  value={timeWindow}
-                  onChange={(e) => setTimeWindow(e.target.value as TimeWindowId)}
+                  value={filterMode === 'periode' ? timeWindow : ''}
+                  onChange={(e) => {
+                    const val = e.target.value as TimeWindowId | '';
+                    if (!val) return;
+                    setTimeWindow(val);
+                    setFilterMode('periode');
+                  }}
                   aria-label="Filter periode waktu"
-                  className="h-[38px] cursor-pointer appearance-none rounded-[12px] border border-[#198cda] bg-gradient-to-b from-[#072655] to-[#04183a] pl-7 pr-6 text-[12px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none 2xl:h-[44px] 2xl:pl-8 2xl:pr-7 2xl:text-[13px]"
+                  className={`h-[38px] cursor-pointer appearance-none rounded-[12px] border pl-7 pr-6 text-[12px] font-bold shadow-sm transition focus:outline-none 2xl:h-[44px] 2xl:pl-8 2xl:pr-7 2xl:text-[13px] ${
+                    filterMode === 'periode'
+                      ? 'border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#111920] hover:brightness-105'
+                      : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#9dd4ff] hover:border-[#198cda]'
+                  }`}
                 >
+                  {filterMode !== 'periode' ? (
+                    <option value="" className="bg-[#04183a] text-[#9dd4ff]">
+                      Periode
+                    </option>
+                  ) : null}
                   {TIME_WINDOWS.map((win) => (
                     <option key={win.id} value={win.id} className="bg-[#04183a] text-[#f4f8ff]">
                       {win.label}
                     </option>
                   ))}
                 </select>
-                <span className="pointer-events-none absolute right-2 text-[10px] text-[#9dd4ff]">▾</span>
+                <span className={`pointer-events-none absolute right-2 text-[10px] ${filterMode === 'periode' ? 'text-[#111920]' : 'text-[#9dd4ff]'}`}>▾</span>
               </div>
               <button
                 type="button"
@@ -1863,7 +1882,10 @@ export const PetaFullModule: React.FC = () => {
           {/* Row 4: Analitik Lalu Lintas — Node 2:6 */}
           <TrafficAnalyticsRow
             timeWindow={timeWindow}
-            onChangeTimeWindow={setTimeWindow}
+            onChangeTimeWindow={(w) => {
+              setTimeWindow(w);
+              setFilterMode('periode');
+            }}
             activeCctvCount={trafficCctvPins.length}
             trafficPins={trafficCctvPins}
             countingRows={effectiveCountingRows}
@@ -2082,10 +2104,12 @@ function WibClockPill() {
 const RANGE_WEEKDAYS = ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'];
 
 function DateRangeControl({
+  active = true,
   start,
   end,
   onChange,
 }: {
+  active?: boolean;
   start: string;
   end: string;
   onChange: (start: string, end: string) => void;
@@ -2135,13 +2159,17 @@ function DateRangeControl({
           setDraft('');
           setOpen((value) => !value);
         }}
-        className="flex h-[38px] cursor-pointer items-center gap-1 rounded-[12px] border border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] px-2 text-[#111920] shadow-sm transition hover:brightness-105 2xl:h-[44px] 2xl:gap-1.5 2xl:px-2.5"
+        className={`flex h-[38px] cursor-pointer items-center gap-1 rounded-[12px] border px-2 shadow-sm transition 2xl:h-[44px] 2xl:gap-1.5 2xl:px-2.5 ${
+          active
+            ? 'border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#111920] hover:brightness-105'
+            : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#9dd4ff] hover:border-[#198cda]'
+        }`}
         aria-label="Pilih rentang tanggal"
         aria-expanded={open}
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-[15px] shrink-0 text-[#111920] 2xl:size-[17px]"
+          className={`size-[15px] shrink-0 2xl:size-[17px] ${active ? 'text-[#111920]' : 'text-[#9dd4ff]'}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -2153,10 +2181,10 @@ function DateRangeControl({
           <line x1="8" y1="2" x2="8" y2="6" />
           <line x1="3" y1="10" x2="21" y2="10" />
         </svg>
-        <span className="whitespace-nowrap text-[12px] font-bold text-[#111920] 2xl:text-[13.5px]">
-          {rangeDateLabel(start, end)}
+        <span className={`whitespace-nowrap text-[12px] font-bold 2xl:text-[13.5px] ${active ? 'text-[#111920]' : 'text-[#9dd4ff]'}`}>
+          {active ? rangeDateLabel(start, end) : 'Tanggal'}
         </span>
-        <span className="text-[10px] font-bold text-[#111920]">▾</span>
+        <span className={`text-[10px] font-bold ${active ? 'text-[#111920]' : 'text-[#9dd4ff]'}`}>▾</span>
       </button>
       {open ? (
         <div
