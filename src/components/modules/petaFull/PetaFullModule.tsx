@@ -377,9 +377,10 @@ export const PetaFullModule: React.FC = () => {
       }
     };
     void fetchTraffic(true);
+    const pollMs = filterMode === 'periode' && (timeWindow === 'yearly' || timeWindow === 'monthly') ? 60000 : 15000;
     const timer = window.setInterval(() => {
       void fetchTraffic(false);
-    }, 15000);
+    }, pollMs);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
