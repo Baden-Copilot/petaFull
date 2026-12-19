@@ -699,7 +699,7 @@ export const PetaFullModule: React.FC = () => {
         lng: gps.lng,
         title: row.nama_titik || 'CCTV',
         detail: row.fungsicctv || 'CCTV',
-        kicker: layer === 'traffic' ? 'CCTV Data traffic' : 'CCTV Streaming',
+        kicker: layer === 'traffic' ? 'CCTV Analitik' : 'CCTV Monitoring',
         status: row.status_koneksi || 'Tidak diketahui',
         place: row.penempatan || `${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`,
         streamUrl: row.url_stream,
@@ -1952,13 +1952,13 @@ export const PetaFullModule: React.FC = () => {
                     />
                     <LayerToggle
                       nested
-                      label="CCTV Streaming"
+                      label="CCTV Monitoring"
                       on={layers.streaming}
                       onClick={() => setLayers((prev) => ({ ...prev, streaming: !prev.streaming }))}
                     />
                     <LayerToggle
                       nested
-                      label="CCTV Traffic"
+                      label="CCTV Analitik"
                       on={layers.traffic}
                       onClick={() => setLayers((prev) => ({ ...prev, traffic: !prev.traffic }))}
                     />
@@ -2110,7 +2110,7 @@ export const PetaFullModule: React.FC = () => {
                     id: pin.id,
                     name: pin.title,
                     category: 'traffic_cctv',
-                    subLabel: pin.kicker || 'CCTV Traffic',
+                    subLabel: pin.kicker || 'CCTV Analitik',
                     road: pin.place || pin.title,
                     area: pin.place || '',
                     lat: pin.lat,

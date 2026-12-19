@@ -258,8 +258,8 @@ export const CctvCrudPanel: React.FC<{
           className="rounded-lg border border-[#5ca9d8]/50 bg-[#041b38] px-2.5 py-2 text-[13px] text-white focus:border-[#24d2ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80"
         >
           <option value="semua">Semua Fungsi</option>
-          <option value="streaming">CCTV Streaming</option>
-          <option value="traffic">Data Traffic</option>
+          <option value="streaming">CCTV Monitoring</option>
+          <option value="traffic">CCTV Analitik</option>
         </select>
         <select
           aria-label="Filter Status Koneksi"

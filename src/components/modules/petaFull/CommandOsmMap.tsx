@@ -50,8 +50,8 @@ export type CommandMapHandle = {
 };
 
 const CLUSTER_CATEGORY_META: Record<string, { label: string; color: string; defaultIcon: string }> = {
-  streaming: { label: 'CCTV Streaming', color: '#0284c7', defaultIcon: '/map-pins/cctv.png' },
-  traffic: { label: 'CCTV Traffic', color: '#0891b2', defaultIcon: '/map-pins/cctv.png' },
+  streaming: { label: 'CCTV Monitoring', color: '#0284c7', defaultIcon: '/map-pins/cctv.png' },
+  traffic: { label: 'CCTV Analitik', color: '#0891b2', defaultIcon: '/map-pins/cctv.png' },
   laka: { label: 'Rawan Kecelakaan', color: '#dc2626', defaultIcon: '/map-pins/gangguan/laka.png' },
   langgar: { label: 'Rawan Pelanggaran', color: '#ea580c', defaultIcon: '/map-pins/gangguan/langgar.png' },
   perlambatan: { label: 'Rawan Perlambatan', color: '#ca8a04', defaultIcon: '/map-pins/gangguan/perlambatan.png' },
