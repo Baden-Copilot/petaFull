@@ -264,7 +264,7 @@ export const TrafficMonitorSidePanel: React.FC<{
             aria-pressed={streamStopped}
             aria-label={streamStopped ? 'Putar CCTV Live' : 'Hentikan CCTV Live'}
             title={streamStopped ? 'Putar kembali siaran CCTV' : 'Hentikan siaran CCTV'}
-            className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
+            className={`flex size-[24px] shrink-0 items-center justify-center rounded-full border transition 2xl:size-[26px] ${
               streamStopped
                 ? 'border-[#22c55e]/70 bg-[#0b3b2e] text-[#86efac] hover:bg-[#0f4d3d]'
                 : 'border-[#ef4444]/70 bg-[#471622] text-[#fca5a5] hover:bg-[#5e1d2d]'
@@ -279,21 +279,20 @@ export const TrafficMonitorSidePanel: React.FC<{
                 <rect x="3.5" y="3.5" width="9" height="9" rx="1.2" />
               </svg>
             )}
-            <span>{streamStopped ? 'Putar' : 'Stop'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTopVolumeOpen((v) => !v)}
             aria-expanded={topVolumeOpen}
+            aria-label="Tampilkan atau sembunyikan Top Volume"
             title="Tampilkan / sembunyikan Top Volume di bawah CCTV"
-            className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
+            className={`flex size-[24px] shrink-0 items-center justify-center rounded-full border transition 2xl:size-[26px] ${
               topVolumeOpen
                 ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
                 : 'border-[#1b4b8a] bg-[#0f3469] text-[#b4d6f4] hover:border-[#2b6cb0] hover:text-[#f4f8ff]'
             }`}
           >
-            <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-3 shrink-0" />
-            <span className="whitespace-nowrap">Top Volume</span>
+            <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-3.5 shrink-0" />
           </button>
           <button
             type="button"
