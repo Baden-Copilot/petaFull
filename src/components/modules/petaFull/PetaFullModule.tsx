@@ -833,6 +833,14 @@ export const PetaFullModule: React.FC = () => {
       smObjekStrategis.items.forEach((row) => {
         const category = row.kategori as AnalyticsCategoryId;
         if (category !== 'obvit' && category !== 'ibadah' && category !== 'wisata') return;
+        const rowDaerah = String(row.id_daerah || row.polda_key || row.polda || '').trim();
+        const rowWilayah = String(row.kota || row.polres || '').trim();
+        if (
+          (activePoldaId !== 'semua' && rowDaerah && !inside(rowDaerah, rowWilayah)) ||
+          (activePolresId !== 'semua' && rowWilayah && !inside(rowDaerah, rowWilayah))
+        ) {
+          return;
+        }
         const name = String(row.nama_objek || '').trim();
         if (!name) return;
         const dedupKey = `${category}:${name.toLowerCase()}`;
