@@ -18,7 +18,7 @@ export const TIME_WINDOWS: Array<{ id: TimeWindowId; label: string }> = [
 ];
 
 export function timeWindowMinutes(window: TimeWindowId): number {
-  if (window === 'daily') return 1440 * 7;
+  if (window === 'daily') return 1440;
   if (window === 'monthly') return 1440 * 30;
   return 1440 * 365;
 }
@@ -27,9 +27,14 @@ export function timeWindowDateSpan(window: TimeWindowId, start: string, end: str
   const from = start && end && end < start ? end : start;
   const to = start && end && end < start ? start : (end || start);
   if (from && to && from !== to) return { from, to };
+  // Mode Harian (default saat peta dibuka): ikuti persis tanggal yang tertera pada date picker (1 hari tersebut)
+  if (window === 'daily') {
+    const day = to || from;
+    return { from: day, to: day };
+  }
   const base = to ? new Date(`${to}T00:00:00`) : new Date();
   if (Number.isNaN(base.getTime())) return { from, to };
-  const backDays = window === 'daily' ? 6 : window === 'monthly' ? 29 : 364;
+  const backDays = window === 'monthly' ? 29 : 364;
   const startD = new Date(base.getTime() - backDays * 24 * 60 * 60 * 1000);
   const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return { from: toIso(startD), to: toIso(base) };
