@@ -22,7 +22,7 @@ type Score = { total: number; ops: number };
 export type MapPin = {
   id: string;
   kind: 'cctv' | 'opsdal' | 'cuaca' | 'poi';
-  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'perlambatan' | 'pidana' | 'blackspot' | 'troublespot' | 'bencana' | 'poi';
+  layer?: 'streaming' | 'traffic' | 'laka' | 'langgar' | 'perlambatan' | 'pidana' | 'blackspot' | 'troublespot' | 'bencana' | 'obvit' | 'ibadah' | 'wisata' | 'poi';
   asset: 'cctv' | 'cctv-offline' | 'rutin' | 'kejadian' | 'patroli';
   iconUrl?: string;
   lat: number;

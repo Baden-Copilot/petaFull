@@ -23,6 +23,7 @@ import {
   classifyIbadahSub,
   classifyObvitSub,
   classifyWisataSub,
+  toCategoryMapPin,
   type AnalyticsCategoryId,
   type CategoryLocationItem,
 } from '../../../utils/poiCategory';
@@ -58,7 +59,7 @@ const RISK_COLOR: Record<Risk, string> = {
   aman: '#16F174',
 };
 
-type LayerId = 'streaming' | 'traffic' | (typeof GANGGUAN_LAYERS)[number]['id'];
+type LayerId = 'streaming' | 'traffic' | 'obvit' | 'ibadah' | 'wisata' | (typeof GANGGUAN_LAYERS)[number]['id'];
 const MAP_MODES: { id: MapBasemap; label: string }[] = [
   { id: 'gelap', label: 'Gelap' },
   { id: 'terang', label: 'Terang' },
@@ -199,6 +200,9 @@ export const PetaFullModule: React.FC = () => {
     blackspot: true,
     troublespot: true,
     bencana: true,
+    obvit: true,
+    ibadah: true,
+    wisata: true,
   });
   const [showLayers, setShowLayers] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -703,16 +707,6 @@ export const PetaFullModule: React.FC = () => {
     });
   }, [weatherMode, weatherForecasts, weatherOffsetHours]);
 
-  const combinedMapPins = useMemo(
-    () => (weatherMode ? [...mapPins, ...weatherPins] : mapPins),
-    [weatherMode, mapPins, weatherPins],
-  );
-
-  const trafficCctvPins = useMemo(
-    () => mapPins.filter((p) => p.kind === 'cctv'),
-    [mapPins],
-  );
-
   const categoryItems = useMemo<Record<AnalyticsCategoryId, CategoryLocationItem[]>>(() => {
     const out: Record<AnalyticsCategoryId, CategoryLocationItem[]> = {
       obvit: [],
@@ -952,7 +946,23 @@ export const PetaFullModule: React.FC = () => {
     return { inDelta, outDelta };
   }, [countingTicks, smFetchedAt]);
 
+  const categoryPoiPins = useMemo<MapPin[]>(() => {
+    const items = [...categoryItems.obvit, ...categoryItems.ibadah, ...categoryItems.wisata];
+    return items.map(toCategoryMapPin).filter((p): p is MapPin => p !== null);
+  }, [categoryItems]);
+
+  const combinedMapPins = useMemo(
+    () => (weatherMode ? [...mapPins, ...categoryPoiPins, ...weatherPins] : [...mapPins, ...categoryPoiPins]),
+    [weatherMode, mapPins, categoryPoiPins, weatherPins],
+  );
+
+  const trafficCctvPins = useMemo(
+    () => mapPins.filter((p) => p.kind === 'cctv'),
+    [mapPins],
+  );
+
   const gangguanPicked = GANGGUAN_LAYERS.filter((item) => layers[item.id]).length;
+  const trafficPicked = (layers.streaming ? 1 : 0) + (layers.traffic ? 1 : 0);
   const kpi = useMemo(() => {
     const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(Math.round(n));
     const minutes = timeWindowMinutes(timeWindow);
@@ -1180,93 +1190,28 @@ export const PetaFullModule: React.FC = () => {
           {/* Jam Real-Time WIB */}
           <WibClockPill />
 
-          {/* Pengaturan Font & Header (SuperAdmin) */}
-          <div className="relative z-[1150] flex items-center gap-1.5">
             {isSuperAdmin ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setFontMenuOpen((v) => !v);
-                  setProfileMenuOpen(false);
-                }}
-                title="Pengaturan Header & Logo (SuperAdmin)"
-                className={`flex h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold transition 2xl:h-[40px] 2xl:px-3 2xl:text-[12.5px] ${fontMenuOpen
-                  ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
-                  : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
-                  }`}
-              >
-                <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-                <span className="hidden 2xl:inline">Header</span>
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                setFontMenuOpen((v) => !v);
-                setProfileMenuOpen(false);
-              }}
-              title="Pengaturan Ukuran & Jenis Font"
-              className="flex h-[36px] items-center gap-1.5 rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-2.5 text-[12.5px] font-bold text-[#f5f8ff] hover:border-[#198cda] 2xl:h-[40px] 2xl:px-3 2xl:text-[13px]"
-            >
-              <span>Aa</span>
-            </button>
-            {fontMenuOpen ? (
-              <div className="absolute right-0 top-[46px] z-[1200] max-h-[calc(100dvh-90px)] w-[min(256px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Ukuran Font
-                </p>
-                <div className="mb-3 grid grid-cols-3 gap-1">
-                  {(
-                    [
-                      { id: '100', label: 'Normal' },
-                      { id: '112', label: 'Besar' },
-                      { id: '125', label: 'Ekstra' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setFontScale(opt.id)}
-                      className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${fontScale === opt.id
-                        ? 'bg-[#1594e6] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Jenis Font
-                </p>
-                <div className="flex flex-col gap-1">
-                  {[
-                    { label: 'Roboto Condensed', value: "'Roboto Condensed', Roboto, sans-serif" },
-                    { label: 'Inter / Modern', value: "'Inter', system-ui, sans-serif" },
-                    { label: 'System Sans', value: 'system-ui, -apple-system, sans-serif' },
-                    { label: 'Monospace', value: 'ui-monospace, SFMono-Regular, monospace' },
-                  ].map((f) => (
-                    <button
-                      key={f.label}
-                      type="button"
-                      onClick={() => setFontFamily(f.value)}
-                      style={{ fontFamily: f.value }}
-                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition ${fontFamily === f.value
-                        ? 'bg-[#1594e6] font-bold text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
-                        }`}
-                    >
-                      <span>{f.label}</span>
-                      {fontFamily === f.value ? <span>✓</span> : null}
-                    </button>
-                  ))}
-                </div>
-                {isSuperAdmin ? (
-                  <>
-                    <div className="my-2.5 h-px bg-slate-200" />
+              <div className="relative z-[1150] flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFontMenuOpen((v) => !v);
+                    setProfileMenuOpen(false);
+                  }}
+                  title="Pengaturan Header & Logo (SuperAdmin)"
+                  className={`flex h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold transition 2xl:h-[40px] 2xl:px-3 2xl:text-[12.5px] ${fontMenuOpen
+                    ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
+                    : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#ffc61b]'
+                    }`}
+                >
+                  <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                  <span className="hidden 2xl:inline">Header</span>
+                </button>
+                {fontMenuOpen ? (
+                  <div className="absolute right-0 top-[46px] z-[1200] max-h-[calc(100dvh-90px)] w-[min(256px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
                     <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       Logo Header (SuperAdmin)
                     </p>
@@ -1333,11 +1278,10 @@ export const PetaFullModule: React.FC = () => {
                         {headerSaved ? 'Tersimpan ✓' : 'Simpan Logo'}
                       </button>
                     </div>
-                  </>
+                  </div>
                 ) : null}
               </div>
             ) : null}
-          </div>
 
           {/* Profil Operator */}
           <div className="relative">
@@ -1366,13 +1310,63 @@ export const PetaFullModule: React.FC = () => {
 
             {profileMenuOpen ? (
               <div
-                className="absolute right-0 top-[56px] z-50 max-h-[calc(100dvh-90px)] w-[min(240px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-[#1594e6] p-3 shadow-2xl"
+                className="absolute right-0 top-[56px] z-50 max-h-[calc(100dvh-90px)] w-[min(264px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-[#1594e6] p-3 shadow-2xl"
                 style={{ backgroundImage: PANEL_BG }}
               >
                 <p className="text-[13px] font-bold text-white">{currentUser.nama}</p>
                 <p className="text-[11px] text-[#9dd4ff]">
                   Role: {currentUser.role} · Level: {geo}
                 </p>
+                <div className="my-2 h-px bg-[#1594e6]/30" />
+                <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#9dd4ff]">
+                  Ukuran Font (Aa)
+                </p>
+                <div className="mb-2.5 grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      { id: '100', label: 'Normal' },
+                      { id: '112', label: 'Besar' },
+                      { id: '125', label: 'Ekstra' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFontScale(opt.id)}
+                      className={`rounded-lg px-2 py-1 text-[11.5px] font-semibold transition ${fontScale === opt.id
+                        ? 'bg-[#1594e6] text-white'
+                        : 'bg-white/10 text-[#e8f3ff] hover:bg-white/20'
+                        }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#9dd4ff]">
+                  Jenis Font
+                </p>
+                <div className="flex flex-col gap-1">
+                  {[
+                    { label: 'Roboto Condensed', value: "'Roboto Condensed', Roboto, sans-serif" },
+                    { label: 'Inter / Modern', value: "'Inter', system-ui, sans-serif" },
+                    { label: 'System Sans', value: 'system-ui, -apple-system, sans-serif' },
+                    { label: 'Monospace', value: 'ui-monospace, SFMono-Regular, monospace' },
+                  ].map((f) => (
+                    <button
+                      key={f.label}
+                      type="button"
+                      onClick={() => setFontFamily(f.value)}
+                      style={{ fontFamily: f.value }}
+                      className={`flex items-center justify-between rounded-lg px-2.5 py-1 text-left text-[12px] transition ${fontFamily === f.value
+                        ? 'bg-[#1594e6] font-bold text-white'
+                        : 'text-[#e8f3ff] hover:bg-white/10'
+                        }`}
+                    >
+                      <span>{f.label}</span>
+                      {fontFamily === f.value ? <span>✓</span> : null}
+                    </button>
+                  ))}
+                </div>
                 <div className="my-2 h-px bg-[#1594e6]/30" />
                 <div className="flex flex-col gap-1">
                   {canManageUsers ? (
@@ -1673,17 +1667,43 @@ export const PetaFullModule: React.FC = () => {
                   <div className="my-1.5 h-px w-full bg-[#5784af]/60" />
                   <div className="flex flex-col gap-1">
                     <LayerToggle
+                      label="Peta Traffic"
+                      on={trafficPicked === 2}
+                      mixed={trafficPicked === 1}
+                      onClick={() => {
+                        const next = trafficPicked !== 2;
+                        setLayers((prev) => ({ ...prev, streaming: next, traffic: next }));
+                      }}
+                    />
+                    <LayerToggle
+                      nested
                       label="CCTV Streaming"
                       on={layers.streaming}
                       onClick={() => setLayers((prev) => ({ ...prev, streaming: !prev.streaming }))}
                     />
                     <LayerToggle
+                      nested
                       label="CCTV Traffic"
                       on={layers.traffic}
                       onClick={() => setLayers((prev) => ({ ...prev, traffic: !prev.traffic }))}
                     />
                     <LayerToggle
-                      label="Lokasi Gangguan"
+                      label="Peta Obvit"
+                      on={layers.obvit}
+                      onClick={() => setLayers((prev) => ({ ...prev, obvit: !prev.obvit }))}
+                    />
+                    <LayerToggle
+                      label="Peta Tempat Ibadah"
+                      on={layers.ibadah}
+                      onClick={() => setLayers((prev) => ({ ...prev, ibadah: !prev.ibadah }))}
+                    />
+                    <LayerToggle
+                      label="Peta Tempat Wisata"
+                      on={layers.wisata}
+                      onClick={() => setLayers((prev) => ({ ...prev, wisata: !prev.wisata }))}
+                    />
+                    <LayerToggle
+                      label="Peta Gangguan"
                       on={gangguanPicked === GANGGUAN_LAYERS.length}
                       mixed={gangguanPicked > 0 && gangguanPicked < GANGGUAN_LAYERS.length}
                       onClick={() => {
@@ -1696,6 +1716,7 @@ export const PetaFullModule: React.FC = () => {
                           pidana: next,
                           blackspot: next,
                           troublespot: next,
+                          bencana: next,
                         }));
                       }}
                     />
@@ -1710,8 +1731,11 @@ export const PetaFullModule: React.FC = () => {
                     ))}
                   </div>
                   <div className="my-1.5 h-px w-full bg-[#5784af]/60" />
-                  <div className="grid grid-cols-2 gap-1 text-[11.5px]">
-                    <span className="text-[#7ef3ff]">CCTV: {mapPins.filter((p) => p.kind === 'cctv').length}</span>
+                  <div className="grid grid-cols-2 gap-1 text-[11px]">
+                    <span className="text-[#7ef3ff]">Traffic: {trafficCctvPins.length}</span>
+                    <span className="text-[#f87171]">Obvit: {categoryItems.obvit.length}</span>
+                    <span className="text-[#4ade80]">Ibadah: {categoryItems.ibadah.length}</span>
+                    <span className="text-[#c084fc]">Wisata: {categoryItems.wisata.length}</span>
                     <span className="text-[#ffca45]">Gangguan: {mapPins.filter((p) => p.kind === 'opsdal').length}</span>
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-2">

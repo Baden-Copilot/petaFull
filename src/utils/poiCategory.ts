@@ -109,7 +109,7 @@ export function toCategoryMapPin(item: CategoryLocationItem): MapPin | null {
   return {
     id: `cat-${item.category}-${item.id}`,
     kind: item.category === 'gangguan' ? 'opsdal' : 'poi',
-    layer: item.category === 'gangguan' ? (item.subId as MapPin['layer']) : 'poi',
+    layer: item.category === 'gangguan' ? (item.subId as MapPin['layer']) : (item.category as MapPin['layer']),
     asset: item.category === 'gangguan' ? 'kejadian' : 'rutin',
     iconUrl: item.iconUrl || resolvePoiPinUrl(`${item.name} ${item.subLabel}`),
     lat: item.lat,

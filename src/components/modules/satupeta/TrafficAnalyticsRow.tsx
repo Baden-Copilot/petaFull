@@ -50,6 +50,9 @@ const TRAFFIC_MODAL_LAYERS: Record<string, boolean> = {
 
 const CATEGORY_MODAL_LAYERS: Record<string, boolean> = {
   poi: true,
+  obvit: true,
+  ibadah: true,
+  wisata: true,
   laka: true,
   langgar: true,
   perlambatan: true,
