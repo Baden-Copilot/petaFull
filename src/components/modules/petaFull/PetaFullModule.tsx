@@ -308,18 +308,36 @@ export const PetaFullModule: React.FC = () => {
 
   const apiProvinsiParam = useMemo(() => {
     if (!activePoldaId || activePoldaId === 'semua') return undefined;
-    const bps = bpsDaerahFor(activePoldaId);
-    if (bps) return bps;
-    const matched = poldaList.find((p) => sameTerritoryToken(p.id_polda, activePoldaId, bpsDaerahFor));
-    return matched?.nama_polda || activePoldaId;
+    const raw = activePoldaId.trim();
+    const bps = bpsDaerahFor(raw);
+    if (bps && /^\d{2}$/.test(bps)) return bps;
+    const matched = poldaList.find(
+      (p) =>
+        String(p.id_polda || '').trim().toLowerCase() === raw.toLowerCase()
+        || sameTerritoryToken(p.id_polda, raw, bpsDaerahFor),
+    );
+    if (matched) {
+      const mBps = bpsDaerahFor(matched.provinsi || matched.nama_polda);
+      if (mBps && /^\d{2}$/.test(mBps)) return mBps;
+      return matched.provinsi || matched.nama_polda || raw;
+    }
+    return raw;
   }, [activePoldaId, poldaList]);
 
   const apiKabKotaParam = useMemo(() => {
     if (!activePolresId || activePolresId === 'semua') return undefined;
-    const bps = bpsWilayahFor(activePolresId);
-    if (bps) return bps;
-    const matched = polresList.find((r) => sameTerritoryToken(r.id_polres, activePolresId, bpsWilayahFor));
-    return matched?.nama_polres || activePolresId;
+    const raw = activePolresId.trim();
+    const matched = polresList.find(
+      (r) =>
+        String(r.id_polres || '').trim().toLowerCase() === raw.toLowerCase()
+        || sameTerritoryToken(r.id_polres, raw, bpsWilayahFor),
+    );
+    const name = matched?.kabupaten_kota || matched?.nama_polres || '';
+    if (name) {
+      return name.replace(/^(polrestabes|polresta|polres\s+metro|polres|kabupaten|kab\.?|kota)\s+/i, '').trim();
+    }
+    const bps = bpsWilayahFor(raw);
+    return bps || raw;
   }, [activePolresId, polresList]);
 
   useEffect(() => {
