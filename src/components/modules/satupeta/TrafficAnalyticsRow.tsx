@@ -375,7 +375,12 @@ export const TrafficAnalyticsRow: React.FC<{
       {/* Modal Layar Penuh Rincian Data Traffic (Trend + Klasifikasi Kendaraan) */}
       {chartFull ? (
         <div
-          className="fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-4 shadow-2xl sm:p-5"
+          onClick={() => setChartFull(false)}
+          className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-3 backdrop-blur-sm sm:p-5"
+        >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex h-full max-h-[820px] w-full max-w-[1280px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-5"
           data-node-id="2:232"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-3" data-node-id="2:233">
@@ -392,8 +397,8 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div className="flex shrink-0 items-center rounded-[14px] bg-[#092653] p-0.5">
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center rounded-full border border-[#1594e6]/40 bg-[#092653] p-0.5">
                 {TIME_WINDOWS.map((win) => {
                   const active = win.id === timeWindow;
                   return (
@@ -401,10 +406,10 @@ export const TrafficAnalyticsRow: React.FC<{
                       key={win.id}
                       type="button"
                       onClick={() => onChangeTimeWindow(win.id)}
-                      className={`h-[26px] whitespace-nowrap rounded-[12px] px-2.5 text-[12px] transition ${
+                      className={`h-[28px] whitespace-nowrap rounded-full px-3 text-[12px] transition ${
                         active
-                          ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a]'
-                          : 'font-medium text-[#f4f8ff] hover:bg-white/10'
+                          ? 'bg-gradient-to-b from-[#ffe476] to-[#ffb800] font-bold text-[#09182a] shadow-sm'
+                          : 'font-medium text-[#d7e9ff] hover:bg-white/10'
                       }`}
                     >
                       {win.label}
@@ -417,25 +422,30 @@ export const TrafficAnalyticsRow: React.FC<{
                 onClick={() => setChartFull(false)}
                 title="Tutup layar penuh"
                 aria-pressed={true}
-                className="flex h-[30px] shrink-0 items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-3 text-[12px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
+                className="flex h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
               >
-                ✕ Tutup
+                <span>✕</span>
+                <span>Tutup</span>
               </button>
             </div>
           </div>
 
           <div className="mt-3 grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[1.55fr_1fr]">
             {/* Kiri: Grafik Trend Arus Kendaraan */}
-            <div className="flex min-h-[260px] flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/70 p-3.5">
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="font-bold text-[#e4efff]">Grafik Trend Arus Kendaraan</span>
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1 font-semibold text-[#0ce772]">
-                    <span className="size-2 rounded-full bg-[#0ce772]" /> Masuk (IN)
-                  </span>
-                  <span className="flex items-center gap-1 font-semibold text-[#ff6b64]">
-                    <span className="size-2 rounded-full bg-[#ff4d4f]" /> Keluar (OUT)
-                  </span>
+            <div className="flex min-h-[280px] flex-col rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/70 p-3.5">
+              {/* 3 Ringkasan Cepat Total / IN / OUT */}
+              <div className="mb-2.5 grid grid-cols-3 gap-2">
+                <div className="rounded-[10px] border border-[#1594e6]/35 bg-[#07214d]/75 px-3 py-1.5">
+                  <p className="text-[11px] text-[#9dd4ff]">Total Arus</p>
+                  <p className="text-base font-bold tabular-nums text-[#f4f8ff]">{fmtNum(vehicleData.total)}</p>
+                </div>
+                <div className="rounded-[10px] border border-[#0ce772]/40 bg-[#063d28]/60 px-3 py-1.5">
+                  <p className="text-[11px] text-[#9ef7c6]">Masuk (IN)</p>
+                  <p className="text-base font-bold tabular-nums text-[#0ce772]">{fmtNum(seriesTotals.inSum)}</p>
+                </div>
+                <div className="rounded-[10px] border border-[#ff4d4f]/40 bg-[#3d1018]/60 px-3 py-1.5">
+                  <p className="text-[11px] text-[#ffb3af]">Keluar (OUT)</p>
+                  <p className="text-base font-bold tabular-nums text-[#ff6b64]">{fmtNum(seriesTotals.outSum)}</p>
                 </div>
               </div>
 
@@ -444,13 +454,13 @@ export const TrafficAnalyticsRow: React.FC<{
                   Belum ada data arus kendaraan.
                 </div>
               ) : (
-                <div className="relative mt-2 min-h-[200px] flex-1 select-none" data-node-id="2:247">
+                <div className="relative mt-1 min-h-[200px] flex-1 select-none" data-node-id="2:247">
                   {[
-                    { label: fmtCompact(maxY), top: '10%' },
-                    { label: fmtCompact(maxY * 0.75), top: '31%' },
-                    { label: fmtCompact(maxY * 0.5), top: '52%' },
-                    { label: fmtCompact(maxY * 0.25), top: '73%' },
-                    { label: '0', top: '90%', axis: true },
+                    { label: fmtCompact(maxY), top: '8%' },
+                    { label: fmtCompact(maxY * 0.75), top: '29%' },
+                    { label: fmtCompact(maxY * 0.5), top: '50%' },
+                    { label: fmtCompact(maxY * 0.25), top: '71%' },
+                    { label: '0', top: '89%', axis: true },
                   ].map((g) => (
                     <div key={g.label} className="absolute inset-x-0 flex items-center" style={{ top: g.top }}>
                       <span className="w-9 text-right text-[12px] font-medium text-[#e4efff]">{g.label}</span>
@@ -458,7 +468,7 @@ export const TrafficAnalyticsRow: React.FC<{
                     </div>
                   ))}
 
-                  <div className="absolute bottom-[24px] left-[48px] right-4 top-[12%]">
+                  <div className="absolute bottom-[26px] left-[48px] right-6 top-[10%]">
                     <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
                       <defs>
                         <linearGradient id="inFillGrad" x1="0" y1="0" x2="0" y2="1">
@@ -478,8 +488,10 @@ export const TrafficAnalyticsRow: React.FC<{
                       <polyline fill="none" stroke="#ff4d4f" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" points={outLinePoints} />
 
                       <line x1={activePoint.x} y1={0} x2={activePoint.x} y2={chartH} stroke="#f4f8ff" strokeOpacity="0.45" strokeDasharray="4 3" />
-                      <circle cx={activePoint.x} cy={activePoint.yIn} r="5" fill="#0ce772" stroke="#ffffff" strokeWidth="2" />
-                      <circle cx={activePoint.x} cy={activePoint.yOut} r="5" fill="#ff4d4f" stroke="#ffffff" strokeWidth="2" />
+                      <circle cx={activePoint.x} cy={activePoint.yIn} r="9" fill="#0ce772" fillOpacity="0.22" />
+                      <circle cx={activePoint.x} cy={activePoint.yIn} r="4.5" fill="#0ce772" stroke="#ffffff" strokeWidth="2" />
+                      <circle cx={activePoint.x} cy={activePoint.yOut} r="9" fill="#ff4d4f" fillOpacity="0.22" />
+                      <circle cx={activePoint.x} cy={activePoint.yOut} r="4.5" fill="#ff4d4f" stroke="#ffffff" strokeWidth="2" />
                     </svg>
 
                     {coords.map((pt, idx) => {
@@ -497,7 +509,7 @@ export const TrafficAnalyticsRow: React.FC<{
                           <span className={`block h-full w-px ${showLabel ? 'bg-[#12366b]/80' : 'bg-transparent'} group-hover:bg-[#38bdf8]`} />
                           {showLabel ? (
                             <span
-                              className={`absolute -bottom-[20px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
+                              className={`absolute -bottom-[22px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] sm:text-[12px] ${
                                 activeIdx === idx ? 'font-bold text-[#ffc61b]' : 'font-medium text-[#e4efff]'
                               }`}
                             >
@@ -509,8 +521,13 @@ export const TrafficAnalyticsRow: React.FC<{
                     })}
 
                     <div
-                      className="pointer-events-none absolute top-0 flex flex-col gap-0.5 rounded-[8px] border border-[#a77a20] bg-[#07172e]/95 px-2.5 py-1 shadow-lg"
-                      style={{ left: `min(calc(${(activePoint.x / chartW) * 100}% + 10px), calc(100% - 122px))` }}
+                      className="pointer-events-none absolute top-1 flex flex-col gap-0.5 rounded-[10px] border border-[#1594e6]/70 bg-[#07172e]/95 px-2.5 py-1.5 shadow-xl backdrop-blur-sm"
+                      style={{
+                        left:
+                          activePoint.x / chartW > 0.72
+                            ? `max(4px, calc(${(activePoint.x / chartW) * 100}% - 126px))`
+                            : `calc(${(activePoint.x / chartW) * 100}% + 10px)`,
+                      }}
                     >
                       <span className="text-[13px] font-bold text-[#f4f8ff]">{activePoint.label}</span>
                       <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#0ce772]">
@@ -528,64 +545,80 @@ export const TrafficAnalyticsRow: React.FC<{
             </div>
 
             {/* Kanan: Klasifikasi Kendaraan */}
-            <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/70 p-4">
-              <div className="flex items-center gap-2">
-                <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0" />
-                <h4 className="text-base font-bold text-[#f4f8ff]">Klasifikasi Kendaraan</h4>
+            <div className="flex flex-col gap-3.5 rounded-[14px] border border-[#1594e6]/35 bg-[#04183a]/80 p-4">
+              <div className="flex items-center justify-between gap-2 border-b border-[#1594e6]/25 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <img src="/figma-tmc/4f62c979b9cfd2a8.svg" alt="" className="size-[22px] shrink-0" />
+                  <h4 className="text-base font-bold text-[#f4f8ff]">Klasifikasi Kendaraan</h4>
+                </div>
+                {(() => {
+                  const top = vehicleData.items.slice().sort((a, b) => b.count - a.count)[0];
+                  return top && top.count > 0 ? (
+                    <span className="rounded-full border border-[#ffc61b]/40 bg-[#ffc61b]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#ffd86b]">
+                      Dominan: {top.label} ({top.pct}%)
+                    </span>
+                  ) : null;
+                })()}
               </div>
 
-              <div className="flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
-                <div className="relative size-[152px] shrink-0">
-                  <svg viewBox="0 0 140 140" className="size-full -rotate-90">
-                    <circle cx="70" cy="70" r="54" fill="none" stroke="#102b54" strokeWidth="18" />
+              <div className="flex flex-col items-center justify-center py-1">
+                <div className="relative size-[176px] shrink-0">
+                  <svg viewBox="0 0 148 148" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
+                    <circle cx="74" cy="74" r="54" fill="none" stroke="#102b54" strokeWidth="16" />
+                    <circle cx="74" cy="74" r="41" fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
                     {donutSegments.map((seg) => (
                       <circle
                         key={seg.label}
-                        cx="70"
-                        cy="70"
+                        cx="74"
+                        cy="74"
                         r={seg.radius}
                         fill="none"
                         stroke={seg.color}
-                        strokeWidth="18"
+                        strokeWidth="16"
                         strokeDasharray={seg.dasharray}
                         strokeDashoffset={seg.dashoffset}
                       />
                     ))}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                    <span className="text-2xl font-bold tabular-nums">{fmtCompact(vehicleData.total)}</span>
-                    <span className="text-xs text-[#cfe4ff]">Total</span>
+                    <span className="text-3xl font-bold tabular-nums">{fmtCompact(vehicleData.total)}</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-[#9dd4ff]">Kendaraan</span>
                   </div>
                 </div>
+              </div>
 
-                <div className="grid w-full flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-                  {vehicleData.items.map((row) => (
-                    <div
-                      key={row.label}
-                      className="flex flex-col gap-1 rounded-[10px] border border-[#1594e6]/30 bg-[#07214d]/80 px-3 py-2"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-[#f4f8ff]">
-                          <img src={row.icon} alt="" className="size-[14px] shrink-0" />
-                          <span>{row.label}</span>
-                        </div>
-                        <span className="font-bold tabular-nums text-[#ffc61b]">{row.pct}%</span>
+              <div className="grid w-full grid-cols-2 gap-2">
+                {vehicleData.items.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex flex-col gap-1.5 rounded-[11px] border border-[#1594e6]/30 bg-[#07214d]/85 px-3 py-2.5"
+                    style={{ borderLeftWidth: 3, borderLeftColor: row.color }}
+                  >
+                    <div className="flex items-center justify-between gap-1.5 text-xs">
+                      <div className="flex min-w-0 items-center gap-1.5 font-bold text-[#f4f8ff]">
+                        <img src={row.icon} alt="" className="size-[14px] shrink-0" />
+                        <span className="truncate">{row.label}</span>
                       </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#102b54]">
-                          <div
-                            className="h-full rounded-full"
-                            style={{ width: `${Math.max(row.count > 0 ? 4 : 0, row.pct)}%`, backgroundColor: row.color }}
-                          />
-                        </div>
-                        <span className="text-sm font-bold tabular-nums text-[#e6f1ff]">{fmtNum(row.count)}</span>
-                      </div>
+                      <span
+                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums"
+                        style={{ backgroundColor: `${row.color}22`, color: row.color }}
+                      >
+                        {row.pct}%
+                      </span>
                     </div>
-                  ))}
-                </div>
+                    <div className="text-lg font-bold leading-none tabular-nums text-[#f4f8ff]">{fmtNum(row.count)}</div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#102b54]">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${Math.max(row.count > 0 ? 4 : 0, row.pct)}%`, backgroundColor: row.color }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
+        </div>
         </div>
       ) : null}
 
@@ -605,10 +638,12 @@ export const TrafficAnalyticsRow: React.FC<{
             type="button"
             onClick={() => setChartFull(true)}
             title="Buka rincian & grafik Trend Arus Kendaraan"
-            className="flex h-[24px] shrink-0 items-center gap-1 rounded-[8px] border border-[#198cda] bg-[#051d43] px-2 text-[11px] font-bold text-[#7dd3fc] hover:bg-[#0b2c63] hover:text-white"
+            className="flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2.5 text-[11px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white"
           >
             <span>Rincian</span>
-            <span>⛶</span>
+            <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 3h7v7M13 3 6.5 9.5" />
+            </svg>
           </button>
         </div>
 
@@ -681,73 +716,99 @@ export const TrafficAnalyticsRow: React.FC<{
             offset += len;
             return out;
           });
+          const topSeg = segs.slice().sort((a, b) => b.count - a.count)[0];
           return (
-            <div className="fixed inset-3 z-[1300] flex flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] p-5 shadow-2xl">
-              <div className="flex items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <img src={activeFullCard.icon} alt="" className="size-[26px] shrink-0" />
-                  <div>
-                    <h3 className="text-xl font-bold text-[#f4f8ff]">Rincian {activeFullCard.title}</h3>
-                    <p className="text-xs text-[#9dd4ff]">Distribusi kategori dan persentase real-time</p>
+            <div
+              onClick={() => setFullCardId(null)}
+              className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-3 backdrop-blur-sm sm:p-5"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[760px] w-full max-w-[960px] flex-col rounded-[20px] border border-[#1a9ef0]/70 bg-gradient-to-b from-[#072c62] via-[#041d46] to-[#02122b] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1594e6]/30 pb-3.5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#1594e6]/40 bg-[#082c61]">
+                      <img src={activeFullCard.icon} alt="" className="size-[24px]" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-[#f4f8ff]">Rincian {activeFullCard.title}</h3>
+                      <p className="text-xs text-[#9dd4ff]">Distribusi subkategori &amp; persentase real-time</p>
+                    </div>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFullCardId(null)}
-                  className="flex h-[32px] items-center justify-center rounded-[10px] border border-[#198cda] bg-[#051d43] px-3 text-[12px] font-bold text-[#f4f8ff] hover:bg-[#0b2c63]"
-                >
-                  ✕ Tutup
-                </button>
-              </div>
-
-              <div className="mt-4 flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto md:flex-row md:gap-10">
-                <div className="relative size-[200px] shrink-0 sm:size-[230px]">
-                  <svg viewBox="0 0 152 152" className="size-full -rotate-90">
-                    <circle cx="76" cy="76" r={radius} fill="none" stroke="#102b54" strokeWidth="18" />
-                    {segs.map((seg) => (
-                      <circle
-                        key={seg.label}
-                        cx="76"
-                        cy="76"
-                        r={radius}
-                        fill="none"
-                        stroke={seg.color}
-                        strokeWidth="18"
-                        strokeDasharray={seg.dasharray}
-                        strokeDashoffset={seg.dashoffset}
-                      />
-                    ))}
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                    <span className="text-4xl font-bold tabular-nums">{fmtNum(activeFullCard.total)}</span>
-                    <span className="text-sm text-[#cfe4ff]">Total</span>
-                  </div>
-                </div>
-
-                <div className="grid w-full max-w-[520px] grid-cols-1 gap-3 sm:grid-cols-2">
-                  {segs.map((seg) => (
-                    <div
-                      key={seg.label}
-                      className="flex flex-col gap-2 rounded-[12px] border border-[#1594e6]/40 bg-[#051d43]/80 p-3.5"
+                  <div className="flex items-center gap-2">
+                    {topSeg && topSeg.count > 0 ? (
+                      <span className="hidden rounded-full border border-[#ffc61b]/40 bg-[#ffc61b]/15 px-3 py-1 text-xs font-bold text-[#ffd86b] sm:inline-flex">
+                        Dominan: {topSeg.label} ({topSeg.pct}%)
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setFullCardId(null)}
+                      className="flex h-[32px] items-center gap-1 rounded-full border border-[#ff6b64]/50 bg-[#521622]/85 px-3 text-[12px] font-bold text-[#ffd2cf] transition hover:bg-[#701d2d] hover:text-white"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
-                          <span className="truncate text-sm font-bold text-[#f4f8ff]">{seg.label}</span>
-                        </div>
-                        <span className="shrink-0 text-sm font-bold tabular-nums text-[#ffc61b]">
-                          {seg.pct}%
-                        </span>
-                      </div>
-                      <div className="text-2xl font-bold tabular-nums text-[#f4f8ff]">{fmtNum(seg.count)}</div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#102b54]">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{ width: `${Math.max(seg.count > 0 ? 4 : 0, seg.pct)}%`, backgroundColor: seg.color }}
-                        />
+                      <span>✕</span>
+                      <span>Tutup</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 items-center gap-6 overflow-y-auto md:grid-cols-[260px_1fr]">
+                  <div className="flex flex-col items-center justify-center rounded-[16px] border border-[#1594e6]/30 bg-[#04183a]/80 p-5">
+                    <div className="relative size-[200px] shrink-0">
+                      <svg viewBox="0 0 152 152" className="size-full -rotate-90 drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
+                        <circle cx="76" cy="76" r={radius} fill="none" stroke="#102b54" strokeWidth="16" />
+                        <circle cx="76" cy="76" r={radius - 13} fill="none" stroke="#1c4a8a" strokeOpacity="0.6" strokeWidth="1" strokeDasharray="3 3" />
+                        {segs.map((seg) => (
+                          <circle
+                            key={seg.label}
+                            cx="76"
+                            cy="76"
+                            r={radius}
+                            fill="none"
+                            stroke={seg.color}
+                            strokeWidth="16"
+                            strokeDasharray={seg.dasharray}
+                            strokeDashoffset={seg.dashoffset}
+                          />
+                        ))}
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                        <span className="text-4xl font-bold tabular-nums">{fmtNum(activeFullCard.total)}</span>
+                        <span className="text-xs font-medium uppercase tracking-wider text-[#9dd4ff]">Total Titik</span>
                       </div>
                     </div>
-                  ))}
+                  </div>
+
+                  <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+                    {segs.map((seg) => (
+                      <div
+                        key={seg.label}
+                        className="flex flex-col gap-2 rounded-[14px] border border-[#1594e6]/35 bg-[#051d43]/85 p-4"
+                        style={{ borderLeftWidth: 4, borderLeftColor: seg.color }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                            <span className="truncate text-sm font-bold text-[#f4f8ff]">{seg.label}</span>
+                          </div>
+                          <span
+                            className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums"
+                            style={{ backgroundColor: `${seg.color}22`, color: seg.color }}
+                          >
+                            {seg.pct}%
+                          </span>
+                        </div>
+                        <div className="text-3xl font-bold leading-none tabular-nums text-[#f4f8ff]">{fmtNum(seg.count)}</div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#102b54]">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{ width: `${Math.max(seg.count > 0 ? 4 : 0, seg.pct)}%`, backgroundColor: seg.color }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -786,10 +847,12 @@ export const TrafficAnalyticsRow: React.FC<{
                 type="button"
                 onClick={() => setFullCardId(card.id)}
                 title={`Lihat rincian ${card.title}`}
-                className="flex h-[24px] shrink-0 items-center gap-1 rounded-[8px] border border-[#198cda] bg-[#051d43] px-2 text-[11px] font-bold text-[#7dd3fc] hover:bg-[#0b2c63] hover:text-white"
+                className="flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8]/50 bg-[#0b3a70]/70 px-2.5 text-[11px] font-bold text-[#bae6fd] transition hover:border-[#38bdf8] hover:bg-[#125196] hover:text-white"
               >
                 <span>Rincian</span>
-                <span>⛶</span>
+                <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 3h7v7M13 3 6.5 9.5" />
+                </svg>
               </button>
             </div>
 

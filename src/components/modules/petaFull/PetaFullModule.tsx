@@ -183,7 +183,9 @@ export const PetaFullModule: React.FC = () => {
     return localStorage.getItem('satupeta_font_family') || "'Roboto Condensed', Roboto, sans-serif";
   });
   const [headerTitle, setHeaderTitle] = useState<string>(() => {
-    return localStorage.getItem('satupeta_header_title') ?? 'SATU PETA';
+    const saved = localStorage.getItem('satupeta_header_title');
+    if (saved === null || /^satu\s*peta$/i.test(saved.trim())) return '';
+    return saved;
   });
   const [headerSubtitle, setHeaderSubtitle] = useState<string>(() => {
     return localStorage.getItem('satupeta_header_subtitle') ?? 'Traffic Monitoring Center';
@@ -365,7 +367,9 @@ export const PetaFullModule: React.FC = () => {
     let cancelled = false;
     void api.getHeaderSettings().then((data) => {
       if (cancelled || !data) return;
-      if (typeof data.title === 'string') setHeaderTitle(data.title);
+      if (typeof data.title === 'string' && !/^satu\s*peta$/i.test(data.title.trim())) {
+        setHeaderTitle(data.title);
+      }
       if (typeof data.subtitle === 'string') setHeaderSubtitle(data.subtitle);
       if (typeof data.logoUrl === 'string') setHeaderLogo(data.logoUrl);
     });
@@ -785,7 +789,7 @@ export const PetaFullModule: React.FC = () => {
 
   const navTabs = (
     [
-      { id: 'peta', label: 'Satu Peta', show: true },
+      { id: 'peta', label: 'Peta', show: true },
       { id: 'cctv', label: 'Input CCTV', show: canAccessCctvCrud },
       { id: 'users', label: 'User', show: canManageUsers },
       { id: 'roles', label: 'Role', show: canManageRoles },
@@ -866,27 +870,29 @@ export const PetaFullModule: React.FC = () => {
           </div>
         ) : null}
 
-        <div className="relative z-10 ml-auto flex flex-wrap items-center gap-2">
-          {/* Tab Satu Peta / Input CCTV / User / Role */}
-          <div className="flex h-[42px] items-center overflow-hidden rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5">
-            {navTabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`h-full rounded-[18px] px-3 text-[13.5px] transition sm:px-3.5 sm:text-[14.5px] ${
-                    active
-                      ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
-                      : 'font-medium text-[#e8f2ff] hover:bg-white/10'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        <div className="relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+          {/* Tab Navigasi (hanya tampil bila user punya lebih dari 1 tab) */}
+          {navTabs.length > 1 ? (
+            <div className="flex h-[40px] items-center overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] p-0.5">
+              {navTabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`h-full whitespace-nowrap rounded-full px-3 text-[13px] transition sm:px-3.5 sm:text-[13.5px] ${
+                      active
+                        ? 'bg-gradient-to-b from-[#ffe270] to-[#ffb800] font-bold text-[#111920]'
+                        : 'font-medium text-[#e8f2ff] hover:bg-white/10'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           {/* Filter Provinsi & Kab/Kota */}
           <FilterBar
@@ -925,21 +931,7 @@ export const PetaFullModule: React.FC = () => {
             lockRegency={lockRegency}
           />
 
-          {/* Cuaca Wilayah */}
-          {weather ? (
-            <div
-              className="flex h-[42px] items-center gap-2 rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 text-[13px] text-[#f5f8ff]"
-              title={`Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C)`}
-            >
-              <span className="text-[18px] leading-none">{weatherMeta(weather.code).icon}</span>
-              <div className="leading-tight">
-                <p className="font-bold text-[#ffc61b]">{weather.temp}°C · {weatherMeta(weather.code).label}</p>
-                <p className="max-w-[110px] truncate text-[10.5px] text-[#9dd4ff]">{areaShort}</p>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Toggle Mode Prediksi Cuaca BMKG */}
+          {/* Cuaca Wilayah + Toggle Mode Prediksi Cuaca BMKG (tergabung 1 pill agar header ringkas) */}
           <button
             type="button"
             onClick={() => {
@@ -947,15 +939,26 @@ export const PetaFullModule: React.FC = () => {
               if (activeTab !== 'peta') setActiveTab('peta');
             }}
             aria-pressed={weatherMode}
-            title="Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG"
-            className={`flex h-[42px] items-center gap-1.5 rounded-[22px] border px-3.5 text-[13.5px] font-bold transition ${
+            title={
+              weather
+                ? `Cuaca ${areaShort}: ${weatherMeta(weather.code).label} (${weather.temp}°C) — Klik untuk mode prediksi cuaca BMKG`
+                : 'Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG'
+            }
+            className={`flex h-[40px] shrink-0 items-center gap-2 rounded-full border px-3 text-[12.5px] transition ${
               weatherMode
                 ? 'border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] text-white shadow-[0_0_12px_rgba(56,189,248,0.45)]'
                 : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#f5f8ff] hover:border-[#38bdf8]'
             }`}
           >
-            <span className="text-[16px] leading-none">🌦️</span>
-            <span className="whitespace-nowrap">Cuaca BMKG</span>
+            <span className="text-[16px] leading-none">{weather ? weatherMeta(weather.code).icon : '🌦️'}</span>
+            <div className="leading-tight text-left">
+              <p className={`whitespace-nowrap font-bold ${weatherMode ? 'text-white' : 'text-[#ffc61b]'}`}>
+                {weather ? `${weather.temp}°C · ${weatherMeta(weather.code).label}` : 'Cuaca BMKG'}
+              </p>
+              <p className={`max-w-[110px] truncate text-[10px] ${weatherMode ? 'text-sky-100' : 'text-[#9dd4ff]'}`}>
+                {weatherMode ? 'Mode BMKG Aktif' : `BMKG · ${areaShort}`}
+              </p>
+            </div>
           </button>
 
           {/* Waktu Pemantauan */}
@@ -1667,8 +1670,8 @@ function FilterBar({
   const provinceOpen = openFilter === 'polda' && !lockProvince;
   const regencyOpen = openFilter === 'polres' && !lockRegency;
   return (
-    <div className="relative min-w-[240px] max-w-[390px] shrink-0">
-      <div className="flex h-[42px] items-stretch overflow-hidden rounded-[22px] border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b]">
+    <div className="relative min-w-[210px] max-w-[330px] shrink-0">
+      <div className="flex h-[40px] items-stretch overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b]">
         <FilterChip
           icon="shield.svg"
           label="PROVINSI"
