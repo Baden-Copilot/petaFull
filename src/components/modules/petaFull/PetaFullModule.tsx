@@ -399,6 +399,7 @@ export const PetaFullModule: React.FC = () => {
           ? orderedSpan(rangeStart, rangeEnd)
           : timeWindowDateSpan(timeWindow, todayIso(), todayIso());
       const data = await api.smConnectGangguan({
+        time_window: filterMode === 'periode' ? timeWindow : undefined,
         start_date: from || undefined,
         end_date: to || undefined,
         provinsi: apiProvinsiParam,
@@ -422,9 +423,16 @@ export const PetaFullModule: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     const fetchObjekStrategis = async () => {
+      const { from, to } =
+        filterMode === 'tanggal'
+          ? orderedSpan(rangeStart, rangeEnd)
+          : timeWindowDateSpan(timeWindow, todayIso(), todayIso());
       const data = await api.smConnectObjekStrategis({
         provinsi: apiProvinsiParam,
         kab_kota: apiKabKotaParam,
+        time_window: filterMode === 'periode' ? timeWindow : undefined,
+        start_date: from || undefined,
+        end_date: to || undefined,
       });
       if (!cancelled && data) {
         setSmObjekStrategis(data);
@@ -438,7 +446,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [apiProvinsiParam, apiKabKotaParam]);
+  }, [filterMode, rangeStart, rangeEnd, timeWindow, apiProvinsiParam, apiKabKotaParam]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {
@@ -2050,6 +2058,14 @@ export const PetaFullModule: React.FC = () => {
             trendPoints={smTraffic?.trend}
             smClassification={smTraffic?.classification}
             smSummary={smTraffic?.summary}
+            comparisonBadges={{
+              label: smTraffic?.comparison?.label || smGangguan?.comparison?.label || smObjekStrategis?.comparison?.label || '',
+              traffic: smTraffic?.summary?.pct_change?.total,
+              obvit: smObjekStrategis?.summary?.pct_change?.obvit,
+              ibadah: smObjekStrategis?.summary?.pct_change?.ibadah,
+              wisata: smObjekStrategis?.summary?.pct_change?.wisata,
+              gangguan: smGangguan?.summary?.pct_change?.total,
+            }}
             categoryItems={categoryItems}
             mapPoldaId={activePoldaId === 'semua' ? '' : activePoldaId}
             mapPolresId={activePolresId === 'semua' ? '' : activePolresId}

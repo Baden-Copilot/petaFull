@@ -246,6 +246,14 @@ export const TrafficAnalyticsRow: React.FC<{
     in_total: number;
     out_total: number;
   };
+  comparisonBadges?: {
+    label?: string;
+    traffic?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+    obvit?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+    ibadah?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+    wisata?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+    gangguan?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+  };
   gangguanCounts?: GangguanBreakdown;
   categoryItems?: Record<AnalyticsCategoryId, CategoryLocationItem[]>;
   mapPoldaId?: string;
@@ -278,6 +286,7 @@ export const TrafficAnalyticsRow: React.FC<{
   trendPoints,
   smClassification,
   smSummary,
+  comparisonBadges,
   gangguanCounts = { laka: 0, langgar: 0, perlambatan: 0, pidana: 0, blackspot: 0, troublespot: 0, bencana: 0 },
   categoryItems,
   mapPoldaId = '',
@@ -1541,6 +1550,20 @@ export const TrafficAnalyticsRow: React.FC<{
             <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">
               Peta CCTV
             </h3>
+            {comparisonBadges?.traffic ? (
+              <span
+                title={`${comparisonBadges.label || 'vs Periode Sebelumnya'} (Sebelumnya: ${fmtNum(Number(comparisonBadges.traffic.previous || 0))})`}
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  comparisonBadges.traffic.pct === 0
+                    ? 'bg-[#64748b]/25 text-[#cbd5e1]'
+                    : comparisonBadges.traffic.up
+                      ? 'bg-[#10b981]/20 text-[#34d399]'
+                      : 'bg-[#ef4444]/20 text-[#f87171]'
+                }`}
+              >
+                {comparisonBadges.traffic.text}
+              </span>
+            ) : null}
           </div>
           <button
             type="button"
@@ -1994,6 +2017,26 @@ export const TrafficAnalyticsRow: React.FC<{
               <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
                 <img src={card.icon} alt="" className="size-[18px] shrink-0 2xl:size-[22px]" />
                 <h3 className="truncate text-[14px] font-bold text-[#f4f8ff] xl:text-[15px] 2xl:text-lg">{card.title}</h3>
+                {(() => {
+                  const badge = comparisonBadges?.[card.id];
+                  if (!badge) return null;
+                  const isGangguan = card.id === 'gangguan';
+                  const positiveTone = isGangguan ? !badge.up : badge.up;
+                  return (
+                    <span
+                      title={`${comparisonBadges?.label || 'vs Periode Sebelumnya'} (Sebelumnya: ${fmtNum(Number(badge.previous || 0))})`}
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                        badge.pct === 0
+                          ? 'bg-[#64748b]/25 text-[#cbd5e1]'
+                          : positiveTone
+                            ? 'bg-[#10b981]/20 text-[#34d399]'
+                            : 'bg-[#ef4444]/20 text-[#f87171]'
+                      }`}
+                    >
+                      {badge.text}
+                    </span>
+                  );
+                })()}
               </div>
               <button
                 type="button"

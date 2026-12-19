@@ -379,10 +379,21 @@ export const api = {
       active_cctv_total: number;
       matched_cctv_with_data: number;
       pct_change?: {
-        total?: { pct: number; up: boolean; text: string };
-        in?: { pct: number; up: boolean; text: string };
-        out?: { pct: number; up: boolean; text: string };
-        per_minute?: { pct: number; up: boolean; text: string };
+        total?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        in?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        out?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        per_minute?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+      };
+    };
+    comparison?: {
+      label: string;
+      current_period: { start_date: string; end_date: string; total: number; in_total: number; out_total: number; per_minute: number };
+      previous_period: { start_date: string; end_date: string; total: number; in_total: number; out_total: number; per_minute: number };
+      pct_change?: {
+        total?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        in?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        out?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        per_minute?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
       };
     };
     classification?: {
@@ -464,6 +475,7 @@ export const api = {
     kab_kota?: string;
     sub_id?: string;
     tingkat?: string;
+    time_window?: string;
     start_date?: string;
     end_date?: string;
     search?: string;
@@ -475,6 +487,16 @@ export const api = {
       with_coordinates: number;
       with_photos: number;
       by_tingkat?: Record<string, number>;
+      pct_change?: {
+        total?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+      };
+    };
+    comparison?: {
+      label: string;
+      current_period: { start_date: string; end_date: string; total: number };
+      previous_period: { start_date: string; end_date: string; total: number };
+      pct_change?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+      by_sub?: Record<string, { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string }>;
     };
     pie_chart?: Array<{ id: string; label: string; color: string; count: number; pct: number }>;
     breakdown?: {
@@ -520,6 +542,7 @@ export const api = {
     if (params.kab_kota && params.kab_kota !== 'semua' && params.kab_kota !== 'all') qs.set('kab_kota', params.kab_kota);
     if (params.sub_id && params.sub_id !== 'semua' && params.sub_id !== 'all') qs.set('sub_id', params.sub_id);
     if (params.tingkat && params.tingkat !== 'semua' && params.tingkat !== 'all') qs.set('tingkat', params.tingkat);
+    if (params.time_window) qs.set('time_window', params.time_window);
     if (params.start_date) qs.set('start_date', params.start_date);
     if (params.end_date) qs.set('end_date', params.end_date);
     if (params.search) qs.set('search', params.search);
@@ -570,6 +593,7 @@ export const api = {
     provinsi?: string;
     kab_kota?: string;
     status_pantau?: string;
+    time_window?: string;
     start_date?: string;
     end_date?: string;
     search?: string;
@@ -582,6 +606,23 @@ export const api = {
       with_photos: number;
       by_category?: { obvit: number; ibadah: number; wisata: number };
       by_status?: Record<string, number>;
+      pct_change?: {
+        total?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        obvit?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        ibadah?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        wisata?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+      };
+    };
+    comparison?: {
+      label: string;
+      current_period: { start_date: string; end_date: string; total: number; by_category: Record<string, number> };
+      previous_period: { start_date: string; end_date: string; total: number; by_category: Record<string, number> };
+      pct_change?: {
+        total?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        obvit?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        ibadah?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+        wisata?: { current?: number; previous?: number; delta?: number; pct: number; up: boolean; text: string };
+      };
     };
     categories?: Record<
       'obvit' | 'ibadah' | 'wisata',
@@ -631,6 +672,7 @@ export const api = {
     if (params.status_pantau && params.status_pantau !== 'semua' && params.status_pantau !== 'all') {
       qs.set('status_pantau', params.status_pantau);
     }
+    if (params.time_window) qs.set('time_window', params.time_window);
     if (params.start_date) qs.set('start_date', params.start_date);
     if (params.end_date) qs.set('end_date', params.end_date);
     if (params.search) qs.set('search', params.search);
