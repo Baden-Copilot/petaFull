@@ -2042,12 +2042,12 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-1 2xl:gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 2xl:gap-1">
                 {[...segs]
                   .sort((a, b) => b.count - a.count)
-                  .slice(0, 2)
+                  .slice(0, 4)
                   .map((seg) => (
-                    <div key={seg.id} className="flex items-center gap-1.5 text-[11px] text-[#f4f8ff] xl:text-[11.5px] 2xl:text-[12.5px]">
+                    <div key={seg.id} className="flex items-center gap-1.5 text-[10.5px] text-[#f4f8ff] xl:text-[11px] 2xl:text-[12px]">
                       {seg.icon ? (
                         <img src={seg.icon} alt="" className="size-3.5 shrink-0 object-contain 2xl:size-4" />
                       ) : null}
