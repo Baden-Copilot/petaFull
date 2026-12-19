@@ -81,6 +81,10 @@ type SeriesPoint = {
   outVal: number;
   startMs: number;
   endMs: number;
+  mobil?: number;
+  motor?: number;
+  truk?: number;
+  bus?: number;
 };
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -671,13 +675,26 @@ export const TrafficAnalyticsRow: React.FC<{
     if (!hasModalSelection) return buckets;
     const apiTrend = selectedCctvTraffic?.trend;
     if (Array.isArray(apiTrend) && apiTrend.length > 0) {
-      return apiTrend.map((pt, idx) => ({
-        label: String(pt.label || ''),
-        inVal: Number(pt.inVal || 0),
-        outVal: Number(pt.outVal || 0),
-        startMs: idx,
-        endMs: idx + 1,
-      }));
+      return apiTrend.map((pt, idx) => {
+        const raw = pt as Record<string, unknown>;
+        const hasVehicle =
+          'motor' in raw || 'minibus' in raw || 'mobil' in raw || 'truck' in raw || 'truk' in raw || 'bus' in raw;
+        return {
+          label: String(pt.label || ''),
+          inVal: Number(pt.inVal || 0),
+          outVal: Number(pt.outVal || 0),
+          startMs: idx,
+          endMs: idx + 1,
+          ...(hasVehicle
+            ? {
+                mobil: Number(raw.minibus ?? raw.mobil ?? 0) || 0,
+                motor: Number(raw.motor ?? 0) || 0,
+                truk: Number(raw.truck ?? raw.truk ?? 0) || 0,
+                bus: Number(raw.bus ?? 0) || 0,
+              }
+            : {}),
+        };
+      });
     }
     const windowStart = buckets[0]?.startMs ?? now.getTime();
     const windowEnd = buckets[buckets.length - 1]?.endMs ?? now.getTime();
@@ -692,6 +709,10 @@ export const TrafficAnalyticsRow: React.FC<{
       }
       bucket.inVal += inVal;
       bucket.outVal += outVal;
+      bucket.mobil = (bucket.mobil || 0) + (Number(row.minibus || row.mobil || 0) || 0);
+      bucket.motor = (bucket.motor || 0) + (Number(row.motor || 0) || 0);
+      bucket.truk = (bucket.truk || 0) + (Number(row.truck || row.truk || 0) || 0);
+      bucket.bus = (bucket.bus || 0) + (Number(row.bus || 0) || 0);
     }
     return buckets;
   }, [hasModalSelection, selectedCctvTraffic, selectedCctvRows, timeWindow, nowMs]);
@@ -1124,6 +1145,65 @@ export const TrafficAnalyticsRow: React.FC<{
                                     {TIME_WINDOWS.find((w) => w.id === timeWindow)?.label || 'Harian'}
                                   </span>
                                 </div>
+                                {(() => {
+                                  const slotTotal = modalActivePoint.inVal + modalActivePoint.outVal;
+                                  const seriesTotal = modalSeries.reduce((s, p) => s + p.inVal + p.outVal, 0);
+                                  const hasExact =
+                                    modalActivePoint.mobil != null ||
+                                    modalActivePoint.motor != null ||
+                                    modalActivePoint.truk != null ||
+                                    modalActivePoint.bus != null;
+                                  const ratio = seriesTotal > 0 ? slotTotal / seriesTotal : 0;
+                                  const clsCounts = [
+                                    {
+                                      label: 'Mobil',
+                                      icon: '/figma-tmc/c653d8b3463354c5.svg',
+                                      color: '#38bdf8',
+                                      val: hasExact
+                                        ? (modalActivePoint.mobil || 0)
+                                        : Math.round((modalVehicleData.items[0]?.count || 0) * ratio),
+                                    },
+                                    {
+                                      label: 'Motor',
+                                      icon: '/figma-tmc/29a4eba9adbd180c.svg',
+                                      color: '#ffc61b',
+                                      val: hasExact
+                                        ? (modalActivePoint.motor || 0)
+                                        : Math.round((modalVehicleData.items[1]?.count || 0) * ratio),
+                                    },
+                                    {
+                                      label: 'Truk',
+                                      icon: '/figma-tmc/5f5694940dc5f275.svg',
+                                      color: '#4ade80',
+                                      val: hasExact
+                                        ? (modalActivePoint.truk || 0)
+                                        : Math.round((modalVehicleData.items[2]?.count || 0) * ratio),
+                                    },
+                                    {
+                                      label: 'Bus',
+                                      icon: '/figma-tmc/894e4406407532fd.svg',
+                                      color: '#c084fc',
+                                      val: hasExact
+                                        ? (modalActivePoint.bus || 0)
+                                        : Math.round((modalVehicleData.items[3]?.count || 0) * ratio),
+                                    },
+                                  ];
+                                  return (
+                                    <div className="mb-1.5 grid grid-cols-2 gap-x-3 gap-y-1 border-b border-white/10 pb-1.5 text-[10.5px]">
+                                      {clsCounts.map((c) => (
+                                        <div key={c.label} className="flex items-center justify-between gap-1.5">
+                                          <span className="flex items-center gap-1 text-[#d7e9ff]">
+                                            <img src={c.icon} alt="" className="size-3 shrink-0" />
+                                            <span>{c.label}</span>
+                                          </span>
+                                          <span className="font-bold tabular-nums" style={{ color: c.color }}>
+                                            {fmtNum(c.val)}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
                                 <div className="space-y-1 text-[11.5px]">
                                   {showInLine ? (
                                     <div className="flex items-center justify-between gap-3">
