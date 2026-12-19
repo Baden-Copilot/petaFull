@@ -1457,12 +1457,20 @@ export const PetaFullModule: React.FC = () => {
               </span>
             </div>
 
-            {/* Filter Periode (Harian / Bulanan / Tahunan), Tanggal & Layar penuh */}
-            <div className="flex flex-wrap items-center justify-end gap-1.5 sm:col-span-2 lg:col-span-1">
+            {/* Tanggal, Filter Periode (Harian / Bulanan / Tahunan) & Layar penuh */}
+            <div className="flex flex-wrap items-center justify-end gap-1 sm:col-span-2 lg:col-span-1 lg:flex-nowrap">
+              <DateRangeControl
+                start={rangeStart}
+                end={rangeEnd}
+                onChange={(start, end) => {
+                  setRangeStart(start);
+                  setRangeEnd(end);
+                }}
+              />
               <div className="relative flex items-center">
                 <svg
                   viewBox="0 0 24 24"
-                  className="pointer-events-none absolute left-3 size-3.5 text-[#ffd86b]"
+                  className="pointer-events-none absolute left-2.5 size-3.5 text-[#ffd86b]"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.2"
@@ -1475,7 +1483,7 @@ export const PetaFullModule: React.FC = () => {
                   value={timeWindow}
                   onChange={(e) => setTimeWindow(e.target.value as TimeWindowId)}
                   aria-label="Filter periode waktu"
-                  className="h-[38px] cursor-pointer appearance-none rounded-[12px] border border-[#198cda] bg-gradient-to-b from-[#072655] to-[#04183a] pl-8 pr-8 text-[12.5px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none 2xl:h-[44px] 2xl:text-[13.5px]"
+                  className="h-[38px] cursor-pointer appearance-none rounded-[12px] border border-[#198cda] bg-gradient-to-b from-[#072655] to-[#04183a] pl-7 pr-6 text-[12px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none 2xl:h-[44px] 2xl:pl-8 2xl:pr-7 2xl:text-[13px]"
                 >
                   {TIME_WINDOWS.map((win) => (
                     <option key={win.id} value={win.id} className="bg-[#04183a] text-[#f4f8ff]">
@@ -1483,16 +1491,8 @@ export const PetaFullModule: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <span className="pointer-events-none absolute right-2.5 text-[11px] text-[#9dd4ff]">▾</span>
+                <span className="pointer-events-none absolute right-2 text-[10px] text-[#9dd4ff]">▾</span>
               </div>
-              <DateRangeControl
-                start={rangeStart}
-                end={rangeEnd}
-                onChange={(start, end) => {
-                  setRangeStart(start);
-                  setRangeEnd(end);
-                }}
-              />
               <button
                 type="button"
                 onClick={toggleMapFull}
@@ -1904,12 +1904,12 @@ function WibClockPill() {
 
   return (
     <div
-      className="flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] px-3 2xl:h-[40px]"
+      className="flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] px-3 text-white shadow-[0_0_12px_rgba(56,189,248,0.35)] 2xl:h-[40px]"
       title="Waktu Indonesia Barat (WIB)"
     >
       <svg
         viewBox="0 0 24 24"
-        className="size-4 shrink-0 text-[#7dd3fc]"
+        className="size-4 shrink-0 text-[#e0f2fe]"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -1919,7 +1919,7 @@ function WibClockPill() {
         <circle cx="12" cy="12" r="9" />
         <polyline points="12 7 12 12 15.5 14" />
       </svg>
-      <span className="whitespace-nowrap text-[12px] font-bold tabular-nums text-[#f5f8ff] 2xl:text-[13.5px]">
+      <span className="whitespace-nowrap text-[12px] font-bold tabular-nums text-white 2xl:text-[13.5px]">
         {nowTime}
       </span>
     </div>
@@ -1982,7 +1982,7 @@ function DateRangeControl({
           setDraft('');
           setOpen((value) => !value);
         }}
-        className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] px-2.5 text-[#111920] shadow-sm transition hover:brightness-105 2xl:h-[44px] 2xl:gap-2 2xl:px-3"
+        className="flex h-[38px] cursor-pointer items-center gap-1 rounded-[12px] border border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] px-2 text-[#111920] shadow-sm transition hover:brightness-105 2xl:h-[44px] 2xl:gap-1.5 2xl:px-2.5"
         aria-label="Pilih rentang tanggal"
         aria-expanded={open}
       >
