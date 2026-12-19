@@ -298,11 +298,16 @@ export const PetaFullModule: React.FC = () => {
   );
   const [rangeStart, setRangeStart] = useState(todayIso);
   const [rangeEnd, setRangeEnd] = useState(todayIso);
+  const [selectedMapCctvName, setSelectedMapCctvName] = useState('');
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
   const [smGangguan, setSmGangguan] = useState<Awaited<ReturnType<typeof api.smConnectGangguan>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
 
-  // Default traffic view: tanpa filter nama_cctv, selalu mengikuti filter wilayah / sesi user & hirarki
+  useEffect(() => {
+    setSelectedMapCctvName('');
+  }, [activePoldaId, activePolresId]);
+
+  // Default traffic view: tanpa filter nama_cctv (ikut wilayah/sesi); bila salah satu titik CCTV diklik di peta utama, kirim nama_cctv
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
@@ -318,6 +323,7 @@ export const PetaFullModule: React.FC = () => {
           time_window: timeWindow,
           provinsi: activePoldaId,
           kab_kota: activePolresId,
+          nama_cctv: selectedMapCctvName || undefined,
         });
         if (!cancelled && data) {
           setSmTraffic(data);
@@ -335,7 +341,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
+  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId, selectedMapCctvName]);
 
   // Data Gangguan dari SM-Connect Gateway (ARSY v2 DB reports + report_photos) sesuai filter periode (Harian/Bulanan/Tahunan) & wilayah / sesi user
   useEffect(() => {
@@ -1582,6 +1588,11 @@ export const PetaFullModule: React.FC = () => {
                 layers={layers}
                 showBoundaryFill={showBoundaryFill}
                 onMoveCctv={canEditCctv ? updateCctvPoint : undefined}
+                onSelectPin={(pin) => {
+                  if (pin.kind === 'cctv' && pin.title.trim()) {
+                    setSelectedMapCctvName(pin.title.trim());
+                  }
+                }}
                 basemap={mapBasemap}
               />
 
@@ -1607,6 +1618,17 @@ export const PetaFullModule: React.FC = () => {
                       <polyline points="2 12 12 17 22 12" />
                     </svg>
                   </button>
+                  {selectedMapCctvName ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMapCctvName('')}
+                      title="Reset filter CCTV ke seluruh wilayah"
+                      className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#ffc61b]/70 bg-[#041531]/95 px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg backdrop-blur-sm hover:bg-[#0b2c63]"
+                    >
+                      <span className="max-w-[200px] truncate">CCTV: {selectedMapCctvName}</span>
+                      <span>✕</span>
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">

@@ -176,9 +176,9 @@ export const api = {
     // Prioritas 1: ambil counting riil per CCTV dari SM-Connect (5 DB Smart City x Indstream)
     try {
       const sm = await this.smConnectTraffic({
-        stream_id: cameraId,
-        nama_cctv: opts?.namaCctv,
-        time_window: '24h',
+        nama_cctv: opts?.namaCctv || undefined,
+        stream_id: opts?.namaCctv ? undefined : cameraId,
+        time_window: 'daily',
       });
       const row = sm && Array.isArray(sm.counting_rows) ? sm.counting_rows[0] : null;
       if (row) {
