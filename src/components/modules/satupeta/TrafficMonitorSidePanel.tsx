@@ -210,7 +210,7 @@ export const TrafficMonitorSidePanel: React.FC<{
     >
       {/* CCTV Live */}
       <div
-        className="relative flex flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] lg:min-h-0 lg:flex-1 2xl:p-2.5"
+        className="relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] lg:min-h-0 lg:flex-1 2xl:p-2.5"
         data-node-id="2:174"
       >
         <div className="flex items-center gap-1.5" data-node-id="2:175">
@@ -437,7 +437,8 @@ export const TrafficMonitorSidePanel: React.FC<{
               if (onSelectCctv) onSelectCctv(filteredCameras[idx]);
             }
           }}
-          className="h-[30px] w-full rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2 text-[12.5px] font-medium text-[#e8f3ff] focus:border-[#ffcc32] focus:outline-none"
+          title={activeCamera ? `${activeCamera.status_cctv ? `[${activeCamera.status_cctv}] ` : ''}${activeCamera.nama_titik || activeCamera.id_datacctv}` : 'Pilih CCTV'}
+          className="h-[30px] w-full min-w-0 max-w-full truncate rounded-[8px] border border-[#184b80] bg-[#0c2b55] px-2 text-[12.5px] font-medium text-[#e8f3ff] focus:border-[#ffcc32] focus:outline-none"
           aria-label="Pilih CCTV"
         >
           {filteredCameras.length === 0 ? (
@@ -466,7 +467,7 @@ export const TrafficMonitorSidePanel: React.FC<{
             }
           }}
           title="Klik untuk fokus ke kamera atau ganti kamera"
-          className="relative flex min-h-0 flex-1 cursor-pointer flex-col overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
+          className="relative flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col overflow-hidden rounded-[10px] border border-[#184b80]/60 bg-[#06152c]"
           data-node-id="2:181"
         >
           <div className="relative h-[130px] w-full overflow-hidden bg-[#041124] lg:h-auto lg:min-h-[80px] lg:flex-1">
@@ -503,8 +504,15 @@ export const TrafficMonitorSidePanel: React.FC<{
               </div>
             )}
           </div>
-          <div className="flex items-center justify-between gap-2 bg-[#06152c] px-2.5 py-1.5">
-            <span className="truncate text-[13.5px] font-medium text-[#f4f8ff]">
+          <div className="flex min-w-0 items-center justify-between gap-2 bg-[#06152c] px-2.5 py-1.5">
+            <span
+              className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-[#f4f8ff]"
+              title={
+                activeCamera
+                  ? `${activeCamera.nama_titik || 'CCTV'}${activeCamera.penempatan ? ` · ${activeCamera.penempatan}` : ''}`
+                  : 'Tidak ada kamera'
+              }
+            >
               {activeCamera
                 ? `${activeCamera.nama_titik || 'CCTV'}${activeCamera.penempatan ? ` · ${activeCamera.penempatan}` : ''}`
                 : 'Tidak ada kamera'}
@@ -519,7 +527,7 @@ export const TrafficMonitorSidePanel: React.FC<{
       {/* Top Volume (tampil di bawah CCTV ketika tombol Top Volume di header CCTV diklik) */}
       {topVolumeOpen ? (
         <div
-          className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
+          className="flex min-w-0 shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
           data-node-id="2:187"
         >
           <div className="mb-1 flex items-center justify-between gap-2 2xl:mb-1.5" data-node-id="2:188">
@@ -590,7 +598,8 @@ export const TrafficMonitorSidePanel: React.FC<{
                           key={`${seg.rank}-${seg.name}`}
                           type="button"
                           onClick={() => matchedCam && onSelectCctv?.(matchedCam)}
-                          className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[11px] text-[#f4f8ff] transition 2xl:text-[12px] ${
+                          title={seg.name}
+                          className={`flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[11px] text-[#f4f8ff] transition 2xl:text-[12px] ${
                             matchedCam ? 'cursor-pointer hover:bg-white/10' : 'cursor-default'
                           }`}
                         >
