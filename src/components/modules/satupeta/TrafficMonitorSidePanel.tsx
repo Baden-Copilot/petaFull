@@ -103,6 +103,7 @@ export const TrafficMonitorSidePanel: React.FC<{
   const [connection, setConnection] = useState<CameraConnection>('semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [topVolumeOpen, setTopVolumeOpen] = useState(false);
   const [pickedIdx, setPickedIdx] = useState(0);
   const activeFilterCount =
     (zone !== 'semua' ? 1 : 0)
@@ -480,73 +481,105 @@ export const TrafficMonitorSidePanel: React.FC<{
         </div>
       </div>
 
-      {/* Top Volume */}
+      {/* Top Volume (tampil di bawah CCTV ketika diklik) */}
       <div
         className="flex shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
         data-node-id="2:187"
       >
-        <div className="mb-1 flex items-center gap-2 2xl:mb-1.5" data-node-id="2:188">
-          <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
-          <span className="text-[14.5px] font-bold text-[#f4f8ff] 2xl:text-[16px]">Top Volume</span>
-        </div>
+        <button
+          type="button"
+          onClick={() => setTopVolumeOpen((v) => !v)}
+          aria-expanded={topVolumeOpen}
+          className="flex w-full items-center justify-between gap-2 text-left"
+          data-node-id="2:188"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-[16px] shrink-0 2xl:size-[18px]" />
+            <span className="truncate text-[14.5px] font-bold text-[#f4f8ff] 2xl:text-[16px]">Top Volume</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <span className="rounded-full bg-[#0c2b55] px-2 py-0.5 text-[10.5px] font-bold text-[#ffd83c]">
+              {topVolumes.length} Titik
+            </span>
+            <img
+              src="/figma-tmc/26be4d1ca13695a2.svg"
+              alt=""
+              className={`size-[14px] transition-transform ${topVolumeOpen ? '' : 'rotate-180'}`}
+            />
+          </span>
+        </button>
 
-        {topVolumes.length === 0 ? (
-          <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
-        ) : (
-          (() => {
-            const colors = ['#0ea5e9', '#ffc61b', '#22c55e', '#a855f7', '#f97316'];
-            const totalPct = Math.max(1, topVolumes.reduce((s, r) => s + Math.max(1, r.pct), 0));
-            const radius = 38;
-            const circumference = 2 * Math.PI * radius;
-            let offset = 0;
-            const segs = topVolumes.map((row, idx) => {
-              const len = (Math.max(1, row.pct) / totalPct) * circumference;
-              const seg = {
-                ...row,
-                color: colors[idx % colors.length],
-                dasharray: `${len} ${circumference - len}`,
-                dashoffset: -offset,
-              };
-              offset += len;
-              return seg;
-            });
-            return (
-              <div className="flex flex-wrap items-center gap-2.5 py-0.5 sm:flex-nowrap 2xl:gap-3 2xl:py-1">
-                <div className="relative size-[76px] shrink-0 xl:size-[84px] 2xl:size-[100px]">
-                  <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-                    <circle cx="50" cy="50" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
-                    {segs.map((seg) => (
-                      <circle
-                        key={`${seg.rank}-${seg.name}`}
-                        cx="50"
-                        cy="50"
-                        r={radius}
-                        fill="none"
-                        stroke={seg.color}
-                        strokeWidth="14"
-                        strokeDasharray={seg.dasharray}
-                        strokeDashoffset={seg.dashoffset}
-                      />
-                    ))}
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
-                    <span className="text-[16px] font-bold">{topVolumes.length}</span>
-                    <span className="text-[10px] text-[#cfe4ff]">Titik</span>
+        {topVolumeOpen ? (
+          topVolumes.length === 0 ? (
+            <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
+          ) : (
+            (() => {
+              const colors = ['#0ea5e9', '#ffc61b', '#22c55e', '#a855f7', '#f97316'];
+              const totalPct = Math.max(1, topVolumes.reduce((s, r) => s + Math.max(1, r.pct), 0));
+              const radius = 38;
+              const circumference = 2 * Math.PI * radius;
+              let offset = 0;
+              const segs = topVolumes.map((row, idx) => {
+                const len = (Math.max(1, row.pct) / totalPct) * circumference;
+                const seg = {
+                  ...row,
+                  color: colors[idx % colors.length],
+                  dasharray: `${len} ${circumference - len}`,
+                  dashoffset: -offset,
+                };
+                offset += len;
+                return seg;
+              });
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5 border-t border-[#1594e6]/30 pt-1.5 sm:flex-nowrap 2xl:gap-3 2xl:pt-2">
+                  <div className="relative size-[76px] shrink-0 xl:size-[84px] 2xl:size-[100px]">
+                    <svg viewBox="0 0 100 100" className="size-full -rotate-90">
+                      <circle cx="50" cy="50" r={radius} fill="none" stroke="#102b54" strokeWidth="14" />
+                      {segs.map((seg) => (
+                        <circle
+                          key={`${seg.rank}-${seg.name}`}
+                          cx="50"
+                          cy="50"
+                          r={radius}
+                          fill="none"
+                          stroke={seg.color}
+                          strokeWidth="14"
+                          strokeDasharray={seg.dasharray}
+                          strokeDashoffset={seg.dashoffset}
+                        />
+                      ))}
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight text-[#f4f8ff]">
+                      <span className="text-[16px] font-bold">{topVolumes.length}</span>
+                      <span className="text-[10px] text-[#cfe4ff]">Titik</span>
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 2xl:gap-1.5">
+                    {segs.map((seg) => {
+                      const matchedCam = cctvList.find(
+                        (cam) => (cam.nama_titik || cam.id_datacctv).trim().toLowerCase() === seg.name.trim().toLowerCase(),
+                      );
+                      return (
+                        <button
+                          key={`${seg.rank}-${seg.name}`}
+                          type="button"
+                          onClick={() => matchedCam && onSelectCctv?.(matchedCam)}
+                          className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[11px] text-[#f4f8ff] transition 2xl:text-[12px] ${
+                            matchedCam ? 'cursor-pointer hover:bg-white/10' : 'cursor-default'
+                          }`}
+                        >
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                          <span className="min-w-0 flex-1 truncate font-medium">{seg.name}</span>
+                          <span className="shrink-0 font-bold tabular-nums text-[#ffd83c]">{seg.count}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1 2xl:gap-1.5">
-                  {segs.map((seg) => (
-                    <div key={`${seg.rank}-${seg.name}`} className="flex items-center gap-1.5 text-[11px] text-[#f4f8ff] 2xl:text-[12px]">
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
-                      <span className="min-w-0 flex-1 truncate font-medium">{seg.name}</span>
-                      <span className="shrink-0 font-bold tabular-nums text-[#ffd83c]">{seg.count}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()
-        )}
+              );
+            })()
+          )
+        ) : null}
       </div>
     </div>
   );

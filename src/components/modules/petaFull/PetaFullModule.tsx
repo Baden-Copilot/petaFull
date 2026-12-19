@@ -1625,12 +1625,12 @@ export const PetaFullModule: React.FC = () => {
                       onClick={() => setLayers((prev) => ({ ...prev, streaming: !prev.streaming }))}
                     />
                     <LayerToggle
-                      label="CCTV Data traffic"
+                      label="CCTV Traffic"
                       on={layers.traffic}
                       onClick={() => setLayers((prev) => ({ ...prev, traffic: !prev.traffic }))}
                     />
                     <LayerToggle
-                      label="Lokasi Data Gangguan"
+                      label="Lokasi Gangguan"
                       on={gangguanPicked === GANGGUAN_LAYERS.length}
                       mixed={gangguanPicked > 0 && gangguanPicked < GANGGUAN_LAYERS.length}
                       onClick={() => {

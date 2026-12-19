@@ -33,7 +33,7 @@ export type CategoryGroupDef = {
 export const ANALYTICS_CATEGORIES: CategoryGroupDef[] = [
   {
     id: 'obvit',
-    title: 'Data Obvit',
+    title: 'Peta Obvit',
     icon: '/figma-tmc/5460478272bc5b54.svg',
     subs: [
       { id: 'pemerintahan', label: 'Pemerintahan', color: '#f42f31', defaultIcon: '/map-pins/poi/pemerintahan.png' },
@@ -43,7 +43,7 @@ export const ANALYTICS_CATEGORIES: CategoryGroupDef[] = [
   },
   {
     id: 'ibadah',
-    title: 'Tempat Ibadah',
+    title: 'Peta Tempat Ibadah',
     icon: '/figma-tmc/17ace1d8a79e8400.svg',
     subs: [
       { id: 'masjid', label: 'Masjid', color: '#0bd777', defaultIcon: '/map-pins/poi/masjid.png' },
@@ -53,7 +53,7 @@ export const ANALYTICS_CATEGORIES: CategoryGroupDef[] = [
   },
   {
     id: 'wisata',
-    title: 'Tempat Wisata',
+    title: 'Peta Tempat Wisata',
     icon: '/figma-tmc/3616f97f77ee3f19.svg',
     subs: [
       { id: 'alam', label: 'Pantai / Alam', color: '#943cf4', defaultIcon: '/map-pins/poi/pantai.png' },
@@ -63,7 +63,7 @@ export const ANALYTICS_CATEGORIES: CategoryGroupDef[] = [
   },
   {
     id: 'gangguan',
-    title: 'Data Gangguan',
+    title: 'Peta Gangguan',
     icon: '/figma-tmc/8bb01fc757a09692.svg',
     subs: [
       { id: 'laka', label: 'Rawan Kecelakaan', color: '#ff423a', defaultIcon: '/map-pins/kejadian.png' },
