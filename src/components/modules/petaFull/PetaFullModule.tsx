@@ -50,7 +50,7 @@ const A = (file: string) => `/command-center/${file}`;
 const DEFAULT_HEADER_LOGO = '/logo-korlantas.png';
 const HEADER_TITLE = 'Satu Peta';
 const HEADER_SUBTITLE = 'Sistem Informasi Geospasial';
-const PANEL_BG = 'linear-gradient(180deg, rgba(6,39,87,0.92) 0%, rgba(2,20,48,0.95) 100%)';
+const PANEL_BG = 'linear-gradient(180deg, #082450 0%, #082450 100%)';
 
 type Risk = 'tinggi' | 'sedang' | 'rendah' | 'aman';
 const RISK_COLOR: Record<Risk, string> = {
@@ -75,7 +75,7 @@ function Icon({ file, className }: { file: string; className: string }) {
 function LayerToggle({ on, mixed, label, nested, iconUrl, onClick }: { on: boolean; mixed?: boolean; label: string; nested?: boolean; iconUrl?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className={`flex min-h-[19px] items-center gap-2 text-left ${nested ? 'pl-5' : ''}`}>
-      <span className={`flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-[#a0c4e4] ${on || mixed ? 'bg-gradient-to-b from-[#13b5fc] to-[#0763ae]' : 'bg-[#092444]'}`}>
+      <span className={`flex size-4 shrink-0 items-center justify-center rounded-[3px] border ${on || mixed ? 'border-[#ffd44d] bg-[#ffc61b] text-[#09182a]' : 'border-[#1b4b8a] bg-[#03122b]'}`}>
         {on ? <Icon file="check.svg" className="size-[13px]" /> : mixed ? <span className="block h-[2px] w-2 rounded-sm bg-white" /> : null}
       </span>
       {iconUrl ? <img src={iconUrl} alt="" className="size-4 shrink-0 object-contain" /> : null}
@@ -1209,11 +1209,7 @@ export const PetaFullModule: React.FC = () => {
   if (authStatus === 'checking') {
     return (
       <div
-        className="flex h-screen w-screen items-center justify-center font-['Roboto_Condensed',Roboto,sans-serif] text-[15px] font-semibold text-[#9dd4ff]"
-        style={{
-          backgroundImage:
-            'linear-gradient(172deg, rgb(3, 17, 47) 8%, rgb(4, 33, 75) 52%, rgb(5, 44, 101) 88%)',
-        }}
+        className="flex h-screen w-screen items-center justify-center bg-[#041531] font-['Roboto_Condensed',Roboto,sans-serif] text-[15px] font-semibold text-[#b4d6f4]"
       >
         Memeriksa sesi SSO SM-Lite...
       </div>
@@ -1227,12 +1223,8 @@ export const PetaFullModule: React.FC = () => {
   return (
     <div
       ref={rootFrameRef}
-      className="fixed inset-0 flex flex-col overflow-hidden font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff]"
-      style={{
-        fontFamily,
-        backgroundImage:
-          'linear-gradient(172deg, rgb(3, 17, 47) 8%, rgb(4, 33, 75) 52%, rgb(5, 44, 101) 88%)',
-      }}
+      className="fixed inset-0 flex flex-col overflow-hidden bg-[#041531] font-['Roboto_Condensed',Roboto,sans-serif] text-[#f4f8ff]"
+      style={{ fontFamily }}
       data-node-id="2:2"
     >
       <style>{`
@@ -1252,9 +1244,9 @@ export const PetaFullModule: React.FC = () => {
           aria-live="polite"
           className="fixed inset-0 z-[2000] flex items-center justify-center bg-[#010b1c]/65 p-4 backdrop-blur-[3px]"
         >
-          <div className="flex min-w-[280px] flex-col items-center gap-4 rounded-3xl border border-[#198cda]/75 bg-gradient-to-b from-[#072c62]/95 to-[#02122b]/95 px-10 py-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.7)] sm:min-w-[340px] sm:px-12 sm:py-10">
+          <div className="flex min-w-[280px] flex-col items-center gap-4 rounded-xl border border-[#1b4b8a] bg-[#082450] px-10 py-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.7)] sm:min-w-[340px] sm:px-12 sm:py-10">
             <div className="relative flex size-[116px] items-center justify-center sm:size-[128px]">
-              <span className="absolute inset-0 animate-spin rounded-full border-[4.5px] border-[#1594e6]/25 border-t-[#ffc61b] border-r-[#38bdf8]" />
+              <span className="absolute inset-0 animate-spin rounded-full border-[4.5px] border-[#1b4b8a] border-t-[#ffc61b]" />
               <img
                 src={headerLogo || DEFAULT_HEADER_LOGO}
                 alt="Logo"
@@ -1273,7 +1265,7 @@ export const PetaFullModule: React.FC = () => {
 
       {/* Header — identitas, navigasi Satu Peta, status, waktu, profil (2:3) */}
       <header
-        className="relative z-[1100] flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 bg-gradient-to-b from-[#041330] to-[#061b40] px-3 py-1.5 xl:px-4 2xl:min-h-[68px] 2xl:gap-3 2xl:px-5 2xl:py-2"
+        className="relative z-[1100] flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 border-b border-[#1b4b8a] bg-[#082450] px-3 py-1.5 xl:px-4 2xl:min-h-[68px] 2xl:gap-3 2xl:px-5 2xl:py-2"
         data-node-id="2:3"
       >
         <img
@@ -1380,8 +1372,8 @@ export const PetaFullModule: React.FC = () => {
                 : 'Aktifkan/nonaktifkan mode prediksi cuaca seperti BMKG'
             }
             className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] transition lg:min-h-[36px] 2xl:min-h-[40px] 2xl:gap-2 2xl:px-3 2xl:text-[12.5px] ${weatherMode
-              ? 'border-[#38bdf8] bg-[#0369a1] text-white'
-              : 'border-[#0c4892] bg-[#041531] text-[#f5f8ff] hover:border-[#38bdf8]'
+              ? 'border-[#ffc61b] bg-[#0f3469] text-[#f4f8ff]'
+              : 'border-[#1b4b8a] bg-[#041531] text-[#f4f8ff] hover:border-[#2b6cb0]'
               }`}
           >
             <span className="text-[15px] leading-none 2xl:text-[16px]">{weather ? weatherMeta(weather.code).icon : '🌦️'}</span>
@@ -1642,7 +1634,7 @@ export const PetaFullModule: React.FC = () => {
                       setProfileMenuOpen(false);
                       logout();
                     }}
-                    className="rounded-lg border border-[#ff6b64]/50 bg-[#521622] px-2.5 py-1.5 text-left text-[12.5px] font-semibold text-[#ffb3af] hover:bg-[#701d2d]"
+                    className="rounded-lg border border-[#ef4444]/60 bg-[#521622] px-2.5 py-1.5 text-left text-[12.5px] font-semibold text-[#fca5a5] hover:bg-[#701d2d]"
                   >
                     Keluar (Logout SSO)
                   </button>
@@ -1657,7 +1649,7 @@ export const PetaFullModule: React.FC = () => {
       {apiError ? (
         <div
           role="alert"
-          className="mx-3 mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-[#ff6b64]/70 bg-[#521622] px-3 py-1.5 text-[12px] text-[#ffd1ce]"
+          className="mx-3 mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-[#ef4444]/70 bg-[#521622] px-3 py-1.5 text-[12px] text-[#ffd1ce]"
         >
           <span>{apiError}</span>
           <button
@@ -1695,57 +1687,57 @@ export const PetaFullModule: React.FC = () => {
             data-node-id="2:4"
           >
             {/* Total Kendaraan */}
-            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
-              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#1164c0] to-[#06234d] xl:size-[40px] 2xl:size-[46px]">
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-xl border border-[#1b4b8a] bg-[#082450] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-[#0f3469] xl:size-[40px] 2xl:size-[46px]">
                 <img src="/figma-tmc/d1c28761dff76186.svg" alt="" className="size-[22px] xl:size-[26px] 2xl:size-[32px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.total}</p>
-                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Total Kendaraan</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f4f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.total}</p>
+                <p className="truncate text-[11px] text-[#b4d6f4] xl:text-[12px] 2xl:text-[13.5px]">Total Kendaraan</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.totalPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.totalPct.up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
                 {kpi.totalPct.text}
               </span>
             </div>
 
             {/* Masuk (IN) */}
-            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#0ce772] bg-gradient-to-b from-[#063d28] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
-              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#0c6b43] to-[#042419] xl:size-[40px] 2xl:size-[46px]">
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-xl border border-[#22c55e]/60 bg-[#082450] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-[#0b3b2e] xl:size-[40px] 2xl:size-[46px]">
                 <img src="/figma-tmc/icon-in.png" alt="Masuk (IN)" className="size-[26px] rounded-md object-contain xl:size-[30px] 2xl:size-[36px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.inVal}</p>
-                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Masuk (IN)</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f4f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.inVal}</p>
+                <p className="truncate text-[11px] text-[#b4d6f4] xl:text-[12px] 2xl:text-[13.5px]">Masuk (IN)</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.inPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.inPct.up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
                 {kpi.inPct.text}
               </span>
             </div>
 
             {/* Keluar (OUT) */}
-            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#ff4d4f] bg-gradient-to-b from-[#3d1018] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
-              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#7a1c24] to-[#290b10] xl:size-[40px] 2xl:size-[46px]">
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-xl border border-[#ef4444]/60 bg-[#082450] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-[#471622] xl:size-[40px] 2xl:size-[46px]">
                 <img src="/figma-tmc/icon-out.png" alt="Keluar (OUT)" className="size-[26px] rounded-md object-contain xl:size-[30px] 2xl:size-[36px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.outVal}</p>
-                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Keluar (OUT)</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f4f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.outVal}</p>
+                <p className="truncate text-[11px] text-[#b4d6f4] xl:text-[12px] 2xl:text-[13.5px]">Keluar (OUT)</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.outPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.outPct.up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
                 {kpi.outPct.text}
               </span>
             </div>
 
             {/* Kendaraan/Menit */}
-            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-[#169ce9] bg-gradient-to-b from-[#063675] to-[#031534] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
-              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#1164c0] to-[#06234d] xl:size-[40px] 2xl:size-[46px]">
+            <div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-xl border border-[#1b4b8a] bg-[#082450] px-2.5 py-1 2xl:min-h-[62px] 2xl:gap-2.5 2xl:px-3 2xl:py-1.5">
+              <div className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-[#0f3469] xl:size-[40px] 2xl:size-[46px]">
                 <img src="/figma-tmc/de0926b9252f8c66.svg" alt="" className="size-[22px] xl:size-[26px] 2xl:size-[32px]" />
               </div>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[17px] font-bold tabular-nums text-[#f5f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.perMin}</p>
-                <p className="truncate text-[11px] text-[#d7e8ff] xl:text-[12px] 2xl:text-[13.5px]">Kendaraan/Menit</p>
+                <p className="truncate text-[17px] font-bold tabular-nums text-[#f4f8ff] xl:text-[19px] 2xl:text-[23px]">{kpi.perMin}</p>
+                <p className="truncate text-[11px] text-[#b4d6f4] xl:text-[12px] 2xl:text-[13.5px]">Kendaraan/Menit</p>
               </div>
-              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.perMinPct.up ? 'text-[#0ce772]' : 'text-[#ff6b64]'}`}>
+              <span className={`shrink-0 whitespace-nowrap text-[12.5px] font-bold xl:text-[13.5px] 2xl:text-[16px] ${kpi.perMinPct.up ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
                 {kpi.perMinPct.text}
               </span>
             </div>
@@ -1861,7 +1853,7 @@ export const PetaFullModule: React.FC = () => {
                     type="button"
                     onClick={() => setShowBoundaryFill((v) => !v)}
                     className={`flex size-[38px] shrink-0 items-center justify-center rounded-[10px] border shadow-lg backdrop-blur-sm transition ${showBoundaryFill
-                      ? 'border-[#198cda] bg-[#0b3a70]/95 text-[#0ce772]'
+                      ? 'border-[#1b4b8a] bg-[#082450] text-[#22c55e]'
                       : 'border-[#0b70b9] bg-[#041531]/95 text-[#9dd4ff] hover:border-[#198cda]'
                       }`}
                     title={showBoundaryFill ? 'Sembunyikan warna batas wilayah' : 'Tampilkan warna batas wilayah'}
@@ -2248,7 +2240,7 @@ function FilterBar({
   const regencyOpen = openFilter === 'polres' && !lockRegency;
   return (
     <div className="relative min-w-0 max-w-full shrink-0 sm:min-w-[180px] sm:max-w-[230px] xl:max-w-[260px] 2xl:max-w-[330px]">
-      <div className="flex h-[36px] items-stretch overflow-hidden rounded-full border border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] 2xl:h-[40px]">
+      <div className="flex h-[36px] items-stretch overflow-hidden rounded-full border border-[#1b4b8a] bg-[#041531] 2xl:h-[40px]">
         <FilterChip
           icon="shield.svg"
           label="PROVINSI"
@@ -2338,7 +2330,7 @@ function WibClockPill() {
 
   return (
     <div
-      className="flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] px-3 text-white shadow-[0_0_12px_rgba(56,189,248,0.35)] 2xl:h-[40px]"
+      className="flex h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-[#1b4b8a] bg-[#0f3469] px-3 text-[#f4f8ff] 2xl:h-[40px]"
       title="Waktu Indonesia Barat (WIB)"
     >
       <svg
@@ -2421,7 +2413,7 @@ function DateRangeControl({
         className={`flex h-[38px] cursor-pointer items-center gap-1 rounded-[12px] border px-2 shadow-sm transition 2xl:h-[44px] 2xl:gap-1.5 2xl:px-2.5 ${
           active
             ? 'border-[#ffd84d] bg-gradient-to-b from-[#ffe270] to-[#ffb800] text-[#111920] hover:brightness-105'
-            : 'border-[#0c4892] bg-gradient-to-b from-[#071a3c] to-[#03122b] text-[#9dd4ff] hover:border-[#198cda]'
+            : 'border-[#1b4b8a] bg-[#041531] text-[#b4d6f4] hover:border-[#2b6cb0]'
         }`}
         aria-label="Pilih rentang tanggal"
         aria-expanded={open}

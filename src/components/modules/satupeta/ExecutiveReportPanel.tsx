@@ -573,60 +573,60 @@ export const ExecutiveReportPanel: React.FC<{
       <div className="rounded-[20px] border border-white/80 bg-white/55 p-2 shadow-[0_6px_20px_rgba(11,64,138,0.14)] backdrop-blur-sm">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           {/* KPI 1: Total Lokasi */}
-          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
-            <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] shadow">
+            <div className="flex w-[74px] shrink-0 items-center justify-center bg-[#082450] text-white">
               <svg viewBox="0 0 36 36" className="size-10" fill="none">
                 <path d="M18 5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13 7.5 13s7.5-7.6 7.5-13A7.5 7.5 0 0 0 18 5Zm0 10.2a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4Z" fill="#ffffff" />
                 <path d="M7 25.5 12 22h12l5 3.5-3.5 4.5h-15L7 25.5Z" stroke="#93c5fd" strokeWidth="2" strokeLinejoin="round" />
               </svg>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center bg-gradient-to-b from-[#e4f2fe] to-[#b7dcf8] px-3">
+            <div className="flex min-w-0 flex-1 flex-col justify-center bg-[#e4f2fe] px-3">
               <p className="truncate text-[11px] font-bold leading-tight text-[#063373]">Total Lokasi CCTV</p>
               <p className="text-[22px] font-black leading-tight tabular-nums text-[#081f44]">{fmt(totalCctv)} Titik</p>
             </div>
           </div>
 
           {/* KPI 2: Kategori / Skema */}
-          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
-            <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] shadow">
+            <div className="flex w-[74px] shrink-0 items-center justify-center bg-[#082450] text-white">
               <CarFrontSvg className="size-9 !text-white" />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center bg-gradient-to-b from-[#e4f2fe] to-[#b7dcf8] px-3">
+            <div className="flex min-w-0 flex-1 flex-col justify-center bg-[#e4f2fe] px-3">
               <p className="truncate text-[11px] font-bold leading-tight text-[#063373]">Kategori Pantauan</p>
               <p className="text-[22px] font-black leading-tight tabular-nums text-[#081f44]">{fmt(uniqueCategoryCount)} Jenis</p>
             </div>
           </div>
 
           {/* KPI 3: Rata-rata Arus / Menit */}
-          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
-            <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] shadow">
+            <div className="flex w-[74px] shrink-0 items-center justify-center bg-[#082450] text-white">
               <svg viewBox="0 0 32 32" className="size-9" fill="#ffffff">
                 <rect x="5" y="18" width="5" height="9" rx="1" />
                 <rect x="13.5" y="13" width="5" height="14" rx="1" />
                 <rect x="22" y="7" width="5" height="20" rx="1" />
               </svg>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center bg-gradient-to-b from-[#e4f2fe] to-[#b7dcf8] px-3">
+            <div className="flex min-w-0 flex-1 flex-col justify-center bg-[#e4f2fe] px-3">
               <p className="truncate text-[11px] font-bold leading-tight text-[#063373]">Rata-rata Arus / Menit</p>
               <p className="text-[22px] font-black leading-tight tabular-nums text-[#15803d]">▲ {kpi.perMin}</p>
             </div>
           </div>
 
           {/* KPI 4: Total Arus Kendaraan */}
-          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] via-[#094da3] to-[#cbe6fc] shadow">
-            <div className="flex w-[74px] shrink-0 items-center justify-center bg-gradient-to-b from-[#063f8c] to-[#032356] text-white">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] shadow">
+            <div className="flex w-[74px] shrink-0 items-center justify-center bg-[#082450] text-white">
               <svg viewBox="0 0 36 32" className="size-10" fill="#ffffff">
                 <path d="M5 17.5 6.5 13h9l1.5 4.5H18a1 1 0 0 1 1 1v4.5h-2v1.5h-2V23H7v1.5H5V23H3.5v-4.5a1 1 0 0 1 1-1H5Zm13-3 1.5-4.5h9L30 14.5h1a1 1 0 0 1 1 1V20h-2v1.5h-2V20h-7v1.5h-2V20h-1Z" />
               </svg>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center bg-gradient-to-b from-[#e4f2fe] to-[#b7dcf8] px-3">
+            <div className="flex min-w-0 flex-1 flex-col justify-center bg-[#e4f2fe] px-3">
               <p className="truncate text-[11px] font-bold leading-tight text-[#063373]">Total Arus Kendaraan</p>
               <p className="truncate text-[21px] font-black leading-tight tabular-nums text-[#15803d]">{kpi.total}</p>
             </div>
           </div>
 
           {/* KPI 5: Status Implementasi */}
-          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-[15px] border border-[#5ba8ea] bg-gradient-to-r from-[#043478] to-[#0a4da4] text-white shadow">
+          <div className="relative flex min-h-[76px] items-stretch overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] text-white shadow">
             <div className="flex w-[74px] shrink-0 items-center justify-center">
               <svg viewBox="0 0 36 36" className="size-11" fill="none">
                 <path d="M18 4 7 8.5v8.8C7 24.4 11.7 30.6 18 32c6.3-1.4 11-7.6 11-14.7V8.5L18 4Z" fill="#ffffff" />
@@ -636,7 +636,7 @@ export const ExecutiveReportPanel: React.FC<{
             <div className="flex min-w-0 flex-1 flex-col justify-center pr-3">
               <p className="text-[11.5px] font-bold leading-tight text-[#d7ebff]">Status Implementasi</p>
               <div className="mt-1">
-                <span className="inline-block rounded-full border-2 border-[#bbf7d0] bg-gradient-to-b from-[#22c55e] to-[#15803d] px-4 py-0.5 text-[15px] font-black tracking-wide text-white shadow">
+                <span className="inline-block rounded-full border-2 border-[#bbf7d0] bg-[#22c55e] px-4 py-0.5 text-[15px] font-black tracking-wide text-[#09182a] shadow">
                   {statusSistem}
                 </span>
               </div>

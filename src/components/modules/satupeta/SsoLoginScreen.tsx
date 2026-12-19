@@ -27,17 +27,17 @@ export const SsoLoginScreen: React.FC = () => {
   };
 
   return (
-    <main className="flex min-h-screen w-full items-center justify-center overflow-y-auto bg-[#031536] px-4 py-8 font-['Roboto_Condensed',Roboto,sans-serif] text-[#f5f8ff]">
+    <main className="flex min-h-screen w-full items-center justify-center overflow-y-auto bg-[#041531] px-4 py-8 font-['Roboto_Condensed',Roboto,sans-serif] text-[#f4f8ff]">
       {/* Responsive Container */}
       <div className="relative z-10 flex w-full max-w-[430px] items-center justify-center">
         {/* Login Card */}
         <form
           onSubmit={handleSubmit}
-          className="mx-auto w-full max-w-[430px] rounded-xl border border-[#1594e6] bg-[#062452] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] sm:p-6"
+          className="mx-auto w-full max-w-[430px] rounded-xl border border-[#1b4b8a] bg-[#082450] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] sm:p-6"
         >
-          <div className="mb-5 flex items-center border-b border-[#1594e6]/35 pb-4">
+          <div className="mb-5 flex items-center border-b border-[#1b4b8a] pb-4">
             <div className="min-w-0">
-              <h1 className="truncate text-[19px] font-bold tracking-wide text-[#f5f8ff] sm:text-[21px]">
+              <h1 className="truncate text-[19px] font-bold tracking-wide text-[#f4f8ff] sm:text-[21px]">
                 SATU PETA
               </h1>
             </div>
@@ -46,7 +46,7 @@ export const SsoLoginScreen: React.FC = () => {
           {error ? (
             <div
               role="alert"
-              className="mb-4 rounded-lg border border-[#ff6b64]/60 bg-[#521622] px-3 py-2 text-[12.5px] text-[#ffd1ce]"
+              className="mb-4 rounded-lg border border-[#ef4444]/60 bg-[#521622] px-3 py-2 text-[12.5px] text-[#ffd1ce]"
             >
               {error}
             </div>

@@ -1,6 +1,24 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+:root {
+  --bg-base: #041531;
+  --bg-surface: #082450;
+  --bg-elevated: #0f3469;
+  --bg-input: #03122b;
+  --border-subtle: #1b4b8a;
+  --border-strong: #2b6cb0;
+  --accent: #ffc61b;
+  --accent-hover: #ffd44d;
+  --accent-text: #09182a;
+  --text-primary: #f4f8ff;
+  --text-secondary: #b4d6f4;
+  --text-muted: #8ab4e8;
+  --status-ok: #22c55e;
+  --status-warn: #f59e0b;
+  --status-danger: #ef4444;
+}
+
 @layer base {
   button,
   [role='button'],
@@ -22,7 +40,7 @@
   input:focus-visible,
   textarea:focus-visible,
   [tabindex]:not(.leaflet-interactive):focus-visible {
-    outline: 2px solid #f7ca17;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
@@ -169,16 +187,16 @@ body,
 }
 
 .cctv-popup .leaflet-popup-content-wrapper {
-  background: rgba(8, 32, 63, 0.98);
-  color: #f0f7ff;
-  border: 1px solid rgba(92, 169, 216, 0.65);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 .cctv-popup .leaflet-popup-tip {
-  background: #08203f;
-  border: 1px solid rgba(92, 169, 216, 0.5);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 .cctv-popup .leaflet-popup-close-button {
@@ -199,7 +217,7 @@ body,
 .cctv-kicker {
   font-size: 11px;
   font-weight: 700;
-  color: #63e6ff;
+  color: var(--text-secondary);
   margin-bottom: 2px;
 }
 
@@ -229,18 +247,18 @@ body,
 }
 
 .cctv-status.online {
-  background: rgba(22, 241, 116, 0.2);
-  color: #4ade80;
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
 }
 
 .cctv-status.offline {
-  background: rgba(255, 66, 58, 0.22);
-  color: #ff7b74;
+  background: rgba(239, 68, 68, 0.22);
+  color: #ef4444;
 }
 
 .cctv-status.gangguan {
-  background: rgba(255, 170, 18, 0.22);
-  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.22);
+  color: #f59e0b;
 }
 
 .cctv-coord {
@@ -285,18 +303,18 @@ body,
   min-height: 36px;
   padding: 6px 8px;
   border-radius: 8px;
-  border: 1px solid rgba(92, 169, 216, 0.45);
-  background: rgba(9, 36, 68, 0.85);
-  color: #d6ebff;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .cctv-choice.active {
-  background: #0b78c7;
-  color: #ffffff;
-  border-color: #7ee3ff;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent-hover);
 }
 
 .cctv-count {

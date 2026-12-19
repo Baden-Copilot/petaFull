@@ -534,9 +534,9 @@ export const TrafficAnalyticsRow: React.FC<{
     return {
       total: sum,
       items: [
-        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/vehicles/mobil.png' },
+        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#2b6cb0', icon: '/figma-tmc/vehicles/mobil.png' },
         { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/vehicles/motor.png' },
-        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/vehicles/truk.png' },
+        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#22c55e', icon: '/figma-tmc/vehicles/truk.png' },
         { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/vehicles/bus.png' },
       ],
     };
@@ -694,9 +694,9 @@ export const TrafficAnalyticsRow: React.FC<{
     return {
       total: sum,
       items: [
-        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/vehicles/mobil.png' },
+        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#2b6cb0', icon: '/figma-tmc/vehicles/mobil.png' },
         { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/vehicles/motor.png' },
-        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/vehicles/truk.png' },
+        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#22c55e', icon: '/figma-tmc/vehicles/truk.png' },
         { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/vehicles/bus.png' },
       ],
     };
@@ -868,7 +868,7 @@ export const TrafficAnalyticsRow: React.FC<{
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
+            className="relative flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
             data-node-id="2:232"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5" data-node-id="2:233">
@@ -904,7 +904,7 @@ export const TrafficAnalyticsRow: React.FC<{
                     value={timeWindow}
                     onChange={(e) => onChangeTimeWindow(e.target.value as TimeWindowId)}
                     aria-label="Filter periode waktu"
-                    className="h-[32px] cursor-pointer appearance-none rounded-full border border-[#198cda] bg-[#04183a] pl-8 pr-7 text-[12px] font-bold text-[#ffe270] shadow-sm transition hover:border-[#38bdf8] focus:border-[#ffc61b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]"
+                    className="h-[32px] cursor-pointer appearance-none rounded-full border border-[#1b4b8a] bg-[#03122b] pl-8 pr-7 text-[12px] font-bold text-[#ffc61b] shadow-sm transition hover:border-[#2b6cb0] focus:border-[#ffc61b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc61b]"
                   >
                     {TIME_WINDOWS.map((win) => (
                       <option key={win.id} value={win.id} className="bg-[#04183a] text-[#f4f8ff]">
@@ -1541,7 +1541,7 @@ export const TrafficAnalyticsRow: React.FC<{
 
       {/* Card 1: Data Traffic (Klasifikasi + Mini Trend IN Hijau / OUT Merah) */}
       <div
-        className="flex h-full min-h-[152px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-2.5 py-1.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:min-h-[164px] 2xl:min-h-[196px] 2xl:px-3.5 2xl:py-2.5"
+        className="flex h-full min-h-[152px] min-w-0 flex-col rounded-xl border border-[#1b4b8a] bg-[#082450] px-2.5 py-1.5 xl:min-h-[164px] 2xl:min-h-[196px] 2xl:px-3.5 2xl:py-2.5"
         data-node-id="2:287"
       >
         <div className="flex items-center justify-between gap-2" data-node-id="2:288">
@@ -1569,7 +1569,7 @@ export const TrafficAnalyticsRow: React.FC<{
             type="button"
             onClick={() => setChartFull(true)}
             title="Buka rincian & grafik Trend Arus Kendaraan"
-            className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] px-2 text-[10.5px] font-bold text-white shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition hover:brightness-110 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
+            className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#1b4b8a] bg-[#0f3469] px-2 text-[10.5px] font-bold text-[#f4f8ff] transition hover:border-[#2b6cb0] hover:bg-[#14407d] 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
           >
             <span>Rincian</span>
             <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -1656,7 +1656,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   e.stopPropagation();
                   if (fullFilterOpen) setFullFilterOpen(false);
                 }}
-                className="relative flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1a9ef0]/70 bg-[#041d46] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
+                className="relative flex h-full max-h-[820px] w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#1b4b8a] bg-[#082450] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1594e6]/30 pb-2.5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -2011,7 +2011,7 @@ export const TrafficAnalyticsRow: React.FC<{
         return (
           <div
             key={card.id}
-            className="flex h-full min-h-[152px] min-w-0 flex-col rounded-[16px] border border-[#1594e6] bg-gradient-to-b from-[#062757] to-[#021430] px-2.5 py-1.5 shadow-[inset_0_0_14px_rgba(21,148,230,0.2)] xl:min-h-[164px] 2xl:min-h-[196px] 2xl:px-3.5 2xl:py-2.5"
+            className="flex h-full min-h-[152px] min-w-0 flex-col rounded-xl border border-[#1b4b8a] bg-[#082450] px-2.5 py-1.5 xl:min-h-[164px] 2xl:min-h-[196px] 2xl:px-3.5 2xl:py-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5 2xl:gap-2">
@@ -2046,7 +2046,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   setFullCardId(card.id);
                 }}
                 title={`Lihat rincian ${card.title}`}
-                className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#38bdf8] bg-gradient-to-b from-[#0ea5e9] to-[#0369a1] px-2 text-[10.5px] font-bold text-white shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition hover:brightness-110 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
+                className="flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[#1b4b8a] bg-[#0f3469] px-2 text-[10.5px] font-bold text-[#f4f8ff] transition hover:border-[#2b6cb0] hover:bg-[#14407d] 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px]"
               >
                 <span>Rincian</span>
                 <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

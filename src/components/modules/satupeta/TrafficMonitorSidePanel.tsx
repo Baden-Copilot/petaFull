@@ -53,7 +53,7 @@ export const MapLegendOverlay: React.FC<{
 
   return (
     <div
-      className="pointer-events-auto flex max-h-[calc(100%-64px)] w-[160px] flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e]/95 to-[#031431]/95 px-2.5 py-2 font-['Roboto_Condensed',Roboto,sans-serif] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+      className="pointer-events-auto flex max-h-[calc(100%-64px)] w-[160px] flex-col rounded-xl border border-[#1b4b8a] bg-[#082450] px-2.5 py-2 font-['Roboto_Condensed',Roboto,sans-serif] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
       data-node-id="2:117"
     >
       <button
@@ -242,7 +242,7 @@ export const TrafficMonitorSidePanel: React.FC<{
     >
       {/* CCTV Live */}
       <div
-        className="relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] p-2 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] lg:min-h-0 lg:flex-1 2xl:p-2.5"
+        className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-[#1b4b8a] bg-[#082450] p-2 lg:min-h-0 lg:flex-1 2xl:p-2.5"
         data-node-id="2:174"
       >
         <div className="flex items-center gap-1.5" data-node-id="2:175">
@@ -251,12 +251,10 @@ export const TrafficMonitorSidePanel: React.FC<{
           <span className="inline-flex shrink-0 items-center gap-1">
             <span
               className={`size-[8px] rounded-full 2xl:size-[9px] ${
-                streamStopped
-                  ? 'bg-[#ff6b64]'
-                  : 'bg-[#0be977] shadow-[0_0_8px_#0be977]'
+                streamStopped ? 'bg-[#ef4444]' : 'bg-[#22c55e]'
               }`}
             />
-            <span className={`text-[12px] font-bold 2xl:text-[13.5px] ${streamStopped ? 'text-[#ffb3af]' : 'text-[#ffc51b]'}`}>
+            <span className={`text-[12px] font-bold 2xl:text-[13.5px] ${streamStopped ? 'text-[#fca5a5]' : 'text-[#ffc61b]'}`}>
               {streamStopped ? 'Berhenti' : 'Live'}
             </span>
           </span>
@@ -268,8 +266,8 @@ export const TrafficMonitorSidePanel: React.FC<{
             title={streamStopped ? 'Putar kembali siaran CCTV' : 'Hentikan siaran CCTV'}
             className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
               streamStopped
-                ? 'border-[#0be977]/70 bg-[#0b3b2e] text-[#6ee7b7] hover:bg-[#0f4d3d]'
-                : 'border-[#ff6b64]/70 bg-[#471622] text-[#ffb3af] hover:bg-[#5e1d2d]'
+                ? 'border-[#22c55e]/70 bg-[#0b3b2e] text-[#86efac] hover:bg-[#0f4d3d]'
+                : 'border-[#ef4444]/70 bg-[#471622] text-[#fca5a5] hover:bg-[#5e1d2d]'
             }`}
           >
             {streamStopped ? (
@@ -290,8 +288,8 @@ export const TrafficMonitorSidePanel: React.FC<{
             title="Tampilkan / sembunyikan Top Volume di bawah CCTV"
             className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
               topVolumeOpen
-                ? 'border-[#ffcc32] bg-[#ffcc32]/20 text-[#ffcc32]'
-                : 'border-[#1a68b5] bg-[#071f42] text-[#cfe6ff] hover:border-[#38bdf8] hover:text-white'
+                ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
+                : 'border-[#1b4b8a] bg-[#0f3469] text-[#b4d6f4] hover:border-[#2b6cb0] hover:text-[#f4f8ff]'
             }`}
           >
             <img src="/figma-tmc/f4aa0d77ee0ff051.svg" alt="" className="size-3 shrink-0" />
@@ -304,8 +302,8 @@ export const TrafficMonitorSidePanel: React.FC<{
             title="Filter CCTV Live"
             className={`flex h-[24px] shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-bold transition 2xl:h-[26px] 2xl:px-2.5 2xl:text-[11px] ${
               filterOpen || filterActive
-                ? 'border-[#ffcc32] bg-[#ffcc32]/20 text-[#ffcc32]'
-                : 'border-[#1a68b5] bg-[#071f42] text-[#cfe6ff] hover:border-[#38bdf8] hover:text-white'
+                ? 'border-[#ffc61b] bg-[#ffc61b]/20 text-[#ffc61b]'
+                : 'border-[#1b4b8a] bg-[#0f3469] text-[#b4d6f4] hover:border-[#2b6cb0] hover:text-[#f4f8ff]'
             }`}
           >
             <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -392,7 +390,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                         }}
                         className={`h-[25px] rounded-[7px] px-1 text-[11px] transition ${
                           active
-                            ? 'bg-[#0be977] font-bold text-[#062017]'
+                            ? 'bg-[#22c55e] font-bold text-[#09182a]'
                             : 'border border-[#184b80] bg-[#092142] font-medium text-[#cfe6ff] hover:bg-[#133b72]'
                         }`}
                       >
@@ -426,7 +424,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                           active
                             ? st.id === 'offline'
                               ? 'bg-[#ff4d4f] font-bold text-white'
-                              : 'bg-[#38bdf8] font-bold text-[#062033]'
+                              : 'bg-[#ffc61b] font-bold text-[#09182a]'
                             : 'border border-[#184b80] bg-[#092142] font-medium text-[#cfe6ff] hover:bg-[#133b72]'
                         }`}
                       >
@@ -462,12 +460,12 @@ export const TrafficMonitorSidePanel: React.FC<{
               </span>
             ) : null}
             {direction !== 'semua' ? (
-              <span className="rounded-full bg-[#0be977]/20 px-2 py-0.5 font-semibold text-[#0be977]">
+              <span className="rounded-full bg-[#22c55e]/20 px-2 py-0.5 font-semibold text-[#22c55e]">
                 {direction}
               </span>
             ) : null}
             {connection !== 'semua' ? (
-              <span className="rounded-full bg-[#38bdf8]/20 px-2 py-0.5 font-semibold text-[#7dd3fc]">
+              <span className="rounded-full bg-[#1b4b8a]/60 px-2 py-0.5 font-semibold text-[#b4d6f4]">
                 {connection === 'online' ? 'Online' : 'Offline'}
               </span>
             ) : null}
@@ -500,7 +498,7 @@ export const TrafficMonitorSidePanel: React.FC<{
             aria-haspopup="listbox"
             aria-label="Pilih CCTV"
             title={activeCamera ? formatCctvLabel(activeCamera) : 'Pilih CCTV'}
-            className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[#184b80] bg-[#0c2b55] px-2.5 text-[12.5px] font-medium text-[#e8f3ff] transition hover:border-[#38bdf8] focus:border-[#ffcc32] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f7ca17]/80 sm:min-h-[32px]"
+            className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[#1b4b8a] bg-[#03122b] px-2.5 text-[12.5px] font-medium text-[#f4f8ff] transition hover:border-[#2b6cb0] focus:border-[#ffc61b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc61b]/80 sm:min-h-[32px]"
           >
             <span className="min-w-0 flex-1 truncate text-left">
               {filteredCameras.length === 0
@@ -588,7 +586,7 @@ export const TrafficMonitorSidePanel: React.FC<{
                     e.stopPropagation();
                     setStreamStopped(false);
                   }}
-                  className="rounded-lg border border-[#0be977]/70 bg-[#0b3b2e] px-3 py-1 text-[11.5px] font-bold text-[#6ee7b7] hover:bg-[#0f4d3d]"
+                  className="rounded-lg border border-[#22c55e]/70 bg-[#0b3b2e] px-3 py-1 text-[11.5px] font-bold text-[#86efac] hover:bg-[#0f4d3d]"
                 >
                   Putar Ulang
                 </button>
@@ -649,7 +647,7 @@ export const TrafficMonitorSidePanel: React.FC<{
       {/* Top Volume (tampil di bawah CCTV ketika tombol Top Volume di header CCTV diklik) */}
       {topVolumeOpen ? (
         <div
-          className="flex min-w-0 shrink-0 flex-col rounded-[14px] border border-[#0a69b5] bg-gradient-to-b from-[#06244e] to-[#031431] px-2.5 py-1.5 shadow-[inset_0_0_12px_rgba(10,105,181,0.22)] 2xl:px-3 2xl:py-2"
+          className="flex min-w-0 shrink-0 flex-col rounded-xl border border-[#1b4b8a] bg-[#082450] px-2.5 py-1.5 2xl:px-3 2xl:py-2"
           data-node-id="2:187"
         >
           <div className="mb-1 flex items-center justify-between gap-2 2xl:mb-1.5" data-node-id="2:188">
@@ -670,7 +668,7 @@ export const TrafficMonitorSidePanel: React.FC<{
             <p className="py-3 text-center text-[12px] text-[#9ec5e8]">Belum ada data volume kamera.</p>
           ) : (
             (() => {
-              const colors = ['#0ea5e9', '#ffc61b', '#22c55e', '#a855f7', '#f97316'];
+              const colors = ['#2b6cb0', '#ffc61b', '#22c55e', '#a855f7', '#f59e0b'];
               const totalPct = Math.max(1, topVolumes.reduce((s, r) => s + Math.max(1, r.pct), 0));
               const radius = 38;
               const circumference = 2 * Math.PI * radius;
