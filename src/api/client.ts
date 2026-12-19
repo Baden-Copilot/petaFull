@@ -172,10 +172,14 @@ export const api = {
     return res.ok;
   },
 
-  async cctvHasil(cameraId: string, opts?: { image?: boolean }): Promise<CctvHasilResponse> {
+  async cctvHasil(cameraId: string, opts?: { image?: boolean; namaCctv?: string }): Promise<CctvHasilResponse> {
     // Prioritas 1: ambil counting riil per CCTV dari SM-Connect (5 DB Smart City x Indstream)
     try {
-      const sm = await this.smConnectTraffic({ stream_id: cameraId, time_window: '24h' });
+      const sm = await this.smConnectTraffic({
+        stream_id: cameraId,
+        nama_cctv: opts?.namaCctv,
+        time_window: '24h',
+      });
       const row = sm && Array.isArray(sm.counting_rows) ? sm.counting_rows[0] : null;
       if (row) {
         const motor = Number(row.motor || 0);
@@ -337,6 +341,7 @@ export const api = {
     category?: string;
     status_cctv?: string;
     stream_id?: string;
+    nama_cctv?: string;
     refresh?: boolean;
   }): Promise<{
     success: boolean;
@@ -387,6 +392,7 @@ export const api = {
     if (params.category && params.category !== 'semua' && params.category !== 'all') qs.set('category', params.category);
     if (params.status_cctv && params.status_cctv !== 'semua' && params.status_cctv !== 'all') qs.set('status_cctv', params.status_cctv);
     if (params.stream_id) qs.set('stream_id', params.stream_id);
+    if (params.nama_cctv) qs.set('nama_cctv', params.nama_cctv);
     if (params.refresh) qs.set('refresh', '1');
 
     const baseUrl = String(

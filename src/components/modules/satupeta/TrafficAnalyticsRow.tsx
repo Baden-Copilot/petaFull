@@ -207,6 +207,20 @@ export const TrafficAnalyticsRow: React.FC<{
   countingRows?: Array<Record<string, unknown>>;
   countingTicks?: CountingTick[];
   trendPoints?: Array<{ label: string; inVal: number; outVal: number; total?: number }>;
+  smClassification?: {
+    total: number;
+    motor: number;
+    minibus: number;
+    mobil: number;
+    truck: number;
+    truk: number;
+    bus: number;
+  };
+  smSummary?: {
+    total: number;
+    in_total: number;
+    out_total: number;
+  };
   gangguanCounts?: GangguanBreakdown;
   categoryItems?: Record<AnalyticsCategoryId, CategoryLocationItem[]>;
   mapPoldaId?: string;
@@ -222,6 +236,8 @@ export const TrafficAnalyticsRow: React.FC<{
   countingRows = [],
   countingTicks = [],
   trendPoints,
+  smClassification,
+  smSummary,
   gangguanCounts = { laka: 0, langgar: 0, perlambatan: 0, pidana: 0, blackspot: 0, troublespot: 0 },
   categoryItems,
   mapPoldaId = '',
@@ -236,6 +252,7 @@ export const TrafficAnalyticsRow: React.FC<{
   const [showOutLine, setShowOutLine] = useState(true);
   const [chartFull, setChartFull] = useState(false);
   const [selectedTrafficPin, setSelectedTrafficPin] = useState<MapPin | null>(null);
+  const [selectedTrafficCluster, setSelectedTrafficCluster] = useState<MapPin[] | null>(null);
   const [selectedCctvTraffic, setSelectedCctvTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
   const [selectedCctvLoading, setSelectedCctvLoading] = useState(false);
   const [fullCardId, setFullCardId] = useState<AnalyticsCategoryId | null>(null);
@@ -251,21 +268,32 @@ export const TrafficAnalyticsRow: React.FC<{
   }, []);
 
   useEffect(() => {
-    if (!chartFull || !selectedTrafficPin) {
+    if (!chartFull || (!selectedTrafficPin && (!selectedTrafficCluster || selectedTrafficCluster.length === 0))) {
       setSelectedCctvTraffic(null);
       setSelectedCctvLoading(false);
       return;
     }
-    const cameraId = selectedTrafficPin.id.startsWith('cctv-')
-      ? selectedTrafficPin.id.slice(5)
-      : selectedTrafficPin.id;
-    if (!cameraId) return;
+    const cameraId = selectedTrafficPin
+      ? (selectedTrafficPin.id.startsWith('cctv-') ? selectedTrafficPin.id.slice(5) : selectedTrafficPin.id)
+      : '';
+    const namaCctv = selectedTrafficPin
+      ? selectedTrafficPin.title.trim()
+      : Array.from(
+          new Set(
+            (selectedTrafficCluster || [])
+              .filter((p) => p.kind === 'cctv')
+              .map((p) => p.title.trim())
+              .filter(Boolean),
+          ),
+        ).join(',');
+    if (!cameraId && !namaCctv) return;
     let cancelled = false;
     setSelectedCctvLoading(true);
     const { from, to } = timeWindowDateSpan(timeWindow, rangeStart, rangeEnd);
     void api
       .smConnectTraffic({
-        stream_id: cameraId,
+        stream_id: cameraId || undefined,
+        nama_cctv: namaCctv || undefined,
         time_window: timeWindow,
         start_date: from || undefined,
         end_date: to || undefined,
@@ -285,12 +313,25 @@ export const TrafficAnalyticsRow: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [chartFull, selectedTrafficPin, timeWindow, rangeStart, rangeEnd]);
+  }, [chartFull, selectedTrafficPin, selectedTrafficCluster, timeWindow, rangeStart, rangeEnd]);
 
   const handleSelectTrafficPin = useMemo(
     () => (pin: MapPin) => {
       if (pin.kind === 'cctv') {
+        setSelectedTrafficCluster(null);
         setSelectedTrafficPin(pin);
+        setSelectedSlot(-1);
+      }
+    },
+    [],
+  );
+
+  const handleSelectTrafficCluster = useMemo(
+    () => (pins: MapPin[]) => {
+      const cctvs = pins.filter((p) => p.kind === 'cctv');
+      if (cctvs.length > 0) {
+        setSelectedTrafficPin(null);
+        setSelectedTrafficCluster(cctvs);
         setSelectedSlot(-1);
       }
     },
@@ -303,6 +344,16 @@ export const TrafficAnalyticsRow: React.FC<{
     const windowStart = buckets[0]?.startMs ?? now.getTime();
     const windowEnd = buckets[buckets.length - 1]?.endMs ?? now.getTime();
 
+    if (Array.isArray(trendPoints) && trendPoints.length > 0) {
+      return trendPoints.map((pt, idx) => ({
+        label: String(pt.label || ''),
+        inVal: Number(pt.inVal || 0),
+        outVal: Number(pt.outVal || 0),
+        startMs: idx,
+        endMs: idx + 1,
+      }));
+    }
+
     if (countingTicks.length > 0) {
       for (const tick of countingTicks) {
         if (tick.ts < windowStart || tick.ts >= windowEnd) continue;
@@ -312,16 +363,6 @@ export const TrafficAnalyticsRow: React.FC<{
         bucket.outVal += tick.outVal;
       }
       return buckets;
-    }
-
-    if (Array.isArray(trendPoints) && trendPoints.length > 0) {
-      return trendPoints.map((pt, idx) => ({
-        label: String(pt.label || ''),
-        inVal: Number(pt.inVal || 0),
-        outVal: Number(pt.outVal || 0),
-        startMs: idx,
-        endMs: idx + 1,
-      }));
     }
 
     const last = buckets[buckets.length - 1];
@@ -409,24 +450,34 @@ export const TrafficAnalyticsRow: React.FC<{
     let motor = 0;
     let truk = 0;
     let bus = 0;
-    for (const row of countingRows) {
-      mobil += Number(row.minibus || row.mobil || 0) || 0;
-      motor += Number(row.motor || 0) || 0;
-      truk += Number(row.truck || row.truk || 0) || 0;
-      bus += Number(row.bus || 0) || 0;
+    if (smClassification) {
+      mobil = Number(smClassification.minibus ?? smClassification.mobil ?? 0) || 0;
+      motor = Number(smClassification.motor ?? 0) || 0;
+      truk = Number(smClassification.truck ?? smClassification.truk ?? 0) || 0;
+      bus = Number(smClassification.bus ?? 0) || 0;
+    } else {
+      for (const row of countingRows) {
+        mobil += Number(row.minibus || row.mobil || 0) || 0;
+        motor += Number(row.motor || 0) || 0;
+        truk += Number(row.truck || row.truk || 0) || 0;
+        bus += Number(row.bus || 0) || 0;
+      }
     }
-    const sum = mobil + motor + truk + bus;
-    const total = Math.max(1, sum);
+    const partsSum = mobil + motor + truk + bus;
+    const sum = smClassification
+      ? Number(smClassification.total || smSummary?.total || partsSum)
+      : partsSum;
+    const total = Math.max(1, partsSum || sum);
     return {
       total: sum,
       items: [
-        { label: 'Mobil', count: mobil, pct: sum > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
-        { label: 'Motor', count: motor, pct: sum > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
-        { label: 'Truk', count: truk, pct: sum > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
-        { label: 'Bus', count: bus, pct: sum > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
+        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
+        { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
+        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
+        { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
       ],
     };
-  }, [countingRows]);
+  }, [smClassification, smSummary, countingRows]);
 
   const donutSegments = useMemo(() => {
     const radius = 54;
@@ -526,23 +577,31 @@ export const TrafficAnalyticsRow: React.FC<{
     [fullCardId, categoryCards],
   );
 
-  // Per-CCTV data for Rincian Peta Traffic & Trend Arus Kendaraan modal
+  // Per-CCTV / per-klaster data for Rincian Peta Traffic & Trend Arus Kendaraan modal
+  const hasModalSelection = Boolean(selectedTrafficPin || (selectedTrafficCluster && selectedTrafficCluster.length > 0));
+
   const selectedCctvRows = useMemo(() => {
-    if (!selectedTrafficPin) return [] as Array<Record<string, unknown>>;
-    if (Array.isArray(selectedCctvTraffic?.counting_rows) && selectedCctvTraffic.counting_rows.length > 0) {
+    if (!hasModalSelection) return [] as Array<Record<string, unknown>>;
+    if (Array.isArray(selectedCctvTraffic?.counting_rows)) {
       return selectedCctvTraffic.counting_rows;
     }
-    const camId = (selectedTrafficPin.id.startsWith('cctv-') ? selectedTrafficPin.id.slice(5) : selectedTrafficPin.id).trim().toLowerCase();
-    const camTitle = selectedTrafficPin.title.trim().toLowerCase();
+    const targetPins = selectedTrafficPin ? [selectedTrafficPin] : (selectedTrafficCluster || []);
+    const targetIds = new Set(
+      targetPins
+        .map((p) => (p.id.startsWith('cctv-') ? p.id.slice(5) : p.id).trim().toLowerCase())
+        .filter(Boolean),
+    );
+    const targetNames = targetPins.map((p) => p.title.trim().toLowerCase()).filter(Boolean);
     return countingRows.filter((row) => {
       const rId = String(row.id_datacctv || row.streamId || row.stream_id || '').trim().toLowerCase();
       const rName = String(row.nama_cctv || row.namaCctv || row.nama_titik || '').trim().toLowerCase();
-      return (camId && rId && rId === camId) || (camTitle && rName && (rName === camTitle || rName.includes(camTitle) || camTitle.includes(rName)));
+      if (rId && targetIds.has(rId)) return true;
+      return Boolean(rName && targetNames.some((t) => rName === t || rName.includes(t) || t.includes(rName)));
     });
-  }, [selectedTrafficPin, selectedCctvTraffic, countingRows]);
+  }, [hasModalSelection, selectedTrafficPin, selectedTrafficCluster, selectedCctvTraffic, countingRows]);
 
   const modalVehicleData = useMemo(() => {
-    if (!selectedTrafficPin) {
+    if (!hasModalSelection) {
       return { total: 0, items: vehicleData.items.map((it) => ({ ...it, count: 0, pct: 0 })) };
     }
     const cls = selectedCctvTraffic?.classification;
@@ -550,11 +609,11 @@ export const TrafficAnalyticsRow: React.FC<{
     let motor = 0;
     let truk = 0;
     let bus = 0;
-    if (cls && (Number(cls.total || 0) > 0 || Number(cls.motor || 0) + Number(cls.minibus || cls.mobil || 0) + Number(cls.truck || cls.truk || 0) + Number(cls.bus || 0) > 0)) {
-      mobil = Number(cls.minibus || cls.mobil || 0) || 0;
-      motor = Number(cls.motor || 0) || 0;
-      truk = Number(cls.truck || cls.truk || 0) || 0;
-      bus = Number(cls.bus || 0) || 0;
+    if (cls) {
+      mobil = Number(cls.minibus ?? cls.mobil ?? 0) || 0;
+      motor = Number(cls.motor ?? 0) || 0;
+      truk = Number(cls.truck ?? cls.truk ?? 0) || 0;
+      bus = Number(cls.bus ?? 0) || 0;
     } else {
       for (const row of selectedCctvRows) {
         mobil += Number(row.minibus || row.mobil || 0) || 0;
@@ -563,18 +622,21 @@ export const TrafficAnalyticsRow: React.FC<{
         bus += Number(row.bus || 0) || 0;
       }
     }
-    const sum = mobil + motor + truk + bus;
-    const total = Math.max(1, sum);
+    const partsSum = mobil + motor + truk + bus;
+    const sum = cls
+      ? Number(cls.total || selectedCctvTraffic?.summary?.total || partsSum)
+      : Number(selectedCctvTraffic?.summary?.total || partsSum);
+    const total = Math.max(1, partsSum || sum);
     return {
       total: sum,
       items: [
-        { label: 'Mobil', count: mobil, pct: sum > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
-        { label: 'Motor', count: motor, pct: sum > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
-        { label: 'Truk', count: truk, pct: sum > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
-        { label: 'Bus', count: bus, pct: sum > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
+        { label: 'Mobil', count: mobil, pct: total > 0 ? Math.round((mobil / total) * 100) : 0, color: '#0ea5e9', icon: '/figma-tmc/c653d8b3463354c5.svg' },
+        { label: 'Motor', count: motor, pct: total > 0 ? Math.round((motor / total) * 100) : 0, color: '#ffc61b', icon: '/figma-tmc/29a4eba9adbd180c.svg' },
+        { label: 'Truk', count: truk, pct: total > 0 ? Math.round((truk / total) * 100) : 0, color: '#0be977', icon: '/figma-tmc/5f5694940dc5f275.svg' },
+        { label: 'Bus', count: bus, pct: total > 0 ? Math.round((bus / total) * 100) : 0, color: '#a855f7', icon: '/figma-tmc/894e4406407532fd.svg' },
       ],
     };
-  }, [selectedTrafficPin, selectedCctvTraffic, selectedCctvRows, vehicleData.items]);
+  }, [hasModalSelection, selectedCctvTraffic, selectedCctvRows, vehicleData.items]);
 
   const modalDonutSegments = useMemo(() => {
     const radius = 54;
@@ -598,7 +660,7 @@ export const TrafficAnalyticsRow: React.FC<{
   const modalSeries = useMemo(() => {
     const now = new Date(nowMs);
     const buckets = buildTimeSlots(timeWindow, now);
-    if (!selectedTrafficPin) return buckets;
+    if (!hasModalSelection) return buckets;
     const apiTrend = selectedCctvTraffic?.trend;
     if (Array.isArray(apiTrend) && apiTrend.length > 0) {
       return apiTrend.map((pt, idx) => ({
@@ -624,7 +686,7 @@ export const TrafficAnalyticsRow: React.FC<{
       bucket.outVal += outVal;
     }
     return buckets;
-  }, [selectedTrafficPin, selectedCctvTraffic, selectedCctvRows, timeWindow, nowMs]);
+  }, [hasModalSelection, selectedCctvTraffic, selectedCctvRows, timeWindow, nowMs]);
 
   const modalMaxY = useMemo(() => {
     const peak = Math.max(0, ...modalSeries.flatMap((p) => [p.inVal, p.outVal]));
@@ -715,6 +777,7 @@ export const TrafficAnalyticsRow: React.FC<{
           onClick={() => {
             setChartFull(false);
             setSelectedTrafficPin(null);
+            setSelectedTrafficCluster(null);
           }}
           className="fixed inset-0 z-[1300] flex items-center justify-center bg-[#010b1c]/75 p-2.5 backdrop-blur-sm sm:p-4"
         >
@@ -735,7 +798,9 @@ export const TrafficAnalyticsRow: React.FC<{
                   <p className="truncate text-xs text-[#9dd4ff]">
                     {selectedTrafficPin
                       ? `${selectedTrafficPin.title}${selectedTrafficPin.place ? ` · ${selectedTrafficPin.place}` : ''} (${fmtNum(modalVehicleData.total)} kendaraan)`
-                      : 'Klik marker CCTV pada peta untuk menampilkan grafik arus & klasifikasi per CCTV'}
+                      : selectedTrafficCluster && selectedTrafficCluster.length > 0
+                        ? `Klaster ${selectedTrafficCluster.length} CCTV (${fmtNum(modalVehicleData.total)} kendaraan)`
+                        : 'Klik marker atau klaster CCTV pada peta untuk menampilkan grafik arus & klasifikasi'}
                   </p>
                 </div>
               </div>
@@ -771,6 +836,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   onClick={() => {
                     setChartFull(false);
                     setSelectedTrafficPin(null);
+                    setSelectedTrafficCluster(null);
                   }}
                   title="Tutup layar penuh"
                   aria-pressed={true}
@@ -794,6 +860,7 @@ export const TrafficAnalyticsRow: React.FC<{
                   layers={TRAFFIC_MODAL_LAYERS}
                   showBoundaryFill={true}
                   onSelectPin={handleSelectTrafficPin}
+                  onSelectCluster={handleSelectTrafficCluster}
                   basemap={mapBasemap}
                 />
                 <div className="pointer-events-auto absolute left-3 top-3 z-[640] flex flex-col gap-1.5">
@@ -830,19 +897,19 @@ export const TrafficAnalyticsRow: React.FC<{
                 </div>
               </div>
 
-              {/* Kanan: Trend Arus Kendaraan + Klasifikasi Kendaraan (per CCTV ketika marker diklik) */}
+              {/* Kanan: Trend Arus Kendaraan + Klasifikasi Kendaraan (per CCTV / klaster ketika marker diklik) */}
               <div className="flex min-h-0 flex-col gap-2.5 lg:h-full lg:overflow-hidden">
-                {!selectedTrafficPin ? (
+                {!hasModalSelection ? (
                   <div className="flex min-h-[260px] flex-1 flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#1594e6]/50 bg-[#04183a]/75 p-6 text-center">
                     <div className="flex size-14 items-center justify-center rounded-2xl border border-[#38bdf8]/40 bg-[#082c61] shadow-lg">
                       <img src="/figma-tmc/10b0115c0d3e99ca.svg" alt="" className="size-8" />
                     </div>
                     <div className="max-w-[300px]">
-                      <h4 className="text-base font-bold text-[#f4f8ff]">Klik Marker CCTV di Peta</h4>
+                      <h4 className="text-base font-bold text-[#f4f8ff]">Klik Marker / Klaster CCTV di Peta</h4>
                       <p className="mt-1 text-xs leading-relaxed text-[#9dd4ff]">
-                        Pilih salah satu marker CCTV pada peta di sebelah kiri untuk menampilkan grafik{' '}
+                        Pilih salah satu marker atau klaster CCTV pada peta di sebelah kiri untuk menampilkan grafik{' '}
                         <strong className="text-[#f4f8ff]">Trend Arus Kendaraan</strong> dan{' '}
-                        <strong className="text-[#f4f8ff]">Klasifikasi Kendaraan</strong> khusus CCTV tersebut.
+                        <strong className="text-[#f4f8ff]">Klasifikasi Kendaraan</strong> sesuai data gateway SM Connect.
                       </p>
                     </div>
                   </div>
@@ -855,7 +922,11 @@ export const TrafficAnalyticsRow: React.FC<{
                       <img src="/figma-tmc/8bb01fc757a09692.svg" alt="" className="size-[18px] shrink-0" />
                       <div className="min-w-0 leading-tight">
                         <h4 className="truncate text-sm font-bold text-[#f4f8ff]">Trend Arus Kendaraan</h4>
-                        <p className="truncate text-[10.5px] font-semibold text-[#ffd86b]">{selectedTrafficPin.title}</p>
+                        <p className="truncate text-[10.5px] font-semibold text-[#ffd86b]">
+                          {selectedTrafficPin
+                            ? selectedTrafficPin.title
+                            : `Klaster ${selectedTrafficCluster?.length || 0} CCTV`}
+                        </p>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -866,7 +937,10 @@ export const TrafficAnalyticsRow: React.FC<{
                       ) : null}
                       <button
                         type="button"
-                        onClick={() => setSelectedTrafficPin(null)}
+                        onClick={() => {
+                          setSelectedTrafficPin(null);
+                          setSelectedTrafficCluster(null);
+                        }}
                         className="rounded-full border border-[#38bdf8]/40 bg-[#07214d] px-2 py-0.5 text-[10.5px] font-semibold text-[#bae6fd] hover:border-[#38bdf8] hover:text-white"
                       >
                         ✕ Reset

@@ -87,10 +87,11 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   showBoundaryFill?: boolean;
   onMoveCctv?: (id: string, lat: number, lng: number) => Promise<boolean>;
   onSelectPin?: (pin: MapPin) => void;
+  onSelectCluster?: (pins: MapPin[]) => void;
   fitPadding?: { topLeft: [number, number]; bottomRight: [number, number] };
   resetMaxZoom?: number;
   basemap?: MapBasemap;
-}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, showBoundaryFill = true, onMoveCctv, onSelectPin, fitPadding, resetMaxZoom = 6, basemap }, ref) {
+}>(function CommandOsmMap({ poldaId, polresId, riskByProvince, pins, layers, showBoundaryFill = true, onMoveCctv, onSelectPin, onSelectCluster, fitPadding, resetMaxZoom = 6, basemap }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
   const leafletRef = useRef<typeof import('leaflet') | null>(null);
@@ -98,7 +99,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   const basemapRef = useRef(basemap);
   const layerRef = useRef<import('leaflet').LayerGroup | null>(null);
   const pinGroupRef = useRef<import('leaflet').LayerGroup | null>(null);
-  const markersRef = useRef<Array<{ marker: import('leaflet').Marker; moduleKey: string; moduleLabel: string }>>([]);
+  const markersRef = useRef<Array<{ marker: import('leaflet').Marker; pin: MapPin; moduleKey: string; moduleLabel: string }>>([]);
   const placeClustersRef = useRef<(L: typeof import('leaflet'), map: import('leaflet').Map) => void>(() => {});
   const homeRef = useRef<import('leaflet').LatLngBounds | null>(null);
   const lastFittedScopeRef = useRef<string | null>(null);
@@ -109,6 +110,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   const padRef = useRef(fitPadding);
   const moveRef = useRef(onMoveCctv);
   const selectPinRef = useRef(onSelectPin);
+  const selectClusterRef = useRef(onSelectCluster);
   const resetZoomRef = useRef(resetMaxZoom);
   basemapRef.current = basemap;
   riskRef.current = riskByProvince;
@@ -118,6 +120,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
   padRef.current = fitPadding;
   moveRef.current = onMoveCctv;
   selectPinRef.current = onSelectPin;
+  selectClusterRef.current = onSelectCluster;
   resetZoomRef.current = resetMaxZoom;
 
   const boundsPad = () => ({
@@ -311,7 +314,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-    const markers: Array<{ marker: import('leaflet').Marker; moduleKey: string; moduleLabel: string }> = [];
+    const markers: Array<{ marker: import('leaflet').Marker; pin: MapPin; moduleKey: string; moduleLabel: string }> = [];
     pinsRef.current.forEach((pin) => {
       if (pin.layer) {
         if (show[pin.layer] === false) return;
@@ -486,7 +489,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           const camera = `<div><div class="cctv-count-title">${cctvIcon('camera')}Data kamera</div>${facts || '<div class="cctv-note">Belum ada rincian kamera.</div>'}</div>`;
           count.innerHTML = `<div class="cctv-data-wide">${camera}<div><div class="cctv-count-title">${cctvIcon('chart')}Hasil hitungan</div><div class="cctv-note">Memuat hitungan...</div></div></div>`;
           window.requestAnimationFrame(fitPopup);
-          void api.cctvHasil(cameraId, { image: false }).then((hasil) => {
+          void api.cctvHasil(cameraId, { image: false, namaCctv: pin.title }).then((hasil) => {
             if (!count.isConnected) return;
             count.innerHTML = `<div class="cctv-data-wide">${camera}<div>${countHtml(hasil.hitungan)}</div></div>`;
             fitPopup();
@@ -539,7 +542,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
           }, 40);
         });
       }
-      markers.push({ marker, moduleKey, moduleLabel });
+      markers.push({ marker, pin, moduleKey, moduleLabel });
     });
     markersRef.current = markers;
     placeClusters(L, map);
@@ -600,6 +603,7 @@ export const CommandOsmMap = forwardRef<CommandMapHandle, {
       });
       cluster.bindTooltip(`${list.length} ${label}. Klik untuk memecah.`, { direction: 'top', opacity: 0.95 });
       cluster.on('click', () => {
+        selectClusterRef.current?.(list.map((item) => item.pin));
         const bounds = L.latLngBounds(list.map((item) => item.marker.getLatLng()));
         const sameSpot = bounds.getNorthEast().equals(bounds.getSouthWest());
         if (sameSpot) {

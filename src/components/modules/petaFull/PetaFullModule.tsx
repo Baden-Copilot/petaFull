@@ -287,8 +287,13 @@ export const PetaFullModule: React.FC = () => {
   );
   const [rangeStart, setRangeStart] = useState(todayIso);
   const [rangeEnd, setRangeEnd] = useState(todayIso);
+  const [selectedClusterNamaCctv, setSelectedClusterNamaCctv] = useState('');
   const [smTraffic, setSmTraffic] = useState<Awaited<ReturnType<typeof api.smConnectTraffic>>>(null);
   const [smFetchedAt, setSmFetchedAt] = useState(0);
+
+  useEffect(() => {
+    setSelectedClusterNamaCctv('');
+  }, [activePoldaId, activePolresId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -305,6 +310,7 @@ export const PetaFullModule: React.FC = () => {
           time_window: timeWindow,
           provinsi: activePoldaId,
           kab_kota: activePolresId,
+          nama_cctv: selectedClusterNamaCctv || undefined,
         });
         if (!cancelled && data) {
           setSmTraffic(data);
@@ -322,7 +328,7 @@ export const PetaFullModule: React.FC = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId]);
+  }, [rangeStart, rangeEnd, timeWindow, activePoldaId, activePolresId, selectedClusterNamaCctv]);
 
   useEffect(() => {
     if (lockProvince && derivedDaerah) {
@@ -1353,6 +1359,17 @@ export const PetaFullModule: React.FC = () => {
                   >
                     Keluar (Logout SSO)
                   </button>
+                  {selectedClusterNamaCctv ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedClusterNamaCctv('')}
+                      title="Reset filter klaster CCTV"
+                      className="flex h-[38px] items-center gap-1.5 rounded-[10px] border border-[#ffc61b]/70 bg-[#041531]/95 px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg backdrop-blur-sm hover:bg-[#0b2c63]"
+                    >
+                      <span className="max-w-[180px] truncate">Klaster: {selectedClusterNamaCctv}</span>
+                      <span>✕</span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -1509,6 +1526,19 @@ export const PetaFullModule: React.FC = () => {
                 layers={layers}
                 showBoundaryFill={showBoundaryFill}
                 onMoveCctv={canEditCctv ? updateCctvPoint : undefined}
+                onSelectCluster={(clusterPins) => {
+                  const cctvNames = Array.from(
+                    new Set(
+                      clusterPins
+                        .filter((p) => p.kind === 'cctv')
+                        .map((p) => p.title.trim())
+                        .filter(Boolean),
+                    ),
+                  );
+                  if (cctvNames.length > 0) {
+                    setSelectedClusterNamaCctv(cctvNames.join(','));
+                  }
+                }}
                 basemap={mapBasemap}
               />
 
@@ -1534,6 +1564,17 @@ export const PetaFullModule: React.FC = () => {
                       <polyline points="2 12 12 17 22 12" />
                     </svg>
                   </button>
+                  {selectedClusterNamaCctv ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedClusterNamaCctv('')}
+                      title="Reset filter klaster CCTV"
+                      className="flex h-[38px] items-center gap-1.5 rounded-[10px] border border-[#ffc61b]/70 bg-[#041531]/95 px-2.5 text-[11.5px] font-bold text-[#ffd86b] shadow-lg backdrop-blur-sm hover:bg-[#0b2c63]"
+                    >
+                      <span className="max-w-[180px] truncate">Klaster: {selectedClusterNamaCctv}</span>
+                      <span>✕</span>
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="flex h-[38px] items-center overflow-hidden rounded-[10px] border border-[#0b70b9] bg-[#041531]/95 shadow-lg backdrop-blur-sm">
@@ -1654,6 +1695,7 @@ export const PetaFullModule: React.FC = () => {
             <TrafficMonitorSidePanel
               cctvList={cctvList}
               countingRows={effectiveCountingRows}
+              smTopVolume={smTraffic?.top_volume}
               selectedCctvId={selectedCctvId}
               onSelectCctv={locateCctvOnMap}
             />
@@ -1668,6 +1710,8 @@ export const PetaFullModule: React.FC = () => {
             countingRows={effectiveCountingRows}
             countingTicks={countingTicks}
             trendPoints={smTraffic?.trend}
+            smClassification={smTraffic?.classification}
+            smSummary={smTraffic?.summary}
             categoryItems={categoryItems}
             mapPoldaId={activePoldaId === 'semua' ? '' : activePoldaId}
             mapPolresId={activePolresId === 'semua' ? '' : activePolresId}

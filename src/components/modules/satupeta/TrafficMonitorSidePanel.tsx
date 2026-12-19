@@ -95,9 +95,16 @@ export const MapLegendOverlay: React.FC<{
 export const TrafficMonitorSidePanel: React.FC<{
   cctvList: CctvItem[];
   countingRows?: Array<Record<string, unknown>>;
+  smTopVolume?: Array<{
+    rank: number;
+    streamId: string;
+    nama_cctv: string;
+    total: number;
+    pct: number;
+  }>;
   selectedCctvId?: string | null;
   onSelectCctv?: (item: CctvItem) => void;
-}> = ({ cctvList, countingRows = [], selectedCctvId, onSelectCctv }) => {
+}> = ({ cctvList, countingRows = [], smTopVolume, selectedCctvId, onSelectCctv }) => {
   const [zone, setZone] = useState<CameraZone>('semua');
   const [direction, setDirection] = useState<CameraDirection>('semua');
   const [connection, setConnection] = useState<CameraConnection>('semua');
@@ -113,6 +120,20 @@ export const TrafficMonitorSidePanel: React.FC<{
   const filterActive = activeFilterCount > 0;
 
   const topVolumes = useMemo(() => {
+    if (Array.isArray(smTopVolume) && smTopVolume.length > 0) {
+      const top = smTopVolume.slice(0, 5);
+      const max = Math.max(1, Number(top[0]?.total || 1));
+      return top.map((row, idx) => {
+        const countNum = Number(row.total || 0);
+        return {
+          rank: row.rank || idx + 1,
+          name: String(row.nama_cctv || row.streamId || `CCTV ${idx + 1}`),
+          count: new Intl.NumberFormat('id-ID').format(Math.round(countNum)),
+          pct: Number.isFinite(row.pct) && row.pct > 0 ? row.pct : Math.max(12, Math.round((countNum / max) * 100)),
+        };
+      });
+    }
+
     const byName = new Map<string, number>();
     for (const row of countingRows) {
       const name = String(row.nama_cctv || row.namaCctv || row.nama_titik || row.id_datacctv || '').trim();
@@ -142,7 +163,7 @@ export const TrafficMonitorSidePanel: React.FC<{
       count: /offline/i.test(cam.status_koneksi || '') ? 'Offline' : 'Online',
       pct: /offline/i.test(cam.status_koneksi || '') ? 20 : 85 - idx * 10,
     }));
-  }, [countingRows, cctvList]);
+  }, [smTopVolume, countingRows, cctvList]);
 
   const filteredCameras = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
